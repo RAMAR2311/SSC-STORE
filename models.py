@@ -33,13 +33,30 @@ class User(UserMixin, db.Model):
         if 'sucursal' in kwargs: pass
         super(User, self).__init__(**kwargs)
 
+SEDE_BODEGA = 'BODEGA PRINCIPAL'
+SEDES_BASE = ['BODEGA PRINCIPAL', 'LOCAL 136', 'LOCAL 197']
+
+def obtener_sedes_sistema():
+    sedes = list(SEDES_BASE)
+    try:
+        rows = db.session.query(User.sucursal).filter(User.rol == 'vendedor').distinct().all()
+        for r in rows:
+            s = (r[0] or '').strip()
+            if s and s not in sedes:
+                sedes.append(s)
+    except Exception:
+        pass
+    return sedes
+
+
 class Product(db.Model):
     __tablename__ = 'products'
     
     id = db.Column(db.Integer, primary_key=True)
     nombre = db.Column(db.String(150), nullable=False)
     sku = db.Column(db.String(50), unique=True, nullable=False, index=True)
-    tipo_inventario = db.Column(db.String(50), nullable=False, server_default='tienda') # 'tienda' o 'bodega'
+    tipo_inventario = db.Column(db.String(50), nullable=False, server_default='tienda') # 'tienda', 'bodega', 'celulares', 'tecnologia'
+    sede = db.Column(db.String(100), nullable=False, server_default='BODEGA PRINCIPAL', default='BODEGA PRINCIPAL', index=True)
     cantidad_stock = db.Column(db.Integer, nullable=False, default=0)
     precio_costo = db.Column(db.Numeric(10, 2), nullable=False, default=0.00) # El Costo de Bodega
     precio_minimo = db.Column(db.Numeric(10, 2), nullable=False)
@@ -146,6 +163,24 @@ class ProductVariant(db.Model):
     def __init__(self, **kwargs):
         super(ProductVariant, self).__init__(**kwargs)
 
+METODOS_PAGO_LABELS = {
+    'efectivo': 'Efectivo',
+    'qr': 'QR',
+    'datafono': 'Datáfono',
+    'cash24_7': 'Cash24/7',
+    'retoma': 'Retoma',
+    'mixto': 'Pago Mixto',
+}
+
+def format_metodo_pago(valor):
+    if not valor:
+        return 'Efectivo'
+    key = str(valor).strip().lower()
+    if key in METODOS_PAGO_LABELS:
+        return METODOS_PAGO_LABELS[key]
+    return key.replace('_', ' ').title()
+
+
 class Sale(db.Model):
     __tablename__ = 'sales'
     
@@ -175,9 +210,9 @@ class Sale(db.Model):
         Si es mixto, retorna 'Pago Mixto' con desglose."""
         if not self.pagos:
             # Retrocompatibilidad con ventas antiguas que solo tienen metodo_pago
-            return self.metodo_pago.capitalize() if self.metodo_pago else 'Efectivo'
+            return format_metodo_pago(self.metodo_pago)
         if len(self.pagos) == 1:
-            return self.pagos[0].metodo_pago.capitalize()
+            return format_metodo_pago(self.pagos[0].metodo_pago)
         return 'Pago Mixto'
 
 class SalePayment(db.Model):
@@ -187,7 +222,7 @@ class SalePayment(db.Model):
     __tablename__ = 'sale_payments'
 
     id = db.Column(db.Integer, primary_key=True)
-    sale_id = db.Column(db.Integer, db.ForeignKey('sales.id'), nullable=False)
+    sale_id = db.Column(db.Integer, db.ForeignKey('sales.id'), nullable=True)
     metodo_pago = db.Column(db.String(50), nullable=False)  # efectivo, nequi, bancolombia, daviplata
     monto = db.Column(db.Numeric(10, 2), nullable=False)
 
@@ -215,7 +250,7 @@ class SaleDetail(db.Model):
     __tablename__ = 'sale_details'
     
     id = db.Column(db.Integer, primary_key=True)
-    sale_id = db.Column(db.Integer, db.ForeignKey('sales.id'), nullable=False)
+    sale_id = db.Column(db.Integer, db.ForeignKey('sales.id'), nullable=True)
     product_id = db.Column(db.Integer, db.ForeignKey('products.id'), nullable=True)
     variant_id = db.Column(db.Integer, db.ForeignKey('product_variants.id'), nullable=True)
     cantidad_vendida = db.Column(db.Integer, nullable=False)
@@ -249,7 +284,7 @@ class Retoma(db.Model):
     __tablename__ = 'retomas'
     
     id = db.Column(db.Integer, primary_key=True)
-    sale_id = db.Column(db.Integer, db.ForeignKey('sales.id'), nullable=False)
+    sale_id = db.Column(db.Integer, db.ForeignKey('sales.id'), nullable=True)
     modelo = db.Column(db.String(150), nullable=False)
     marca = db.Column(db.String(100), nullable=True)
     proveedor = db.Column(db.String(150), nullable=True, default='Cliente')
@@ -302,6 +337,28 @@ class ArqueoCaja(db.Model):
         super(ArqueoCaja, self).__init__(**kwargs)
 
 
+class AperturaCaja(db.Model):
+    __tablename__ = 'aperturas_caja'
+
+    id = db.Column(db.Integer, primary_key=True)
+    vendedor_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False, index=True)
+    sucursal = db.Column(db.String(100), nullable=False, default='LOCAL 136')
+    base_inicial = db.Column(db.Numeric(14, 2), nullable=False, default=0.00)
+    observaciones = db.Column(db.Text, nullable=True)
+    fecha_apertura = db.Column(db.DateTime, default=obtener_hora_bogota, nullable=False)
+    fecha_cierre = db.Column(db.DateTime, nullable=True)
+    estado = db.Column(db.String(20), nullable=False, default='ABIERTA', index=True)  # ABIERTA, CERRADA
+    arqueo_id = db.Column(db.Integer, db.ForeignKey('arqueo_caja.id', ondelete='SET NULL'), nullable=True)
+    notificacion_apertura_vista = db.Column(db.Boolean, default=False, nullable=False)
+    notificacion_cierre_vista = db.Column(db.Boolean, default=False, nullable=False)
+
+    vendedor = db.relationship('User', foreign_keys=[vendedor_id], backref=db.backref('aperturas_caja', lazy=True))
+    arqueo = db.relationship('ArqueoCaja', foreign_keys=[arqueo_id], backref=db.backref('aperturas_vinculadas', lazy=True))
+
+    def __init__(self, **kwargs):
+        super(AperturaCaja, self).__init__(**kwargs)
+
+
 class SobranteLog(db.Model):
     __tablename__ = 'sobrantes_log'
 
@@ -321,6 +378,75 @@ class SobranteLog(db.Model):
 
     def __init__(self, **kwargs):
         super(SobranteLog, self).__init__(**kwargs)
+
+class Compra(db.Model):
+    __tablename__ = 'compras'
+
+    id = db.Column(db.Integer, primary_key=True)
+    numero_factura = db.Column(db.String(100), nullable=True)
+    provider_id = db.Column(db.Integer, db.ForeignKey('providers.id', ondelete='SET NULL'), nullable=True)
+    proveedor_nombre = db.Column(db.String(150), nullable=True)
+    sede_destino = db.Column(db.String(100), nullable=False, default='BODEGA PRINCIPAL', index=True)
+    monto_total = db.Column(db.Numeric(12, 2), nullable=False, default=0.00)
+    metodo_pago = db.Column(db.String(50), nullable=False, default='efectivo')
+    estado_pago = db.Column(db.String(20), nullable=False, default='PAGADA')  # PAGADA, CREDITO
+    observaciones = db.Column(db.Text, nullable=True)
+    usuario_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    fecha_compra = db.Column(db.DateTime, default=obtener_hora_bogota, nullable=False)
+
+    provider = db.relationship('Provider', foreign_keys=[provider_id], backref=db.backref('compras', lazy=True))
+    usuario = db.relationship('User', foreign_keys=[usuario_id])
+    detalles = db.relationship('CompraDetalle', backref='compra', lazy=True, cascade='all, delete-orphan')
+
+    def __init__(self, **kwargs):
+        super(Compra, self).__init__(**kwargs)
+
+
+class CompraDetalle(db.Model):
+    __tablename__ = 'compra_detalles'
+
+    id = db.Column(db.Integer, primary_key=True)
+    compra_id = db.Column(db.Integer, db.ForeignKey('compras.id', ondelete='CASCADE'), nullable=False)
+    product_id = db.Column(db.Integer, db.ForeignKey('products.id', ondelete='SET NULL'), nullable=True)
+    variant_id = db.Column(db.Integer, db.ForeignKey('product_variants.id', ondelete='SET NULL'), nullable=True)
+    tipo_inventario = db.Column(db.String(50), nullable=False, default='tienda')
+    nombre_producto = db.Column(db.String(200), nullable=False)
+    sku_o_imei = db.Column(db.String(100), nullable=True)
+    cantidad = db.Column(db.Integer, nullable=False, default=1)
+    costo_unitario = db.Column(db.Numeric(12, 2), nullable=False, default=0.00)
+    subtotal = db.Column(db.Numeric(12, 2), nullable=False, default=0.00)
+
+    producto = db.relationship('Product', foreign_keys=[product_id])
+    variante = db.relationship('ProductVariant', foreign_keys=[variant_id])
+
+    def __init__(self, **kwargs):
+        super(CompraDetalle, self).__init__(**kwargs)
+
+
+class Traslado(db.Model):
+    __tablename__ = 'traslados'
+
+    id = db.Column(db.Integer, primary_key=True)
+    product_id = db.Column(db.Integer, db.ForeignKey('products.id', ondelete='CASCADE'), nullable=False, index=True)
+    variant_id = db.Column(db.Integer, db.ForeignKey('product_variants.id', ondelete='SET NULL'), nullable=True)
+    cantidad = db.Column(db.Integer, nullable=False, default=1)
+    sede_origen = db.Column(db.String(100), nullable=False)
+    sede_destino = db.Column(db.String(100), nullable=False, index=True)
+    estado = db.Column(db.String(20), nullable=False, default='PENDIENTE', index=True)  # PENDIENTE, ACEPTADO, RECHAZADO
+    observaciones = db.Column(db.Text, nullable=True)
+    usuario_envia_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    usuario_recibe_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    fecha_envio = db.Column(db.DateTime, default=obtener_hora_bogota, nullable=False)
+    fecha_respuesta = db.Column(db.DateTime, nullable=True)
+
+    producto = db.relationship('Product', foreign_keys=[product_id], backref=db.backref('traslados', lazy=True))
+    variante = db.relationship('ProductVariant', foreign_keys=[variant_id])
+    usuario_envia = db.relationship('User', foreign_keys=[usuario_envia_id])
+    usuario_recibe = db.relationship('User', foreign_keys=[usuario_recibe_id])
+
+    def __init__(self, **kwargs):
+        super(Traslado, self).__init__(**kwargs)
+
 
 class Maneo(db.Model):
     __tablename__ = 'maneos'
@@ -410,6 +536,10 @@ class FacturaBodega(db.Model):
     monto_total = db.Column(db.Numeric(10, 2), nullable=False, default=0.0)
     modalidad = db.Column(db.String(50), nullable=False, default='credito') # contado o credito
     estado = db.Column(db.String(50), nullable=False, default='Pendiente') # Pendiente, Parcial, Pagado
+    observacion = db.Column(db.Text, nullable=True)
+    sucursal = db.Column(db.String(100), nullable=True)
+    fecha_vencimiento = db.Column(db.Date, nullable=True, index=True)
+    notificacion_vencimiento_vista = db.Column(db.Boolean, default=False, nullable=False)
     fecha_subida = db.Column(db.DateTime, default=obtener_hora_bogota)
 
     usuario = db.relationship('User', backref='facturas_subidas', lazy=True)
@@ -432,8 +562,9 @@ class FacturaBodegaDetalle(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     factura_id = db.Column(db.Integer, db.ForeignKey('facturas_bodega.id'), nullable=False)
-    producto_id = db.Column(db.Integer, db.ForeignKey('products.id'), nullable=False)
+    producto_id = db.Column(db.Integer, db.ForeignKey('products.id'), nullable=True)
     variant_id = db.Column(db.Integer, db.ForeignKey('product_variants.id'), nullable=True)
+    nombre_manual = db.Column(db.String(200), nullable=True)
     cantidad = db.Column(db.Integer, nullable=False)
     precio_venta = db.Column(db.Numeric(10, 2), nullable=True) # Opcional para futuros análisis
 
@@ -555,7 +686,7 @@ class ProviderPayment(db.Model):
 class Warranty(db.Model):
     __tablename__ = 'warranties'
     id = db.Column(db.Integer, primary_key=True)
-    sale_id = db.Column(db.Integer, db.ForeignKey('sales.id'), nullable=False)
+    sale_id = db.Column(db.Integer, db.ForeignKey('sales.id'), nullable=True)
     product_id = db.Column(db.Integer, db.ForeignKey('products.id'), nullable=True)
     nombre_manual = db.Column(db.String(200), nullable=True)
     quantity = db.Column(db.Integer, default=1)
@@ -776,6 +907,162 @@ class SoporteTecnico(db.Model):
 
     def __init__(self, **kwargs):
         super(SoporteTecnico, self).__init__(**kwargs)
+
+
+class PerdidaVenta(db.Model):
+    __tablename__ = 'perdidas_ventas'
+
+    id = db.Column(db.Integer, primary_key=True)
+    sale_id = db.Column(db.Integer, db.ForeignKey('sales.id', ondelete='CASCADE'), nullable=True, index=True)
+    factura_cliente_id = db.Column(db.Integer, db.ForeignKey('facturas_bodega.id', ondelete='CASCADE'), nullable=True, index=True)
+    product_id = db.Column(db.Integer, db.ForeignKey('products.id', ondelete='SET NULL'), nullable=True)
+    variant_id = db.Column(db.Integer, db.ForeignKey('product_variants.id', ondelete='SET NULL'), nullable=True)
+    producto_nombre = db.Column(db.String(200), nullable=False)
+    producto_sku = db.Column(db.String(80), nullable=True)
+    producto_imei = db.Column(db.String(80), nullable=True)
+    tipo_inventario = db.Column(db.String(50), nullable=False, default='tienda')
+    sede = db.Column(db.String(100), nullable=False, default='LOCAL 136')
+    cantidad = db.Column(db.Integer, nullable=False, default=1)
+    precio_costo = db.Column(db.Numeric(12, 2), nullable=False, default=0.00)
+    precio_venta = db.Column(db.Numeric(12, 2), nullable=False, default=0.00)
+    perdida_unitaria = db.Column(db.Numeric(12, 2), nullable=False, default=0.00)
+    perdida_total = db.Column(db.Numeric(12, 2), nullable=False, default=0.00)
+    motivo = db.Column(db.String(255), nullable=True)
+    usuario_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    fecha_registro = db.Column(db.DateTime, default=obtener_hora_bogota, nullable=False)
+
+    venta = db.relationship('Sale', backref=db.backref('perdidas', lazy=True, cascade='all, delete-orphan'))
+    factura_cliente = db.relationship('FacturaBodega', backref=db.backref('perdidas', lazy=True, cascade='all, delete-orphan'))
+    producto = db.relationship('Product', foreign_keys=[product_id], lazy=True)
+    variante = db.relationship('ProductVariant', foreign_keys=[variant_id], lazy=True)
+    usuario = db.relationship('User', foreign_keys=[usuario_id], backref=db.backref('perdidas_autorizadas', lazy=True))
+
+    def __init__(self, **kwargs):
+        super(PerdidaVenta, self).__init__(**kwargs)
+
+
+def registrar_perdida_si_aplica(
+    producto,
+    variante,
+    cantidad,
+    precio_venta_final,
+    usuario,
+    sale_id=None,
+    factura_cliente_id=None,
+    fecha_registro=None,
+    motivo=None,
+    es_obsequio=False
+):
+    """Registra una pérdida si un administrador vende por debajo del precio de costo."""
+    from decimal import Decimal
+    if es_obsequio or not producto:
+        return None
+    costo_raw = variante.precio_costo if (variante and variante.precio_costo is not None) else producto.precio_costo
+    costo_u = Decimal(str(costo_raw or 0))
+    precio_v = Decimal(str(precio_venta_final or 0))
+    if costo_u <= 0 or precio_v >= costo_u:
+        return None
+    if not usuario or usuario.rol != 'admin':
+        raise ValueError("Solo un administrador puede vender un producto por debajo de su precio de costo.")
+
+    cant = int(cantidad or 1)
+    perdida_u = costo_u - precio_v
+    perdida_tot = perdida_u * cant
+    nombre_prod = f"{producto.nombre} ({variante.nombre_variante})" if variante else producto.nombre
+
+    perdida = PerdidaVenta(
+        sale_id=sale_id,
+        factura_cliente_id=factura_cliente_id,
+        product_id=producto.id,
+        variant_id=variante.id if variante else None,
+        producto_nombre=nombre_prod,
+        producto_sku=producto.sku,
+        producto_imei=producto.imei,
+        tipo_inventario=producto.tipo_inventario or 'tienda',
+        sede=producto.sede or usuario.sucursal or 'LOCAL 136',
+        cantidad=cant,
+        precio_costo=costo_u,
+        precio_venta=precio_v,
+        perdida_unitaria=perdida_u,
+        perdida_total=perdida_tot,
+        motivo=(motivo or '').strip() or None,
+        usuario_id=usuario.id,
+        fecha_registro=fecha_registro or obtener_hora_bogota()
+    )
+    db.session.add(perdida)
+    return perdida
+
+
+class ComboRegalo(db.Model):
+    __tablename__ = 'combos_regalo'
+
+    id = db.Column(db.Integer, primary_key=True)
+    nombre = db.Column(db.String(150), nullable=False)
+    codigo = db.Column(db.String(50), unique=True, nullable=True)
+    descripcion = db.Column(db.Text, nullable=True)
+    precio_venta = db.Column(db.Numeric(10, 2), nullable=False, default=0.00)
+    sede = db.Column(db.String(100), nullable=False, default='TODAS')
+    activo = db.Column(db.Boolean, default=True, nullable=False)
+    usuario_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    fecha_creacion = db.Column(db.DateTime, default=obtener_hora_bogota)
+
+    usuario = db.relationship('User', foreign_keys=[usuario_id], lazy=True)
+    items = db.relationship('ComboRegaloItem', backref='combo', lazy=True, cascade='all, delete-orphan')
+
+    def __init__(self, **kwargs):
+        super(ComboRegalo, self).__init__(**kwargs)
+
+    def stock_disponible(self, sucursal_usuario=None):
+        """Calcula cuántos combos completos se pueden armar con el stock actual de accesorios."""
+        if not self.items:
+            return 0
+        min_combos = None
+        for it in self.items:
+            prod = self._resolver_producto_para_sede(it.producto, sucursal_usuario)
+            if not prod or it.cantidad <= 0:
+                return 0
+            if it.variant_id:
+                var = ProductVariant.query.filter_by(product_id=prod.id, nombre_variante=it.variante.nombre_variante).first() if prod.id != it.product_id and it.variante else it.variante
+                disp = var.cantidad_stock if var else 0
+            else:
+                disp = prod.cantidad_stock
+            posibles = disp // it.cantidad
+            if min_combos is None or posibles < min_combos:
+                min_combos = posibles
+        return max(0, min_combos or 0)
+
+    def _resolver_producto_para_sede(self, prod_base, sucursal_usuario=None):
+        if not prod_base:
+            return None
+        sede_combo = self.sede or 'TODAS'
+        if sede_combo == 'TODAS' and sucursal_usuario:
+            if (prod_base.sede or SEDE_BODEGA) == sucursal_usuario:
+                return prod_base
+            espejo = Product.query.filter_by(
+                tipo_inventario='tienda',
+                sede=sucursal_usuario,
+                nombre=prod_base.nombre
+            ).first()
+            return espejo
+        return prod_base
+
+
+class ComboRegaloItem(db.Model):
+    __tablename__ = 'combos_regalo_items'
+
+    id = db.Column(db.Integer, primary_key=True)
+    combo_id = db.Column(db.Integer, db.ForeignKey('combos_regalo.id', ondelete='CASCADE'), nullable=False)
+    product_id = db.Column(db.Integer, db.ForeignKey('products.id', ondelete='CASCADE'), nullable=False)
+    variant_id = db.Column(db.Integer, db.ForeignKey('product_variants.id', ondelete='SET NULL'), nullable=True)
+    cantidad = db.Column(db.Integer, nullable=False, default=1)
+
+    producto = db.relationship('Product', foreign_keys=[product_id], lazy=True)
+    variante = db.relationship('ProductVariant', foreign_keys=[variant_id], lazy=True)
+
+    def __init__(self, **kwargs):
+        super(ComboRegaloItem, self).__init__(**kwargs)
+
+
 
 
 

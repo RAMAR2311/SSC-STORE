@@ -16,9 +16,16 @@
             {% if cliente.direccion %} &nbsp;·&nbsp; <i class="fa-solid fa-location-dot me-1"></i>{{ cliente.direccion }}{% endif %}
         </span>
     </div>
-    <a href="https://wa.me/57{{ cliente.telefono|replace(' ', '') }}" target="_blank" class="btn btn-outline-success rounded-pill px-3 ms-auto">
-        <i class="fa-brands fa-whatsapp me-1"></i> Contactar
-    </a>
+    <div class="d-flex gap-2 ms-auto">
+        {% if cuenta_cliente %}
+        <a href="{{ url_for('celulares_bp.gestion_cuenta', cliente_id=cuenta_cliente.id) }}" class="btn btn-ssc-primary rounded-pill px-3 fw-bold">
+            <i class="fa-solid fa-file-invoice-dollar me-1"></i> Gestión de Cuenta
+        </a>
+        {% endif %}
+        <a href="https://wa.me/57{{ cliente.telefono|replace(' ', '') }}" target="_blank" class="btn btn-outline-success rounded-pill px-3">
+            <i class="fa-brands fa-whatsapp me-1"></i> Contactar
+        </a>
+    </div>
 </div>
 
 <!-- Tarjetas resumen -->

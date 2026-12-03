@@ -2,7 +2,7 @@ import os
 from werkzeug.utils import secure_filename
 from flask import current_app, Blueprint, render_template, request, redirect, url_for, flash, abort, send_file, jsonify
 from flask_login import login_required, current_user
-from models import db, Product, StockAdjustment, ProductVariant
+from models import db, Product, StockAdjustment, ProductVariant, SEDE_BODEGA
 from decorators import admin_required, admin_or_bodega_required
 import pandas as pd
 from io import BytesIO
@@ -14,18 +14,22 @@ inventory_bp = Blueprint('inventory_bp', __name__)
 @admin_or_bodega_required
 def index():
     tipo = 'bodega' if current_user.rol == 'bodega' else 'tienda'
+    sede_filtro = request.args.get('sede', '').strip()
     page = request.args.get('page', 1, type=int)
     per_page = 20
 
+    base_q = Product.query.filter_by(tipo_inventario=tipo)
+    if sede_filtro:
+        base_q = base_q.filter_by(sede=sede_filtro)
+
     # Paginación del listado principal
-    paginacion = Product.query.filter_by(tipo_inventario=tipo).order_by(Product.nombre).paginate(
+    paginacion = base_q.order_by(Product.nombre).paginate(
         page=page, per_page=per_page, error_out=False
     )
     productos = paginacion.items
 
     # --- KPIs de Inventario ---
-    # Se calcula sobre TODO el inventario (no solo la página actual)
-    todos = Product.query.filter_by(tipo_inventario=tipo).all()
+    todos = base_q.all()
     total_productos = len(todos)
 
     valor_costo = 0.0
@@ -55,7 +59,8 @@ def index():
         total_productos=total_productos,
         valor_costo=valor_costo,
         valor_sugerido=valor_sugerido,
-        total_unidades_fisicas=total_unidades_fisicas
+        total_unidades_fisicas=total_unidades_fisicas,
+        sede_filtro=sede_filtro
     )
 
 @inventory_bp.route('/nuevo', methods=['GET', 'POST'])
@@ -89,10 +94,13 @@ def nuevo():
         # Si hay variantes, el stock base del producto maestro se ignora o se pone en 0
         stock_base = 0 if v_nombres else int(request.form.get('cantidad_stock') or 0)
 
+        sede_val = (request.form.get('sede') or SEDE_BODEGA).strip()
+
         nuevo_prod = Product(
             sku=request.form.get('sku').strip(),
             nombre=request.form.get('nombre').strip(),
             tipo_inventario=tipo,
+            sede=sede_val,
             cantidad_stock=stock_base,
             precio_costo=float(request.form.get('precio_costo') or 0.0),
             precio_minimo=float(request.form.get('precio_minimo') or 0.0),
@@ -175,6 +183,8 @@ def editar_producto(id):
         # Datos básicos
         producto.sku = request.form.get('sku').strip()
         producto.nombre = request.form.get('nombre').strip()
+        if request.form.get('sede'):
+            producto.sede = request.form.get('sede').strip()
         producto.precio_costo = float(request.form.get('precio_costo') or 0.0)
         producto.precio_minimo = float(request.form.get('precio_minimo') or 0.0)
         producto.precio_sugerido = float(request.form.get('precio_sugerido') or 0.0)

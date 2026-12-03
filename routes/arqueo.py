@@ -1,6 +1,7 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash
+from flask import Blueprint, render_template, request, redirect, url_for, flash, session, jsonify
 from flask_login import login_required, current_user
-from models import db, Sale, SalePayment, ArqueoCaja, Expense, SobranteLog
+from models import db, Sale, SalePayment, ArqueoCaja, AperturaCaja, Expense, SobranteLog
+from sqlalchemy import or_
 from sqlalchemy.orm import joinedload
 from decorators import admin_required
 from datetime import datetime, date
@@ -34,7 +35,7 @@ def calcular_totales_dia(ventas_del_dia):
                 total_efectivo += v.monto_total
             elif v.metodo_pago == 'retoma':
                 total_retomas += v.monto_total
-            elif v.metodo_pago in ['addi', 'sitecredito', 'bancolombia', 'davivienda', 'tarjeta_credito', 'transferencia']:
+            elif v.metodo_pago in ['qr', 'datafono', 'cash24_7', 'addi', 'sitecredito', 'bancolombia', 'davivienda', 'tarjeta_credito', 'transferencia']:
                 total_transferencia += v.monto_total
 
         # Sumar retomas registradas en la nueva tabla (como descuento)
@@ -222,12 +223,33 @@ def nuevo():
                 )
                 db.session.add(log_sobrante)
 
+            # Cerrar automáticamente la apertura de caja activa al guardar el arqueo
+            ahora_cierre = obtener_hora_bogota()
+            aperturas_abiertas = AperturaCaja.query.filter(
+                AperturaCaja.estado == 'ABIERTA',
+                or_(
+                    AperturaCaja.vendedor_id == current_user.id,
+                    AperturaCaja.sucursal == sucursal_actual
+                )
+            ).all()
+            for ap in aperturas_abiertas:
+                ap.estado = 'CERRADA'
+                ap.fecha_cierre = ahora_cierre
+                ap.arqueo_id = nuevo_arqueo.id
+                ap.notificacion_cierre_vista = False
+            session.pop('apertura_caja_id', None)
+
             db.session.commit()
-            flash('Arqueo de caja guardado exitosamente.', 'success')
+            flash('Arqueo de caja guardado y turno cerrado exitosamente.', 'success')
             return redirect(url_for('arqueo_bp.reporte', fecha_inicio=fecha_str, fecha_fin=fecha_str))
         except Exception as e:
             db.session.rollback()
             flash('Ocurrió un error al guardar el arqueo de caja.', 'danger')
+
+    apertura_activa = AperturaCaja.query.filter_by(
+        vendedor_id=current_user.id,
+        estado='ABIERTA'
+    ).order_by(AperturaCaja.fecha_apertura.desc()).first()
 
     return render_template(
         'arqueo/form.html',
@@ -235,6 +257,7 @@ def nuevo():
         total_efectivo=total_efectivo,
         total_transferencia=total_transferencia,
         arqueo_existente=arqueo_existente,
+        apertura_activa=apertura_activa,
         gastos_automaticos=gastos_automaticos,
         gastos_externos=gastos_externos,
         ventas_del_dia=ventas_del_dia,
@@ -539,3 +562,150 @@ def imprimir_ticket_arqueo():
         total_gastos=total_gastos,
         sucursal=sucursal_nombre
     )
+
+
+@arqueo_bp.route('/apertura', methods=['GET', 'POST'])
+@login_required
+def apertura_caja():
+    if current_user.rol != 'vendedor':
+        return redirect(url_for('index'))
+
+    if request.method == 'POST':
+        base_raw = (request.form.get('base_inicial') or '0').replace('$', '').replace('.', '').replace(',', '').strip()
+        observaciones = (request.form.get('observaciones') or '').strip() or None
+        try:
+            base_val = Decimal(base_raw or '0')
+            if base_val < 0:
+                raise ValueError()
+        except Exception:
+            flash('Ingresa una base inicial válida (mayor o igual a 0).', 'danger')
+            return redirect(url_for('arqueo_bp.apertura_caja'))
+
+        ahora = obtener_hora_bogota()
+
+        # Cerrar cualquier apertura previa que haya quedado abierta sin arqueo de un inicio anterior
+        previas = AperturaCaja.query.filter_by(vendedor_id=current_user.id, estado='ABIERTA').all()
+        for prev in previas:
+            prev.estado = 'CERRADA'
+            prev.fecha_cierre = ahora
+            prev.notificacion_cierre_vista = True
+
+        nueva_apertura = AperturaCaja(
+            vendedor_id=current_user.id,
+            sucursal=current_user.sucursal or 'LOCAL 136',
+            base_inicial=base_val,
+            observaciones=observaciones,
+            fecha_apertura=ahora,
+            estado='ABIERTA',
+            notificacion_apertura_vista=False,
+            notificacion_cierre_vista=False
+        )
+        try:
+            db.session.add(nueva_apertura)
+            db.session.commit()
+            session['requiere_apertura_caja'] = False
+            session['apertura_caja_id'] = nueva_apertura.id
+            flash(f"Caja abierta correctamente a las {ahora.strftime('%I:%M %p')} con base de ${float(base_val):,.0f}.", 'success')
+            return redirect(url_for('sales_bp.caja_visual'))
+        except Exception:
+            db.session.rollback()
+            flash('Error al registrar la apertura de caja. Inténtalo de nuevo.', 'danger')
+
+    ahora = obtener_hora_bogota()
+    return render_template('arqueo/apertura.html', ahora=ahora)
+
+
+@arqueo_bp.route('/aperturas', methods=['GET'])
+@login_required
+@admin_required
+def aperturas():
+    fecha_inicio_str = request.args.get('fecha_inicio', '')
+    fecha_fin_str = request.args.get('fecha_fin', '')
+    estado_filtro = request.args.get('estado', '').strip().upper()
+
+    query = AperturaCaja.query.options(
+        joinedload(AperturaCaja.vendedor),
+        joinedload(AperturaCaja.arqueo)
+    )
+
+    if fecha_inicio_str:
+        try:
+            f_ini = datetime.strptime(fecha_inicio_str, '%Y-%m-%d').date()
+            query = query.filter(db.func.date(AperturaCaja.fecha_apertura) >= f_ini)
+        except ValueError:
+            pass
+    if fecha_fin_str:
+        try:
+            f_fin = datetime.strptime(fecha_fin_str, '%Y-%m-%d').date()
+            query = query.filter(db.func.date(AperturaCaja.fecha_apertura) <= f_fin)
+        except ValueError:
+            pass
+    if estado_filtro in ('ABIERTA', 'CERRADA'):
+        query = query.filter(AperturaCaja.estado == estado_filtro)
+
+    registros = query.order_by(AperturaCaja.fecha_apertura.desc()).limit(100).all()
+    abiertas_count = AperturaCaja.query.filter_by(estado='ABIERTA').count()
+
+    return render_template(
+        'arqueo/aperturas.html',
+        registros=registros,
+        abiertas_count=abiertas_count,
+        fecha_inicio=fecha_inicio_str,
+        fecha_fin=fecha_fin_str,
+        estado_filtro=estado_filtro
+    )
+
+
+@arqueo_bp.route('/api/notificaciones-caja', methods=['GET'])
+@login_required
+@admin_required
+def api_notificaciones_caja():
+    pendientes = AperturaCaja.query.options(joinedload(AperturaCaja.vendedor)).filter(
+        or_(
+            AperturaCaja.notificacion_apertura_vista == False,
+            db.and_(
+                AperturaCaja.estado == 'CERRADA',
+                AperturaCaja.notificacion_cierre_vista == False
+            )
+        )
+    ).order_by(AperturaCaja.id.desc()).limit(10).all()
+
+    eventos = []
+    for ap in pendientes:
+        vendedor_nombre = ap.vendedor.nombre if ap.vendedor else 'Vendedor'
+        if ap.estado == 'CERRADA' and not ap.notificacion_cierre_vista:
+            eventos.append({
+                'id': ap.id,
+                'tipo': 'cierre',
+                'vendedor': vendedor_nombre,
+                'sucursal': ap.sucursal,
+                'base_inicial': float(ap.base_inicial or 0),
+                'hora_apertura': ap.fecha_apertura.strftime('%d/%m/%Y %I:%M %p'),
+                'hora_cierre': ap.fecha_cierre.strftime('%d/%m/%Y %I:%M %p') if ap.fecha_cierre else '',
+                'arqueo_id': ap.arqueo_id
+            })
+        elif not ap.notificacion_apertura_vista:
+            eventos.append({
+                'id': ap.id,
+                'tipo': 'apertura',
+                'vendedor': vendedor_nombre,
+                'sucursal': ap.sucursal,
+                'base_inicial': float(ap.base_inicial or 0),
+                'hora_apertura': ap.fecha_apertura.strftime('%d/%m/%Y %I:%M %p'),
+                'hora_cierre': '',
+                'arqueo_id': None
+            })
+
+    return jsonify({'notificaciones': eventos})
+
+
+@arqueo_bp.route('/api/notificaciones-caja/<int:id>/marcar-vista', methods=['POST'])
+@login_required
+@admin_required
+def api_marcar_notificacion_caja_vista(id):
+    ap = AperturaCaja.query.get_or_404(id)
+    ap.notificacion_apertura_vista = True
+    if ap.estado == 'CERRADA':
+        ap.notificacion_cierre_vista = True
+    db.session.commit()
+    return jsonify({'ok': True})

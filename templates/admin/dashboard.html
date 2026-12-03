@@ -10,45 +10,45 @@
         padding-right: 1rem !important;
     }
 
-    /* Estilos Premium Inspirados en Tarjetas de Alto Nivel para RedCover */
+    /* Estilos Premium Inspirados en Tarjetas de Alto Nivel para SSC STORE */
     .dashboard-header-badge {
-        background: #ffffff;
-        border: 1px solid #E2E8F0;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-color);
         border-radius: 9999px;
         padding: 0.55rem 1.25rem;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+        box-shadow: var(--shadow-soft);
         transition: all 0.2s ease-in-out;
     }
     .dashboard-header-badge:hover {
-        border-color: rgba(217, 22, 22, 0.4);
-        box-shadow: 0 4px 14px rgba(217, 22, 22, 0.1);
+        border-color: var(--brand-primary);
+        box-shadow: 0 4px 14px rgba(255, 179, 0, 0.16);
     }
 
     .btn-red-action {
-        background-color: #0F172A;
-        color: #ffffff;
-        border: 1px solid #0F172A;
+        background-color: var(--brand-primary);
+        color: #121212;
+        border: 1px solid var(--brand-primary);
         border-radius: 9999px;
         font-weight: 700;
         letter-spacing: 0.2px;
         padding: 0.65rem 1.6rem;
         transition: all 0.22s cubic-bezier(0.165, 0.84, 0.44, 1);
-        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+        box-shadow: 0 4px 14px rgba(255, 179, 0, 0.22);
     }
     .btn-red-action:hover {
-        background-color: #D91616;
-        border-color: #D91616;
-        color: #ffffff;
+        background-color: var(--brand-primary-hover);
+        border-color: var(--brand-primary-hover);
+        color: #121212;
         transform: translateY(-2px);
-        box-shadow: 0 8px 24px rgba(217, 22, 22, 0.35);
+        box-shadow: 0 8px 24px rgba(255, 234, 0, 0.35);
     }
 
-    /* Tarjetas de Gran Formato con Relieve, Volumen y Estilo Corporativo RedCover */
+    /* Tarjetas de Gran Formato con Relieve, Volumen y Estilo Corporativo SSC STORE */
     .rc-showcase-card {
-        background: #FFFFFF;
-        border-radius: 26px;
-        border: 1.5px solid #CBD5E1;
-        box-shadow: 0 14px 34px -8px rgba(15, 23, 42, 0.08), 0 6px 14px -4px rgba(15, 23, 42, 0.04);
+        background: var(--bg-surface);
+        border-radius: 22px;
+        border: 1px solid var(--border-color);
+        box-shadow: var(--shadow-soft);
         padding: 1.85rem 1.75rem;
         position: relative;
         overflow: hidden;
@@ -59,15 +59,15 @@
         transition: all 0.35s cubic-bezier(0.165, 0.84, 0.44, 1);
     }
 
-    /* Borde superior de acento Rojo RedCover para jerarquía visual */
+    /* Borde superior de acento Dorado SSC STORE */
     .rc-showcase-card::before {
         content: "";
         position: absolute;
         top: 0;
         left: 0;
         right: 0;
-        height: 3.5px;
-        background: linear-gradient(90deg, #DC2626 0%, rgba(220, 38, 38, 0.4) 60%, transparent 100%);
+        height: 4px;
+        background: var(--brand-gradient);
         z-index: 1;
     }
 

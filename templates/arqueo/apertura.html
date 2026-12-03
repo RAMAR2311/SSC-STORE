@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}Apertura de Caja - SSC STORE{% endblock %}
+
+{% block content %}
+<style>
+    .apertura-card {
+        background-color: var(--bg-surface) !important;
+        border: 1px solid var(--border-color) !important;
+        border-radius: 20px !important;
+        box-shadow: var(--shadow-soft) !important;
+        position: relative;
+        overflow: hidden;
+    }
+    .apertura-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--brand-gradient);
+    }
+</style>
+
+<div class="row justify-content-center align-items-center" style="min-height: 75vh;">
+    <div class="col-12 col-md-8 col-lg-5">
+        <div class="card apertura-card p-4 p-sm-5">
+            <div class="text-center mb-4">
+                <div class="mx-auto mb-3 rounded-4 d-flex align-items-center justify-content-center" style="width: 60px; height: 60px; background: var(--brand-active-bg); border: 1px solid var(--brand-primary); color: var(--brand-text-accent); font-size: 1.6rem;">
+                    <i class="fa-solid fa-cash-register"></i>
+                </div>
+                <h3 class="font-brand-display mb-1" style="color: var(--text-primary); font-size: 1.5rem;">Apertura de Caja</h3>
+                <p class="font-brand-subtitle small mb-2" style="color: var(--brand-text-accent); font-size: 0.68rem;">INICIO DE TURNO OBLIGATORIO</p>
+                <p class="small mb-0" style="color: var(--text-secondary);">
+                    Hola <strong>{{ current_user.nombre }}</strong> &bull; Sucursal <strong>{{ current_user.sucursal }}</strong>
+                </p>
+                <div class="mt-2">
+                    <span class="badge rounded-pill px-3 py-1 font-mono-data" style="background: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-color);">
+                        <i class="fa-regular fa-clock me-1" style="color: var(--brand-text-accent);"></i>
+                        {{ ahora.strftime('%d/%m/%Y %I:%M %p') }}
+                    </span>
+                </div>
+            </div>
+
+            <form method="POST" action="{{ url_for('arqueo_bp.apertura_caja') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+                <div class="mb-3">
+                    <label for="base_inicial" class="form-label fw-bold small text-uppercase" style="color: var(--text-primary);">Base Inicial en Caja ($)</label>
+                    <div class="input-group input-group-lg">
+                        <span class="input-group-text fw-bold" style="background: var(--bg-subtle); border-color: var(--border-color); color: var(--brand-text-accent);">$</span>
+                        <input type="text" inputmode="numeric" id="base_inicial" name="base_inicial" class="form-control fw-bold font-mono-data" value="0" oninput="formatInputCOP(this)" required style="background: var(--bg-subtle); border-color: var(--border-color); color: var(--text-primary);">
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mt-2">
+                        <button type="button" class="btn btn-sm rounded-pill px-3 fw-semibold" style="background: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-color);" onclick="setBasePreset(0)">$0</button>
+                        <button type="button" class="btn btn-sm rounded-pill px-3 fw-semibold" style="background: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-color);" onclick="setBasePreset(50000)">$50,000</button>
+                        <button type="button" class="btn btn-sm rounded-pill px-3 fw-semibold" style="background: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-color);" onclick="setBasePreset(100000)">$100,000</button>
+                        <button type="button" class="btn btn-sm rounded-pill px-3 fw-semibold" style="background: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-color);" onclick="setBasePreset(200000)">$200,000</button>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="observaciones" class="form-label fw-bold small text-uppercase" style="color: var(--text-primary);">Observaciones (Opcional)</label>
+                    <textarea id="observaciones" name="observaciones" rows="2" class="form-control" placeholder="Ej: Novedades al recibir la caja, cambio disponible..." style="background: var(--bg-subtle); border-color: var(--border-color); color: var(--text-primary);"></textarea>
+                </div>
+
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-ssc-primary btn-lg rounded-pill py-3 fw-bold shadow-sm">
+                        <i class="fa-solid fa-door-open me-2"></i> Abrir Caja e Iniciar Turno
+                    </button>
+                    <a href="{{ url_for('auth_bp.logout') }}" class="btn btn-outline-secondary btn-sm rounded-pill mt-1">
+                        <i class="fa-solid fa-arrow-right-from-bracket me-1"></i> Cerrar Sesión
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function setBasePreset(valor) {
+        const input = document.getElementById('base_inicial');
+        if (!input) return;
+        input.value = valor === 0 ? '0' : valor.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    }
+</script>
+{% endblock %}

@@ -143,11 +143,9 @@
             <div id="pago_unico_section">
                 <select id="metodo-pago" class="form-select form-select-lg border-0 shadow-sm bg-light mb-3" style="cursor: pointer;">
                     <option value="efectivo">💵 Efectivo</option>
-                    <option value="bancolombia">🏦 Bancolombia</option>
-                    <option value="daviplata">📲 Daviplata</option>
-                    <option value="tarjeta_credito">💳 T. Crédito</option>
-                    <option value="addi">🛒 Addi</option>
-                    <option value="sitecredito">💳 Sitecredito</option>
+                    <option value="qr">📲 QR</option>
+                    <option value="datafono">💳 Datáfono</option>
+                    <option value="cash24_7">⚡ Cash24/7</option>
                 </select>
             </div>
 
@@ -161,7 +159,7 @@
                     </div>
                     <!-- Barra de progreso visual -->
                     <div class="progress mt-2" style="height: 6px; border-radius: 10px;">
-                        <div class="progress-bar" id="barra_progreso_pago" role="progressbar" style="width: 0%; background: linear-gradient(90deg, #A3D8DE, #7BC8D0); border-radius: 10px;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+                        <div class="progress-bar" id="barra_progreso_pago" role="progressbar" style="width: 0%; background: linear-gradient(90deg, #FFB300, #FFEA00); border-radius: 10px;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
                     </div>
                 </div>
 
@@ -629,12 +627,10 @@
         }
     }
     const METODOS_DISPONIBLES = [
-        { value: 'efectivo',      label: '💵 Efectivo' },
-        { value: 'bancolombia',   label: '🏦 Bancolombia' },
-        { value: 'daviplata',     label: '📲 Daviplata' },
-        { value: 'tarjeta_credito', label: '💳 T. Crédito' },
-        { value: 'addi',          label: '🛒 Addi' },
-        { value: 'sitecredito',   label: '💳 Sitecredito' }
+        { value: 'efectivo', label: '💵 Efectivo' },
+        { value: 'qr',       label: '📲 QR' },
+        { value: 'datafono', label: '💳 Datáfono' },
+        { value: 'cash24_7', label: '⚡ Cash24/7' }
     ];
 
     // Capturar el ESCANER ("Enter" en el teclado sin enviar un formulario)
@@ -749,7 +745,7 @@
             document.querySelector('#saldo_restante_alert small').innerHTML = '<i class="fa-solid fa-triangle-exclamation me-1"></i> Excedente:';
         } else {
             saldoEl.style.color = 'var(--brand-blue)';
-            barraEl.style.background = 'linear-gradient(90deg, #A3D8DE, #7BC8D0)';
+            barraEl.style.background = 'linear-gradient(90deg, #FFB300, #FFEA00)';
             document.querySelector('#saldo_restante_alert small').innerHTML = '<i class="fa-solid fa-scale-balanced me-1"></i> Saldo por cubrir:';
         }
     }

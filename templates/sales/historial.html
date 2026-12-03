@@ -145,7 +145,7 @@
 
     <!-- Encabezado de Impresión / PDF -->
     <div class="col-12 d-none d-print-block text-center mb-4 pb-3 border-bottom">
-        <h1 class="fw-bold text-dark mb-1"><i class="fa-solid fa-chart-line me-2 text-danger"></i> RedCover</h1>
+        <h1 class="fw-bold text-dark mb-1"><i class="fa-solid fa-chart-line me-2 text-danger"></i> SSC STORE</h1>
         <h4 class="text-muted fw-semibold">REPORTE CONSOLIDADO DE VENTAS</h4>
         <p class="mb-0 text-secondary">
             Período Analizado: <strong>{{ fecha_inicio if fecha_inicio else 'Inicios' }}</strong> hasta <strong>{{ fecha_fin if fecha_fin else 'Hoy' }}</strong>
@@ -155,94 +155,80 @@
         {% endif %}
     </div>
 
-    <!-- UI: Resumen Financiero Dinámico (Tarjetas SaaS con Volumen y Relieve) -->
-    <div class="col-6 col-md-2 mb-3">
-        <div class="saas-kpi-mini h-100 d-flex flex-column justify-content-between">
+    <!-- UI: Resumen Financiero Dinámico (Tarjetas Actualizadas SSC STORE) -->
+    <div class="col-6 col-md-4 col-xl mb-3">
+        <div class="saas-kpi-mini h-100 d-flex flex-column justify-content-between" style="border-top: 3px solid #16A34A;">
             <div>
                 <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="text-muted fw-bold text-uppercase" style="font-size: 0.68rem; letter-spacing: 0.4px;">Efectivo</span>
-                    <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 28px; height: 28px; background: #DCFCE7; color: #16A34A;">
-                        <i class="fa-solid fa-money-bills" style="font-size: 0.8rem;"></i>
+                    <span class="text-muted fw-bold text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.06em;">Efectivo</span>
+                    <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; background: rgba(22, 163, 74, 0.14); color: #16A34A;">
+                        <i class="fa-solid fa-money-bills" style="font-size: 0.85rem;"></i>
                     </div>
                 </div>
-                <h5 class="fw-bolder m-0 text-dark" style="font-weight: 850; font-size: 1.25rem; letter-spacing: -0.5px;">${{ (total_efectivo)|cop }}</h5>
+                <h5 class="fw-bolder m-0 text-dark font-mono-data" style="font-size: 1.35rem; letter-spacing: -0.5px;">${{ (total_efectivo)|cop }}</h5>
             </div>
-            <button class="btn btn-link btn-sm p-0 text-start text-decoration-none mt-2 fw-bold text-danger d-print-none" style="font-size: 0.72rem;" onclick="filtrarTabla('efectivo')">Filtrar canal &raquo;</button>
-        </div>
-    </div>
-    
-    <div class="col-6 col-md-2 mb-3">
-        <div class="saas-kpi-mini h-100 d-flex flex-column justify-content-between">
-            <div>
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="text-muted fw-bold text-uppercase" style="font-size: 0.68rem; letter-spacing: 0.4px;">Bancolombia</span>
-                    <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 28px; height: 28px; background: #FEF3C7; color: #D97706;">
-                        <i class="fa-solid fa-building-columns" style="font-size: 0.8rem;"></i>
-                    </div>
-                </div>
-                <h5 class="fw-bolder m-0 text-dark" style="font-weight: 850; font-size: 1.25rem; letter-spacing: -0.5px;">${{ (total_bancolombia)|cop }}</h5>
-            </div>
-            <button class="btn btn-link btn-sm p-0 text-start text-decoration-none mt-2 fw-bold text-danger d-print-none" style="font-size: 0.72rem;" onclick="filtrarTabla('bancolombia')">Filtrar canal &raquo;</button>
+            <button class="btn btn-link btn-sm p-0 text-start text-decoration-none mt-2 fw-bold d-print-none" style="font-size: 0.75rem; color: var(--brand-text-accent);" onclick="filtrarTabla('efectivo')">Filtrar canal &raquo;</button>
         </div>
     </div>
 
-    <div class="col-6 col-md-2 mb-3">
-        <div class="saas-kpi-mini h-100 d-flex flex-column justify-content-between">
+    <div class="col-6 col-md-4 col-xl mb-3">
+        <div class="saas-kpi-mini h-100 d-flex flex-column justify-content-between" style="border-top: 3px solid #FFB300;">
             <div>
                 <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="text-muted fw-bold text-uppercase" style="font-size: 0.68rem; letter-spacing: 0.4px;">Daviplata</span>
-                    <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 28px; height: 28px; background: #FEE2E2; color: #DC2626;">
-                        <i class="fa-solid fa-mobile-screen" style="font-size: 0.8rem;"></i>
+                    <span class="text-muted fw-bold text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.06em;">QR</span>
+                    <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; background: var(--brand-active-bg); color: var(--brand-text-accent);">
+                        <i class="fa-solid fa-qrcode" style="font-size: 0.85rem;"></i>
                     </div>
                 </div>
-                <h5 class="fw-bolder m-0 text-dark" style="font-weight: 850; font-size: 1.25rem; letter-spacing: -0.5px;">${{ (total_daviplata)|cop }}</h5>
+                <h5 class="fw-bolder m-0 text-dark font-mono-data" style="font-size: 1.35rem; letter-spacing: -0.5px;">${{ (total_qr)|cop }}</h5>
             </div>
-            <button class="btn btn-link btn-sm p-0 text-start text-decoration-none mt-2 fw-bold text-danger d-print-none" style="font-size: 0.72rem;" onclick="filtrarTabla('daviplata')">Filtrar canal &raquo;</button>
+            <button class="btn btn-link btn-sm p-0 text-start text-decoration-none mt-2 fw-bold d-print-none" style="font-size: 0.75rem; color: var(--brand-text-accent);" onclick="filtrarTabla('qr')">Filtrar canal &raquo;</button>
         </div>
     </div>
 
-    <div class="col-6 col-md-2 mb-3">
-        <div class="saas-kpi-mini h-100 d-flex flex-column justify-content-between">
+    <div class="col-6 col-md-4 col-xl mb-3">
+        <div class="saas-kpi-mini h-100 d-flex flex-column justify-content-between" style="border-top: 3px solid #2563EB;">
             <div>
                 <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="text-muted fw-bold text-uppercase" style="font-size: 0.68rem; letter-spacing: 0.4px;">T. Crédito</span>
-                    <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 28px; height: 28px; background: #E0F2FE; color: #0284C7;">
-                        <i class="fa-solid fa-credit-card" style="font-size: 0.8rem;"></i>
+                    <span class="text-muted fw-bold text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.06em;">Datáfono</span>
+                    <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; background: rgba(37, 99, 235, 0.14); color: #2563EB;">
+                        <i class="fa-solid fa-credit-card" style="font-size: 0.85rem;"></i>
                     </div>
                 </div>
-                <h5 class="fw-bolder m-0 text-dark" style="font-weight: 850; font-size: 1.25rem; letter-spacing: -0.5px;">${{ (total_tarjeta_credito)|cop }}</h5>
+                <h5 class="fw-bolder m-0 text-dark font-mono-data" style="font-size: 1.35rem; letter-spacing: -0.5px;">${{ (total_datafono)|cop }}</h5>
             </div>
-            <button class="btn btn-link btn-sm p-0 text-start text-decoration-none mt-2 fw-bold text-danger d-print-none" style="font-size: 0.72rem;" onclick="filtrarTabla('tarjeta_credito')">Filtrar canal &raquo;</button>
+            <button class="btn btn-link btn-sm p-0 text-start text-decoration-none mt-2 fw-bold d-print-none" style="font-size: 0.75rem; color: var(--brand-text-accent);" onclick="filtrarTabla('datafono')">Filtrar canal &raquo;</button>
         </div>
     </div>
 
-    <div class="col-6 col-md-2 mb-3">
-        <div class="saas-kpi-mini h-100 d-flex flex-column justify-content-between">
+    <div class="col-6 col-md-4 col-xl mb-3">
+        <div class="saas-kpi-mini h-100 d-flex flex-column justify-content-between" style="border-top: 3px solid #059669;">
             <div>
                 <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="text-muted fw-bold text-uppercase" style="font-size: 0.68rem; letter-spacing: 0.4px;">Addi</span>
-                    <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 28px; height: 28px; background: #FCE7F3; color: #DB2777;">
-                        <i class="fa-solid fa-cart-shopping" style="font-size: 0.8rem;"></i>
+                    <span class="text-muted fw-bold text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.06em;">Cash24/7</span>
+                    <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; background: rgba(5, 150, 105, 0.14); color: #059669;">
+                        <i class="fa-solid fa-bolt" style="font-size: 0.85rem;"></i>
                     </div>
                 </div>
-                <h5 class="fw-bolder m-0 text-dark" style="font-weight: 850; font-size: 1.25rem; letter-spacing: -0.5px;">${{ (total_addi)|cop }}</h5>
+                <h5 class="fw-bolder m-0 text-dark font-mono-data" style="font-size: 1.35rem; letter-spacing: -0.5px;">${{ (total_cash24_7)|cop }}</h5>
             </div>
-            <button class="btn btn-link btn-sm p-0 text-start text-decoration-none mt-2 fw-bold text-danger d-print-none" style="font-size: 0.72rem;" onclick="filtrarTabla('addi')">Filtrar canal &raquo;</button>
+            <button class="btn btn-link btn-sm p-0 text-start text-decoration-none mt-2 fw-bold d-print-none" style="font-size: 0.75rem; color: var(--brand-text-accent);" onclick="filtrarTabla('cash24_7')">Filtrar canal &raquo;</button>
         </div>
     </div>
 
-    <div class="col-6 col-md-2 mb-3">
-        <div class="saas-kpi-mini h-100 d-flex flex-column justify-content-between">
+    <div class="col-12 col-md-4 col-xl mb-3">
+        <div class="saas-kpi-mini h-100 d-flex flex-column justify-content-between" style="border-top: 3px solid #D97706;">
             <div>
                 <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="text-muted fw-bold text-uppercase" style="font-size: 0.68rem; letter-spacing: 0.4px;">Sistecredito</span>
-                    <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 28px; height: 28px; background: #D1FAE5; color: #059669;">
-                        <i class="fa-solid fa-id-card" style="font-size: 0.8rem;"></i>
+                    <span class="text-muted fw-bold text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.06em;">Crédito</span>
+                    <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; background: rgba(217, 119, 6, 0.14); color: #D97706;">
+                        <i class="fa-solid fa-file-invoice-dollar" style="font-size: 0.85rem;"></i>
                     </div>
                 </div>
-                <h5 class="fw-bolder m-0 text-dark" style="font-weight: 850; font-size: 1.25rem; letter-spacing: -0.5px;">${{ (total_sitecredito)|cop }}</h5>
+                <h5 class="fw-bolder m-0 text-dark font-mono-data" style="font-size: 1.35rem; letter-spacing: -0.5px;">${{ (total_credito or 0)|cop }}</h5>
+                <div class="text-muted font-mono-data mt-1" style="font-size: 0.7rem;">{{ facturas_credito|length }} fact. · Pend: ${{ (saldo_pendiente_credito or 0)|cop }}</div>
             </div>
-            <button class="btn btn-link btn-sm p-0 text-start text-decoration-none mt-2 fw-bold text-danger d-print-none" style="font-size: 0.72rem;" onclick="filtrarTabla('sitecredito')">Filtrar canal &raquo;</button>
+            <button class="btn btn-link btn-sm p-0 text-start text-decoration-none mt-2 fw-bold d-print-none" style="font-size: 0.75rem; color: var(--brand-text-accent);" onclick="filtrarTabla('credito')">Filtrar canal &raquo;</button>
         </div>
     </div>
 
@@ -335,8 +321,14 @@
                             {% set metodo = venta.pagos[0].metodo_pago %}
                             {% if metodo == 'efectivo' %}
                                 <span class="badge bg-light text-success border border-success border-opacity-25 rounded-pill px-3 py-2"><i class="fa-solid fa-money-bills me-1"></i> Efectivo</span>
+                            {% elif metodo == 'qr' %}
+                                <span class="badge bg-light border rounded-pill px-3 py-2" style="color: var(--brand-text-accent); border-color: var(--brand-primary) !important;"><i class="fa-solid fa-qrcode me-1"></i> QR</span>
+                            {% elif metodo == 'datafono' %}
+                                <span class="badge bg-light text-primary border border-primary border-opacity-25 rounded-pill px-3 py-2"><i class="fa-solid fa-credit-card me-1"></i> Datáfono</span>
+                            {% elif metodo == 'cash24_7' %}
+                                <span class="badge bg-light text-success border border-success border-opacity-25 rounded-pill px-3 py-2"><i class="fa-solid fa-bolt me-1"></i> Cash24/7</span>
                             {% else %}
-                                <span class="badge bg-light text-primary border border-primary border-opacity-25 rounded-pill px-3 py-2"><i class="fa-solid fa-building-columns me-1"></i> {{ metodo|capitalize }}</span>
+                                <span class="badge bg-light text-primary border border-primary border-opacity-25 rounded-pill px-3 py-2"><i class="fa-solid fa-building-columns me-1"></i> {{ metodo|metodo_pago_label }}</span>
                             {% endif %}
                         {% else %}
                             {% if venta.metodo_pago == 'efectivo' %}
@@ -344,7 +336,7 @@
                             {% elif venta.metodo_pago == 'mixto' %}
                                 <span class="badge bg-light text-dark border border-warning border-opacity-50 rounded-pill px-3 py-2"><i class="fa-solid fa-arrows-split-up-and-left me-1" style="color: #fd7e14;"></i> Pago Mixto</span>
                             {% else %}
-                                <span class="badge bg-light text-primary border border-primary border-opacity-25 rounded-pill px-3 py-2"><i class="fa-solid fa-building-columns me-1"></i> {{ venta.metodo_pago|capitalize }}</span>
+                                <span class="badge bg-light text-primary border border-primary border-opacity-25 rounded-pill px-3 py-2"><i class="fa-solid fa-building-columns me-1"></i> {{ venta.metodo_pago|metodo_pago_label }}</span>
                             {% endif %}
                         {% endif %}
                     </td>
@@ -515,12 +507,12 @@
                                                                     <label class="form-label fw-bold small text-muted mb-1">Método</label>
                                                                     <select name="payment_method[]" class="form-select form-select-sm border-0 bg-white shadow-sm fw-semibold" required>
                                                                         <option value="efectivo" {% if pago.metodo_pago == 'efectivo' %}selected{% endif %}>Efectivo</option>
-                                                                        <option value="nequi" {% if pago.metodo_pago == 'nequi' %}selected{% endif %}>Nequi</option>
-                                                                        <option value="bancolombia" {% if pago.metodo_pago == 'bancolombia' %}selected{% endif %}>Bancolombia</option>
-                                                                        <option value="daviplata" {% if pago.metodo_pago == 'daviplata' %}selected{% endif %}>Daviplata</option>
-                                                                        <option value="tarjeta_credito" {% if pago.metodo_pago == 'tarjeta_credito' %}selected{% endif %}>T. Crédito</option>
-                                                                        <option value="addi" {% if pago.metodo_pago == 'addi' %}selected{% endif %}>Addi</option>
-                                                                        <option value="sitecredito" {% if pago.metodo_pago == 'sitecredito' %}selected{% endif %}>Sitecredito</option>
+                                                                        <option value="qr" {% if pago.metodo_pago == 'qr' %}selected{% endif %}>QR</option>
+                                                                        <option value="datafono" {% if pago.metodo_pago == 'datafono' %}selected{% endif %}>Datáfono</option>
+                                                                        <option value="cash24_7" {% if pago.metodo_pago == 'cash24_7' %}selected{% endif %}>Cash24/7</option>
+                                                                        {% if pago.metodo_pago not in ['efectivo', 'qr', 'datafono', 'cash24_7'] %}
+                                                                        <option value="{{ pago.metodo_pago }}" selected>{{ pago.metodo_pago|metodo_pago_label }} (Histórico)</option>
+                                                                        {% endif %}
                                                                     </select>
                                                                 </div>
                                                                 <div class="col-5">
@@ -542,12 +534,12 @@
                                                                     <label class="form-label fw-bold small text-muted mb-1">Método</label>
                                                                     <select name="payment_method[]" class="form-select form-select-sm border-0 bg-white shadow-sm fw-semibold" required>
                                                                         <option value="efectivo" {% if venta.metodo_pago == 'efectivo' %}selected{% endif %}>Efectivo</option>
-                                                                        <option value="nequi" {% if venta.metodo_pago == 'nequi' %}selected{% endif %}>Nequi</option>
-                                                                        <option value="bancolombia" {% if venta.metodo_pago == 'bancolombia' %}selected{% endif %}>Bancolombia</option>
-                                                                        <option value="daviplata" {% if venta.metodo_pago == 'daviplata' %}selected{% endif %}>Daviplata</option>
-                                                                        <option value="tarjeta_credito" {% if venta.metodo_pago == 'tarjeta_credito' %}selected{% endif %}>T. Crédito</option>
-                                                                        <option value="addi" {% if venta.metodo_pago == 'addi' %}selected{% endif %}>Addi</option>
-                                                                        <option value="sitecredito" {% if venta.metodo_pago == 'sitecredito' %}selected{% endif %}>Sitecredito</option>
+                                                                        <option value="qr" {% if venta.metodo_pago == 'qr' %}selected{% endif %}>QR</option>
+                                                                        <option value="datafono" {% if venta.metodo_pago == 'datafono' %}selected{% endif %}>Datáfono</option>
+                                                                        <option value="cash24_7" {% if venta.metodo_pago == 'cash24_7' %}selected{% endif %}>Cash24/7</option>
+                                                                        {% if venta.metodo_pago not in ['efectivo', 'qr', 'datafono', 'cash24_7'] %}
+                                                                        <option value="{{ venta.metodo_pago }}" selected>{{ venta.metodo_pago|metodo_pago_label }} (Histórico)</option>
+                                                                        {% endif %}
                                                                     </select>
                                                                 </div>
                                                                 <div class="col-5">
@@ -587,15 +579,52 @@
                     </td>
 
                 </tr>
-                {% else %}
-                <tr>
-                    <td colspan="6" class="text-center py-5">
-                        <i class="fa-solid fa-cash-register fs-1 mb-3" style="color: var(--brand-pink);"></i>
-                        <h4 class="text-brand-black fw-bold">Libro de Cajas en Blanco</h4>
-                        <p class="text-muted mb-0">Acualmente no hay facturas ni transacciones emitidas.</p>
+                {% endfor %}
+
+                {% for f in facturas_credito %}
+                <tr class="venta-row" data-pagos="credito">
+                    <td class="fw-bold text-brand-black align-middle font-mono-data">
+                        <span class="badge bg-warning bg-opacity-15 text-warning border border-warning border-opacity-25 rounded-pill px-2 me-1">Crédito</span>
+                        #{{ f.numero_factura }}
+                    </td>
+                    <td class="align-middle text-muted">
+                        <div><i class="fa-regular fa-calendar text-warning me-1"></i> {{ f.fecha_subida.strftime('%Y-%m-%d a las %H:%M') if f.fecha_subida else '—' }}</div>
+                        {% if f.fecha_vencimiento %}
+                        <small class="text-muted font-mono-data"><i class="fa-regular fa-clock me-1"></i>Vence: {{ f.fecha_vencimiento.strftime('%d/%m/%Y') }}</small>
+                        {% endif %}
+                    </td>
+                    <td class="align-middle fw-semibold text-brand-black">
+                        <i class="fa-solid fa-user-circle text-muted me-1"></i> {{ f.usuario.nombre if f.usuario else 'Sistema' }}
+                    </td>
+                    <td class="align-middle fw-semibold text-brand-black">
+                        <i class="fa-solid fa-user-tag text-warning me-1"></i> {{ f.cliente.nombre_o_razon_social if f.cliente else 'Cliente' }}
+                    </td>
+                    <td class="text-center align-middle">
+                        <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 rounded-pill px-3 py-2">
+                            <i class="fa-solid fa-file-invoice-dollar me-1"></i> Crédito ({{ f.estado }})
+                        </span>
+                    </td>
+                    <td class="text-end align-middle fw-bolder text-brand-black fs-5 font-mono-data">
+                        ${{ (f.monto_total)|cop }}
+                        <div class="small text-muted fw-normal" style="font-size: 0.72rem;">Saldo: ${{ (f.saldo_pendiente)|cop }}</div>
+                    </td>
+                    <td class="text-center align-middle">
+                        <a href="{{ url_for('celulares_bp.gestion_cuenta', cliente_id=f.cliente_id) }}" class="btn btn-ssc-primary btn-sm rounded-pill px-3 fw-bold shadow-sm w-100">
+                            <i class="fa-solid fa-wallet me-1"></i> Ver Cuenta
+                        </a>
                     </td>
                 </tr>
                 {% endfor %}
+
+                {% if not ventas and not facturas_credito %}
+                <tr>
+                    <td colspan="7" class="text-center py-5">
+                        <i class="fa-solid fa-cash-register fs-1 mb-3" style="color: var(--brand-pink);"></i>
+                        <h4 class="text-brand-black fw-bold">Libro de Cajas en Blanco</h4>
+                        <p class="text-muted mb-0">Actualmente no hay facturas ni transacciones emitidas.</p>
+                    </td>
+                </tr>
+                {% endif %}
             </tbody>
         </table>
     </div>
@@ -773,15 +802,23 @@
                 filterBanner = document.createElement('div');
                 filterBanner.id = 'filter-banner';
                 filterBanner.className = 'alert py-2 mb-3 d-flex justify-content-between align-items-center d-print-none shadow-sm';
-                filterBanner.style.backgroundColor = '#e0f7fa';
-                filterBanner.style.border = '1px solid #b2ebf2';
-                filterBanner.style.color = '#006064';
+                filterBanner.style.backgroundColor = 'var(--brand-active-bg)';
+                filterBanner.style.border = '1px solid var(--brand-primary)';
+                filterBanner.style.color = 'var(--text-primary)';
                 
                 const tableContainer = document.querySelector('.table-responsive');
                 tableContainer.parentNode.insertBefore(filterBanner, tableContainer);
             }
-            filterBanner.innerHTML = `<span><i class="fa-solid fa-filter me-2"></i> Mostrando operaciones que incluyen: <strong class="text-uppercase">${metodo.replace('_', ' ')}</strong> (${visibles} resultados)</span>
-                                      <button class="btn btn-sm btn-outline-secondary rounded-pill fw-bold bg-white" onclick="filtrarTabla('todos')"><i class="fa-solid fa-times me-1"></i> Quitar Filtro</button>`;
+            const nombresMetodos = {
+                efectivo: 'Efectivo',
+                qr: 'QR',
+                datafono: 'Datáfono',
+                cash24_7: 'Cash24/7',
+                credito: 'Crédito (Clientes)'
+            };
+            const nombreMostrar = nombresMetodos[metodo] || metodo.replace('_', ' ');
+            filterBanner.innerHTML = `<span><i class="fa-solid fa-filter me-2" style="color: var(--brand-text-accent);"></i> Mostrando operaciones que incluyen: <strong class="text-uppercase">${nombreMostrar}</strong> (${visibles} resultados)</span>
+                                      <button class="btn btn-sm btn-outline-secondary rounded-pill fw-bold" onclick="filtrarTabla('todos')"><i class="fa-solid fa-times me-1"></i> Quitar Filtro</button>`;
             filterBanner.style.display = 'flex';
         } else if (filterBanner) {
             filterBanner.style.display = 'none';
@@ -832,12 +869,9 @@
                     <label class="form-label fw-bold small text-muted mb-1">Método</label>
                     <select name="payment_method[]" class="form-select form-select-sm border-0 bg-white shadow-sm fw-semibold" required>
                         <option value="efectivo">Efectivo</option>
-                        <option value="nequi" selected>Nequi</option>
-                        <option value="bancolombia">Bancolombia</option>
-                        <option value="daviplata">Daviplata</option>
-                        <option value="tarjeta_credito">T. Crédito</option>
-                        <option value="addi">Addi</option>
-                        <option value="sitecredito">Sitecredito</option>
+                        <option value="qr" selected>QR</option>
+                        <option value="datafono">Datáfono</option>
+                        <option value="cash24_7">Cash24/7</option>
                     </select>
                 </div>
                 <div class="col-5">

@@ -3,182 +3,275 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RedCover - Telefonía y Accesorios</title>
+    <title>SSC STORE - Todo en un solo lugar</title>
     <!-- Favicon y PWA -->
-    <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/redcover.png') }}?v=2">
-    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}?v=2">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='img/icons/favicon-16x16.png') }}?v=3">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='img/icons/favicon-32x32.png') }}?v=3">
+    <link rel="icon" type="image/png" sizes="48x48" href="{{ url_for('static', filename='img/icons/favicon-48x48.png') }}?v=3">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}?v=3">
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
     
     <!-- Meta tags para iOS y PWA -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="Red Cover">
-    <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/redcover.png') }}">
-    <meta name="theme-color" content="#F8F9FA" id="metaThemeColor">
+    <meta name="apple-mobile-web-app-title" content="SSC STORE">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/icons/apple-touch-icon.png') }}">
+    <meta name="theme-color" content="#FFB300" id="metaThemeColor">
     <script>
         (function() {
-            const saved = localStorage.getItem('rc_theme') || 'light';
+            const saved = localStorage.getItem('ssc_theme') || localStorage.getItem('rc_theme') || 'light';
+            if (!localStorage.getItem('ssc_theme')) {
+                localStorage.setItem('ssc_theme', saved);
+            }
+            const isDark = saved === 'dark';
+            document.documentElement.classList.toggle('dark', isDark);
             document.documentElement.setAttribute('data-bs-theme', saved);
             const meta = document.getElementById('metaThemeColor');
-            if (meta) meta.setAttribute('content', saved === 'dark' ? '#0B1120' : '#F8F9FA');
+            if (meta) meta.setAttribute('content', isDark ? '#121212' : '#FFB300');
         })();
     </script>
 
-    <!-- Google Fonts: Plus Jakarta Sans -->
+    <!-- Google Fonts: Montserrat, Inter & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Montserrat:ital,wght@0,700;1,800;1,900&display=swap" rel="stylesheet">
 
     <!-- Bootstrap 5 CDN -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- FontAwesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
-        /* REGLA DE BRANDING ESTRICTA Y COLORES: RED COVER (MODO CLARO) */
+        /* ============================================================
+           DESIGN TOKENS OFICIALES: SSC STORE (WHITE CANVAS + OBSIDIAN GOLD)
+           ============================================================ */
         :root {
-            --brand-red: #DC2626;    /* Rojo Vivo RedCover */
-            --brand-red-hover: #B91C1C;
-            --brand-black: #0F172A;  /* Slate/Negro Moderno */
-            --brand-header-bg: #111827; /* Dark Header sólido */
-            --brand-white: #FFFFFF;  /* Blanco */
-            
-            --brand-bg: #F1F5F9;     /* Fondo gris estructurado para máximo relieve */
-            --brand-card-bg: #FFFFFF; /* Fondo de tarjetas */
+            --bg-canvas: #FFFFFF;
+            --bg-surface: #FFFFFF;
+            --bg-subtle: #F8FAFC;
+            --border-color: #E2E8F0;
+            --text-primary: #121212;
+            --text-secondary: #475569;
+            --brand-primary: #FFB300;
+            --brand-primary-hover: #FFEA00;
+            --brand-on-primary: #121212;
+            --brand-text-accent: #D97706;
+            --brand-active-bg: rgba(255, 179, 0, 0.10);
+            --brand-gradient: linear-gradient(135deg, #FFEA00 0%, #FFB300 55%, #F59E0B 100%);
+            --focus-ring: rgba(255, 179, 0, 0.45);
+            --shadow-soft: 0 4px 12px rgba(18, 18, 18, 0.05);
+
+            /* Alias de compatibilidad hacia variables legacy */
+            --brand-red: var(--brand-primary);
+            --brand-red-hover: var(--brand-primary-hover);
+            --brand-black: var(--text-primary);
+            --brand-header-bg: var(--bg-surface);
+            --brand-white: #FFFFFF;
+            --brand-bg: var(--bg-canvas);
+            --brand-card-bg: var(--bg-surface);
         }
 
+        .dark,
+        html[data-bs-theme="dark"] {
+            --bg-canvas: #121212;
+            --bg-surface: #1C1C1E;
+            --bg-subtle: #262629;
+            --border-color: #2E2E32;
+            --text-primary: #F8FAFC;
+            --text-secondary: #A1A1AA;
+            --brand-primary: #FFB300;
+            --brand-primary-hover: #FFEA00;
+            --brand-on-primary: #121212;
+            --brand-text-accent: #FFD600;
+            --brand-active-bg: rgba(255, 214, 0, 0.14);
+            --brand-gradient: linear-gradient(135deg, #FFEA00 0%, #FFB300 55%, #F59E0B 100%);
+            --focus-ring: rgba(255, 214, 0, 0.50);
+            --shadow-soft: 0 6px 20px rgba(0, 0, 0, 0.35);
+
+            --brand-black: var(--text-primary);
+            --brand-bg: var(--bg-canvas);
+            --brand-card-bg: var(--bg-surface);
+        }
+
+        /* Sistema Tipográfico SSC STORE */
         body {
-            background-color: #F1F5F9 !important;
-            color: #0F172A;
-            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-canvas) !important;
+            color: var(--text-primary);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             -webkit-font-smoothing: antialiased;
         }
 
-        /* Mantenemos nombres de clases para no romper el HTML de las plantillas, pero con colores nuevos */
-        .bg-brand-blue { background-color: var(--brand-card-bg) !important; color: var(--brand-black); border: 1px solid #dee2e6; }
-        .bg-brand-pink { background-color: var(--brand-red) !important; color: var(--brand-white); }
-        .bg-brand-white { background-color: var(--brand-card-bg) !important; color: var(--brand-black); border: 1px solid #dee2e6; }
-        
-        .text-brand-black { color: var(--brand-black) !important; }
-        .text-brand-pink { color: var(--brand-red) !important; }
-        .text-brand-blue { color: var(--brand-red) !important; }
-        .btn-brand-blue { background-color: var(--brand-red) !important; color: var(--brand-white) !important; border: none; }
-        .btn-brand-blue:hover { background-color: #b81212 !important; color: var(--brand-white) !important; }
-
-        /* Navbar E-commerce Vibe (En Negro y Borde Rojo Brillante) */
-        .navbar-custom {
-            background-color: var(--brand-black);
-            border-bottom: 3px solid var(--brand-red) !important;
-            padding: 0.9rem 0;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15), 0 2px 10px rgba(217, 22, 22, 0.25);
+        .font-brand-display {
+            font-family: 'Montserrat', sans-serif !important;
+            font-weight: 900 !important;
+            font-style: italic !important;
+            text-transform: uppercase !important;
+            letter-spacing: -0.02em;
         }
-        
+
+        .font-brand-subtitle {
+            font-family: 'Montserrat', sans-serif !important;
+            font-weight: 700 !important;
+            text-transform: uppercase !important;
+            letter-spacing: 0.15em !important;
+        }
+
+        .font-mono-data,
+        code,
+        .font-monospace,
+        .imei-badge,
+        .badge-dark-code {
+            font-family: 'JetBrains Mono', monospace !important;
+            font-weight: 700 !important;
+        }
+
+        /* Logo dinámico por tema */
+        .brand-logo-dark { display: none !important; }
+        .brand-logo-light { display: inline-block !important; }
+        .dark .brand-logo-light,
+        html[data-bs-theme="dark"] .brand-logo-light { display: none !important; }
+        .dark .brand-logo-dark,
+        html[data-bs-theme="dark"] .brand-logo-dark { display: inline-block !important; }
+
+        /* Clases utilitarias de marca mapeadas a tokens */
+        .bg-brand-blue,
+        .bg-brand-white { background-color: var(--bg-surface) !important; color: var(--text-primary); border: 1px solid var(--border-color); }
+        .bg-brand-pink { background-color: var(--brand-primary) !important; color: var(--brand-on-primary) !important; }
+
+        .text-brand-black { color: var(--text-primary) !important; }
+        .text-brand-pink,
+        .text-brand-blue { color: var(--brand-text-accent) !important; }
+
+        /* Regla de Contraste en Botones CTA (#FFB300 con texto e iconos #121212) */
+        .btn-ssc-primary,
+        .btn-pink,
+        .btn-brand-blue {
+            background: var(--brand-primary) !important;
+            color: #121212 !important;
+            font-weight: 700 !important;
+            border: none !important;
+            transition: all 0.2s ease-in-out;
+        }
+        .btn-ssc-primary i,
+        .btn-pink i,
+        .btn-brand-blue i {
+            color: #121212 !important;
+        }
+        .btn-ssc-primary:hover,
+        .btn-pink:hover,
+        .btn-brand-blue:hover {
+            background: var(--brand-primary-hover) !important;
+            color: #121212 !important;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 14px rgba(255, 179, 0, 0.35);
+        }
+
+        /* Header / Navbar Dual Native */
+        .navbar-custom {
+            background-color: var(--bg-surface) !important;
+            border-bottom: 2px solid var(--brand-primary) !important;
+            padding: 0.75rem 0;
+            box-shadow: var(--shadow-soft);
+        }
+
         .navbar-custom .navbar-brand {
-            font-weight: 800;
-            color: var(--brand-white) !important;
-            font-size: 1.75rem;
-            letter-spacing: -0.5px;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 900;
+            font-style: italic;
+            color: var(--text-primary) !important;
+            font-size: 1.45rem;
+            letter-spacing: -0.02em;
+        }
+
+        .navbar-custom .navbar-toggler i {
+            color: var(--text-primary) !important;
         }
 
         .navbar-custom .nav-link {
-            color: var(--brand-white);
-            font-weight: 500;
+            color: var(--text-primary);
+            font-weight: 600;
             margin-left: 1rem;
             transition: color 0.2s;
         }
 
         .navbar-custom .nav-link:hover {
-            color: var(--brand-red);
+            color: var(--brand-text-accent);
         }
 
-        /* Botones Pro */
-        .btn-pink { /* Botón primario rojo */
-            background-color: var(--brand-red);
-            color: var(--brand-white);
-            font-weight: 600;
-            border: none;
-            transition: all 0.2s ease-in-out;
-        }
-        .btn-pink:hover {
-            background-color: #b81212;
-            color: var(--brand-white);
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(217, 22, 22, 0.4);
-        }
-
-        .btn-blue { /* Botón secundario oscuro */
-            background-color: var(--brand-black);
-            color: var(--brand-white);
+        .btn-blue {
+            background-color: var(--text-primary);
+            color: var(--bg-canvas);
             font-weight: 600;
             border: none;
             transition: all 0.2s ease-in-out;
         }
         .btn-blue:hover {
-            background-color: #333333;
-            color: var(--brand-white);
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            opacity: 0.9;
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-soft);
         }
 
-        /* Superficies Claras y Limpias con Relieve */
+        /* Superficies 100% White Canvas en Light / #1C1C1E en Dark */
+        .card,
+        .card-custom,
+        .modal-content,
+        .dropdown-menu {
+            background-color: var(--bg-surface) !important;
+            border: 1px solid var(--border-color) !important;
+            color: var(--text-primary);
+        }
         .card-custom {
-            background-color: #FFFFFF;
-            border: 1px solid #CBD5E1;
-            border-radius: 20px;
-            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+            border-radius: 18px;
+            box-shadow: var(--shadow-soft);
         }
 
-        /* Modern RedCover SaaS Data Tables (High Contrast & Volume) */
+        /* Data Tables SSC STORE */
         .table-container-card {
-            background: #FFFFFF !important;
-            border: 1px solid #CBD5E1 !important;
-            border-radius: 20px !important;
-            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04) !important;
+            background: var(--bg-surface) !important;
+            border: 1px solid var(--border-color) !important;
+            border-radius: 18px !important;
+            box-shadow: var(--shadow-soft) !important;
             overflow: hidden !important;
         }
         .table-custom {
-            background-color: #FFFFFF;
-            color: #0F172A;
+            background-color: var(--bg-surface);
+            color: var(--text-primary);
             border-collapse: separate;
             border-spacing: 0;
             width: 100%;
         }
-        /* Cabecera Oscura Grafito con Línea de Acento Rojo RedCover */
         .table-custom thead th {
-            background: #111827 !important;
-            color: #F8FAFC !important;
+            background: var(--bg-subtle) !important;
+            color: var(--text-secondary) !important;
             font-weight: 700 !important;
             text-transform: uppercase;
             font-size: 0.74rem !important;
             letter-spacing: 0.06em !important;
-            padding: 1.1rem 1.25rem !important;
-            border-top: 3px solid #DC2626 !important;
-            border-bottom: 2px solid #0F172A !important;
+            padding: 1rem 1.25rem !important;
+            border-top: none !important;
+            border-bottom: 2px solid var(--brand-primary) !important;
         }
         .table-custom tbody tr {
             transition: all 0.18s ease-in-out;
-            background: #FFFFFF;
-            border-left: 4px solid transparent;
+            background: var(--bg-surface);
+            border-left: 3px solid transparent;
         }
         .table-custom tbody tr:nth-child(even) {
-            background: #F8FAFC;
+            background: var(--bg-subtle);
         }
-        /* Hover de Alto Impacto solo en punteros con hover real (evita stacking/tap pegado en PWA táctil) */
         @media (hover: hover) {
             .table-custom tbody tr:hover {
-                background: #F1F5F9 !important;
-                border-left: 4px solid #DC2626 !important;
-                transform: scale(1.002);
-                box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+                background: var(--brand-active-bg) !important;
+                border-left: 3px solid var(--brand-primary) !important;
                 position: relative;
                 z-index: 2;
             }
         }
         .table-custom tbody td {
-            padding: 1.15rem 1.25rem !important;
+            padding: 1rem 1.25rem !important;
             vertical-align: middle;
-            border-bottom: 1px solid #E2E8F0 !important;
+            border-bottom: 1px solid var(--border-color) !important;
             border-top: none !important;
-            color: #1E293B;
+            color: var(--text-primary);
         }
 
         /* Botones de Acción de Alto Contraste */
@@ -198,11 +291,11 @@
             text-decoration: none !important;
         }
         .btn-action-dark:hover {
-            background: #DC2626 !important;
-            border-color: #DC2626 !important;
-            color: #FFFFFF !important;
+            background: var(--brand-primary) !important;
+            border-color: var(--brand-primary) !important;
+            color: #121212 !important;
             transform: translateY(-1px) !important;
-            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.3) !important;
+            box-shadow: 0 4px 12px rgba(255, 179, 0, 0.30) !important;
         }
         .btn-action-icon-del {
             width: 34px !important;
@@ -315,19 +408,19 @@
         .status-dot-blue { background: #0284C7; box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.2); }
         .status-dot-slate { background: #475569; box-shadow: 0 0 0 2px rgba(71, 85, 105, 0.2); }
 
-        /* SIDEBAR OFFCANVAS SAAS HIGH-END (Panel Flotante RedCover Amplio y Ergonómico) */
+        /* SIDEBAR OFFCANVAS SSC STORE (Dual Theme) */
         .offcanvas-start {
-            width: 380px !important;
+            width: 360px !important;
             max-width: 88vw !important;
-            background: #FFFFFF !important;
-            border-right: 1.5px solid rgba(226, 232, 240, 0.9) !important;
-            box-shadow: 20px 0 50px -10px rgba(15, 23, 42, 0.12) !important;
-            border-radius: 0 30px 30px 0 !important;
+            background: var(--bg-surface) !important;
+            border-right: 1px solid var(--border-color) !important;
+            box-shadow: 16px 0 40px -10px rgba(18, 18, 18, 0.12) !important;
+            border-radius: 0 24px 24px 0 !important;
         }
         .offcanvas-header {
-            background: #FFFFFF !important;
-            border-bottom: 1.5px solid #F1F5F9 !important;
-            padding: 1.6rem 1.8rem !important;
+            background: var(--bg-surface) !important;
+            border-bottom: 1px solid var(--border-color) !important;
+            padding: 1.5rem 1.6rem !important;
         }
         .offcanvas-user-card {
             display: flex;
@@ -337,54 +430,55 @@
         .offcanvas-user-avatar {
             width: 48px;
             height: 48px;
-            border-radius: 16px;
-            background: linear-gradient(135deg, #DC2626 0%, #EF4444 100%);
-            color: #ffffff;
+            border-radius: 14px;
+            background: var(--brand-gradient);
+            color: #121212;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.4rem;
-            box-shadow: 0 6px 16px rgba(220, 38, 38, 0.28);
+            font-size: 1.35rem;
+            box-shadow: 0 6px 16px rgba(255, 179, 0, 0.28);
         }
         .offcanvas-title {
-            color: #0F172A !important;
-            font-weight: 850 !important;
-            font-size: 1.25rem !important;
-            letter-spacing: -0.4px;
+            color: var(--text-primary) !important;
+            font-weight: 800 !important;
+            font-size: 1.2rem !important;
+            letter-spacing: -0.3px;
             margin: 0;
             line-height: 1.2;
         }
         .offcanvas-subtitle {
-            font-size: 0.8rem;
-            color: #64748B;
+            font-size: 0.76rem;
+            color: var(--brand-text-accent);
             font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.8px;
+            letter-spacing: 0.08em;
             margin: 2px 0 0 0;
         }
         .offcanvas-body {
-            padding: 1.4rem 1.5rem !important;
+            padding: 1.25rem 1.35rem !important;
             scrollbar-width: thin;
-            scrollbar-color: rgba(220, 38, 38, 0.25) transparent;
+            scrollbar-color: rgba(255, 179, 0, 0.35) transparent;
         }
         .offcanvas-body::-webkit-scrollbar {
             width: 6px;
         }
         .offcanvas-body::-webkit-scrollbar-thumb {
-            background: rgba(220, 38, 38, 0.2);
+            background: rgba(255, 179, 0, 0.3);
             border-radius: 9999px;
         }
 
-        /* Enlaces del Sidebar Amplios, Claros y Legibles */
+        /* Enlaces del Sidebar con Barra Activa de 3px #FFB300 */
         .offcanvas-body .nav-link {
-            color: #1E293B !important;
-            font-size: 1.05rem !important;
-            font-weight: 700 !important;
-            min-height: 48px !important;
-            padding: 0.75rem 1.15rem !important;
-            border-radius: 12px !important;
+            color: var(--text-secondary) !important;
+            font-size: 1rem !important;
+            font-weight: 600 !important;
+            min-height: 46px !important;
+            padding: 0.7rem 1rem !important;
+            border-radius: 10px !important;
+            border-left: 3px solid transparent;
             border-bottom: none !important;
-            transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease !important;
+            transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease !important;
             display: flex !important;
             align-items: center !important;
             width: 100% !important;
@@ -420,31 +514,27 @@
         }
         .offcanvas-body .nav-link[aria-expanded="true"] i.fa-chevron-down {
             transform: rotate(180deg) !important;
-            color: #DC2626 !important;
+            color: var(--brand-primary) !important;
         }
-        /* Iconos con acento corporativo de RedCover */
-        .offcanvas-body .nav-link .text-brand-pink,
-        .offcanvas-body .nav-link i.fa-solid.fa-chart-pie,
-        .offcanvas-body .nav-link i.fa-solid.fa-mobile-screen-button,
-        .offcanvas-body .nav-link i.fa-solid.fa-headphones,
-        .offcanvas-body .nav-link i.fa-solid.fa-cash-register,
-        .offcanvas-body .nav-link i.fa-solid.fa-tags,
-        .offcanvas-body .nav-link i.fa-solid.fa-recycle {
-            color: #DC2626 !important;
+        /* Iconos con acento dorado/naranja corporativo SSC STORE */
+        .offcanvas-body .nav-link .text-brand-pink {
+            color: var(--brand-text-accent) !important;
         }
-        .offcanvas-body .nav-link:hover {
-            background: #FEF2F2 !important;
-            color: #DC2626 !important;
-            transform: translateX(4px);
+        .offcanvas-body .nav-link:hover,
+        .offcanvas-body .nav-link.ssc-nav-active {
+            background: var(--brand-active-bg) !important;
+            color: var(--text-primary) !important;
+            border-left: 3px solid #FFB300 !important;
         }
-        .offcanvas-body .nav-link:hover i:not(.fa-chevron-down) {
-            color: #DC2626 !important;
+        .offcanvas-body .nav-link:hover i:not(.fa-chevron-down),
+        .offcanvas-body .nav-link.ssc-nav-active i:not(.fa-chevron-down) {
+            color: var(--brand-text-accent) !important;
         }
         
-        /* Submenús colapsables: Identico tamaño y proporción */
+        /* Submenús colapsables */
         .offcanvas-body .collapse ul {
-            border-left: 2px solid #FEE2E2 !important;
-            margin-left: 1.5rem !important;
+            border-left: 2px solid var(--border-color) !important;
+            margin-left: 1.4rem !important;
             padding-left: 0.5rem !important;
             margin-top: 0.25rem !important;
             margin-bottom: 0.5rem !important;
@@ -454,25 +544,26 @@
             list-style: none !important;
         }
         .offcanvas-body .collapse .nav-link {
-            font-size: 1.05rem !important; /* Mismo tamaño estético exacto */
+            font-size: 0.96rem !important;
             font-weight: 600 !important;
-            min-height: 44px !important;
-            padding: 0.65rem 1rem !important;
-            color: #334155 !important;
+            min-height: 42px !important;
+            padding: 0.55rem 0.95rem !important;
+            color: var(--text-secondary) !important;
             border-radius: 10px !important;
         }
         .offcanvas-body .collapse .nav-link i {
-            font-size: 1.2rem !important;
-            width: 26px !important;
-            min-width: 26px !important;
-            max-width: 26px !important;
+            font-size: 1.1rem !important;
+            width: 24px !important;
+            min-width: 24px !important;
+            max-width: 24px !important;
             margin-right: 12px !important;
             flex-shrink: 0 !important;
         }
-        .offcanvas-body .collapse .nav-link:hover {
-            background: #FFF1F2 !important;
-            color: #DC2626 !important;
-            transform: translateX(4px);
+        .offcanvas-body .collapse .nav-link:hover,
+        .offcanvas-body .collapse .nav-link.ssc-nav-active {
+            background: var(--brand-active-bg) !important;
+            color: var(--text-primary) !important;
+            border-left: 3px solid #FFB300 !important;
         }
 
         /* Botón Salir del Sistema Amplio */
@@ -528,28 +619,27 @@
             touch-action: pan-x pan-y !important;
             overscroll-behavior-x: contain;
             scrollbar-width: thin;
-            scrollbar-color: rgba(217, 22, 22, 0.4) #f1f5f9;
+            scrollbar-color: rgba(255, 179, 0, 0.45) var(--bg-subtle);
         }
 
-        /* Scrollbar elegante y visible para guiar al usuario a deslizar si hace falta */
         .table-responsive::-webkit-scrollbar,
         .table-responsive-desktop-free::-webkit-scrollbar {
             height: 6px;
         }
         .table-responsive::-webkit-scrollbar-track,
         .table-responsive-desktop-free::-webkit-scrollbar-track {
-            background: #F1F5F9;
+            background: var(--bg-subtle);
             border-radius: 9999px;
         }
         .table-responsive::-webkit-scrollbar-thumb,
         .table-responsive-desktop-free::-webkit-scrollbar-thumb {
-            background: rgba(217, 22, 22, 0.35);
+            background: rgba(255, 179, 0, 0.4);
             border-radius: 9999px;
             transition: background 0.2s ease;
         }
         .table-responsive::-webkit-scrollbar-thumb:hover,
         .table-responsive-desktop-free::-webkit-scrollbar-thumb:hover {
-            background: #D91616;
+            background: var(--brand-primary);
         }
 
         /* En Computadores (pantallas anchas), permitir que las celdas se ajusten cómodamente */
@@ -575,24 +665,35 @@
         }
 
         /* ============================================================
-           MODO NOCHE GLOBAL (DARK MODE) CON ALTO CONTRASTE DE TEXTO
+           OBSIDIAN GOLD DARK MODE (.dark / data-bs-theme="dark")
            ============================================================ */
-        html[data-bs-theme="dark"] {
-            --brand-black: #F1F5F9;
-            --brand-bg: #0B1120;
-            --brand-card-bg: #111827;
-        }
-
+        html.dark body,
         html[data-bs-theme="dark"] body {
-            background-color: #0B1120 !important;
-            color: #E2E8F0 !important;
+            background-color: #121212 !important;
+            color: #F8FAFC !important;
         }
 
+        html.dark .navbar-custom,
         html[data-bs-theme="dark"] .navbar-custom {
-            background-color: #0F172A !important;
+            background-color: #1C1C1E !important;
+            border-bottom-color: #FFB300 !important;
         }
 
-        /* Superficies y Tarjetas */
+        /* Superficies y Tarjetas Obsidian Gold */
+        html.dark .bg-white,
+        html.dark .btn-white,
+        html.dark .card,
+        html.dark .card-custom,
+        html.dark .table-container-card,
+        html.dark .saas-table-card,
+        html.dark .saas-kpi-card,
+        html.dark .rc-showcase-card,
+        html.dark .rc-hero-card,
+        html.dark .pricing-box-saas,
+        html.dark .modal-content,
+        html.dark .dropdown-menu,
+        html.dark .offcanvas,
+        html.dark .list-group-item,
         html[data-bs-theme="dark"] .bg-white,
         html[data-bs-theme="dark"] .btn-white,
         html[data-bs-theme="dark"] .card,
@@ -607,12 +708,19 @@
         html[data-bs-theme="dark"] .dropdown-menu,
         html[data-bs-theme="dark"] .offcanvas,
         html[data-bs-theme="dark"] .list-group-item {
-            background-color: #111827 !important;
+            background-color: #1C1C1E !important;
             background-image: none !important;
-            color: #E2E8F0 !important;
-            border-color: #1F2937 !important;
+            color: #F8FAFC !important;
+            border-color: #2E2E32 !important;
         }
 
+        html.dark .bg-light,
+        html.dark .card-header.bg-light,
+        html.dark .card-footer.bg-light,
+        html.dark .modal-header.bg-light,
+        html.dark .modal-footer.bg-light,
+        html.dark .offcanvas-user-card,
+        html.dark .saas-segmented-control,
         html[data-bs-theme="dark"] .bg-light,
         html[data-bs-theme="dark"] .card-header.bg-light,
         html[data-bs-theme="dark"] .card-footer.bg-light,
@@ -620,19 +728,24 @@
         html[data-bs-theme="dark"] .modal-footer.bg-light,
         html[data-bs-theme="dark"] .offcanvas-user-card,
         html[data-bs-theme="dark"] .saas-segmented-control {
-            background-color: #1E293B !important;
-            color: #F1F5F9 !important;
-            border-color: #334155 !important;
+            background-color: #262629 !important;
+            color: #F8FAFC !important;
+            border-color: #2E2E32 !important;
         }
 
+        html.dark .card-header.bg-white,
+        html.dark .card-footer.bg-white,
         html[data-bs-theme="dark"] .card-header.bg-white,
         html[data-bs-theme="dark"] .card-footer.bg-white {
-            background-color: #161F30 !important;
-            color: #F1F5F9 !important;
-            border-color: #1F2937 !important;
+            background-color: #262629 !important;
+            color: #F8FAFC !important;
+            border-color: #2E2E32 !important;
         }
 
         /* Contraste estricto de textos */
+        html.dark h1, html.dark h2, html.dark h3, html.dark h4, html.dark h5, html.dark h6,
+        html.dark .text-dark, html.dark .text-brand-black, html.dark .rc-card-title,
+        html.dark .rc-card-amount, html.dark .form-label, html.dark strong,
         html[data-bs-theme="dark"] h1,
         html[data-bs-theme="dark"] h2,
         html[data-bs-theme="dark"] h3,
@@ -645,97 +758,112 @@
         html[data-bs-theme="dark"] .rc-card-amount,
         html[data-bs-theme="dark"] .form-label,
         html[data-bs-theme="dark"] strong {
-            color: #F1F5F9 !important;
+            color: #F8FAFC !important;
         }
 
+        html.dark .text-secondary,
+        html.dark .dropdown-item,
+        html.dark .text-muted,
+        html.dark .rc-card-subtitle,
+        html.dark small.text-muted,
         html[data-bs-theme="dark"] .text-secondary,
-        html[data-bs-theme="dark"] .dropdown-item {
-            color: #CBD5E1 !important;
-        }
-
-        html[data-bs-theme="dark"] .dropdown-item:hover {
-            background-color: #1E293B !important;
-            color: #FFFFFF !important;
-        }
-
+        html[data-bs-theme="dark"] .dropdown-item,
         html[data-bs-theme="dark"] .text-muted,
         html[data-bs-theme="dark"] .rc-card-subtitle,
         html[data-bs-theme="dark"] small.text-muted {
-            color: #94A3B8 !important;
+            color: #A1A1AA !important;
         }
 
-        /* Excepciones: botones/badges/alertas con fondos claros o amarillos donde la letra debe ser oscura */
+        html.dark .dropdown-item:hover,
+        html[data-bs-theme="dark"] .dropdown-item:hover {
+            background-color: #262629 !important;
+            color: #F8FAFC !important;
+        }
+
+        /* Excepciones: CTA dorados y amarillos mantienen texto #121212 */
+        html.dark .btn-ssc-primary, html.dark .btn-ssc-primary *,
+        html.dark .btn-pink, html.dark .btn-pink *,
+        html.dark .btn-brand-blue, html.dark .btn-brand-blue *,
+        html[data-bs-theme="dark"] .btn-ssc-primary,
+        html[data-bs-theme="dark"] .btn-ssc-primary *,
+        html[data-bs-theme="dark"] .btn-pink,
+        html[data-bs-theme="dark"] .btn-pink *,
+        html[data-bs-theme="dark"] .btn-brand-blue,
+        html[data-bs-theme="dark"] .btn-brand-blue *,
         html[data-bs-theme="dark"] .bg-warning,
         html[data-bs-theme="dark"] .bg-warning strong,
         html[data-bs-theme="dark"] .btn-warning,
         html[data-bs-theme="dark"] .btn-warning strong,
         html[data-bs-theme="dark"] .badge.bg-warning,
         html[data-bs-theme="dark"] .saas-segment-btn.active-warning {
-            color: #0F172A !important;
+            color: #121212 !important;
         }
         html[data-bs-theme="dark"] .text-danger,
         html[data-bs-theme="dark"] strong.text-danger { color: #F87171 !important; }
         html[data-bs-theme="dark"] .text-success,
         html[data-bs-theme="dark"] strong.text-success { color: #4ADE80 !important; }
         html[data-bs-theme="dark"] .text-warning,
-        html[data-bs-theme="dark"] strong.text-warning { color: #FBBF24 !important; }
+        html[data-bs-theme="dark"] strong.text-warning { color: #FFD600 !important; }
         html[data-bs-theme="dark"] .text-primary,
         html[data-bs-theme="dark"] strong.text-primary { color: #60A5FA !important; }
         html[data-bs-theme="dark"] .text-info { color: #38BDF8 !important; }
 
-        /* Tablas */
+        /* Tablas en Dark Mode */
+        html.dark .table,
+        html.dark .table-custom,
+        html.dark .saas-table,
         html[data-bs-theme="dark"] .table,
         html[data-bs-theme="dark"] .table-custom,
         html[data-bs-theme="dark"] .saas-table {
-            --bs-table-bg: #111827;
-            --bs-table-color: #E2E8F0;
-            --bs-table-hover-bg: #1E293B;
+            --bs-table-bg: #1C1C1E;
+            --bs-table-color: #F8FAFC;
+            --bs-table-hover-bg: #262629;
             --bs-table-hover-color: #F8FAFC;
-            --bs-table-striped-bg: #151F32;
-            color: #E2E8F0 !important;
-            border-color: #1F2937 !important;
+            --bs-table-striped-bg: #222225;
+            color: #F8FAFC !important;
+            border-color: #2E2E32 !important;
         }
 
         html[data-bs-theme="dark"] .table-custom tbody tr,
         html[data-bs-theme="dark"] .saas-table tbody tr {
-            background-color: #111827 !important;
-            color: #E2E8F0 !important;
+            background-color: #1C1C1E !important;
+            color: #F8FAFC !important;
         }
 
         html[data-bs-theme="dark"] .table-custom tbody tr:nth-child(even) {
-            background-color: #151F32 !important;
+            background-color: #222225 !important;
         }
 
         html[data-bs-theme="dark"] .table-custom tbody td,
         html[data-bs-theme="dark"] .saas-table tbody td,
         html[data-bs-theme="dark"] .table td,
         html[data-bs-theme="dark"] .table th {
-            color: #E2E8F0 !important;
-            border-color: #1F2937 !important;
+            color: #F8FAFC !important;
+            border-color: #2E2E32 !important;
         }
 
         html[data-bs-theme="dark"] .table-light,
         html[data-bs-theme="dark"] thead.table-light th {
-            background-color: #1E293B !important;
-            color: #F1F5F9 !important;
-            border-color: #334155 !important;
+            background-color: #262629 !important;
+            color: #A1A1AA !important;
+            border-color: #2E2E32 !important;
         }
 
-        /* Badges y Pills en modo noche */
+        /* Badges y Pills en Dark Mode */
         html[data-bs-theme="dark"] .badge.bg-light,
         html[data-bs-theme="dark"] .spec-pill,
         html[data-bs-theme="dark"] .imei-badge,
         html[data-bs-theme="dark"] .badge-dark-code {
-            background-color: #1E293B !important;
-            color: #F1F5F9 !important;
-            border-color: #334155 !important;
+            background-color: #262629 !important;
+            color: #F8FAFC !important;
+            border-color: #2E2E32 !important;
         }
 
-        html[data-bs-theme="dark"] .badge-soft-amber { background-color: rgba(245, 158, 11, 0.2) !important; color: #FCD34D !important; }
+        html[data-bs-theme="dark"] .badge-soft-amber { background-color: rgba(255, 214, 0, 0.16) !important; color: #FFD600 !important; border-color: rgba(255, 214, 0, 0.35) !important; }
         html[data-bs-theme="dark"] .badge-soft-green { background-color: rgba(16, 185, 129, 0.2) !important; color: #6EE7B7 !important; }
         html[data-bs-theme="dark"] .badge-soft-red   { background-color: rgba(239, 68, 68, 0.2) !important; color: #FCA5A5 !important; }
         html[data-bs-theme="dark"] .badge-soft-blue  { background-color: rgba(59, 130, 246, 0.2) !important; color: #93C5FD !important; }
-        html[data-bs-theme="dark"] .badge-soft-slate { background-color: rgba(148, 163, 184, 0.2) !important; color: #CBD5E1 !important; }
+        html[data-bs-theme="dark"] .badge-soft-slate { background-color: rgba(161, 161, 170, 0.18) !important; color: #A1A1AA !important; }
 
         /* Inputs, Selects y Botones */
         html[data-bs-theme="dark"] .form-control,
@@ -745,38 +873,46 @@
         html[data-bs-theme="dark"] .input-group-text,
         html[data-bs-theme="dark"] .saas-search-pill,
         html[data-bs-theme="dark"] .btn-ref-selector {
-            background-color: #1E293B !important;
+            background-color: #262629 !important;
             color: #F8FAFC !important;
-            border-color: #334155 !important;
+            border-color: #2E2E32 !important;
         }
-        html[data-bs-theme="dark"] .form-control::placeholder { color: #94A3B8 !important; }
+        html[data-bs-theme="dark"] .form-control:focus,
+        html[data-bs-theme="dark"] .form-select:focus {
+            border-color: #FFB300 !important;
+            box-shadow: 0 0 0 0.2rem var(--focus-ring) !important;
+        }
+        html[data-bs-theme="dark"] .form-control::placeholder { color: #A1A1AA !important; }
 
         html[data-bs-theme="dark"] .btn-light,
         html[data-bs-theme="dark"] .btn-table-action,
         html[data-bs-theme="dark"] .btn-inv-excel {
-            background-color: #1E293B !important;
-            color: #F1F5F9 !important;
-            border-color: #334155 !important;
+            background-color: #262629 !important;
+            color: #F8FAFC !important;
+            border-color: #2E2E32 !important;
         }
         html[data-bs-theme="dark"] .btn-outline-dark {
-            color: #E2E8F0 !important;
-            border-color: #475569 !important;
+            color: #F8FAFC !important;
+            border-color: #2E2E32 !important;
         }
         html[data-bs-theme="dark"] .btn-outline-dark:hover {
-            background-color: #334155 !important;
-            color: #FFFFFF !important;
+            background-color: #262629 !important;
+            color: #FFD600 !important;
+            border-color: #FFB300 !important;
         }
         html[data-bs-theme="dark"] .btn-close:not(.btn-close-white) {
             filter: invert(1) grayscale(100%) brightness(200%);
         }
 
-        /* Sidebar y Bordes */
+        /* Sidebar y Bordes en Dark Mode */
         html[data-bs-theme="dark"] .offcanvas .nav-link {
-            color: #E2E8F0 !important;
+            color: #A1A1AA !important;
         }
-        html[data-bs-theme="dark"] .offcanvas .nav-link:hover {
-            background-color: #1E293B !important;
-            color: #FFFFFF !important;
+        html[data-bs-theme="dark"] .offcanvas .nav-link:hover,
+        html[data-bs-theme="dark"] .offcanvas .nav-link.ssc-nav-active {
+            background-color: rgba(255, 214, 0, 0.14) !important;
+            color: #F8FAFC !important;
+            border-left-color: #FFB300 !important;
         }
         html[data-bs-theme="dark"] .border,
         html[data-bs-theme="dark"] .border-top,
@@ -784,19 +920,29 @@
         html[data-bs-theme="dark"] .border-start,
         html[data-bs-theme="dark"] .border-end,
         html[data-bs-theme="dark"] hr {
-            border-color: #1F2937 !important;
+            border-color: #2E2E32 !important;
         }
 
-        /* Al imprimir reportes, forzar siempre papel blanco y letra oscura */
+        /* Impresión estrictamente monocromática (inmune a Dark Mode) */
         @media print {
+            html, body, html.dark, html.dark body,
+            html[data-bs-theme="dark"],
             html[data-bs-theme="dark"] body,
             html[data-bs-theme="dark"] .card,
+            html[data-bs-theme="dark"] .card-custom,
+            html[data-bs-theme="dark"] .printable-document,
             html[data-bs-theme="dark"] .table,
             html[data-bs-theme="dark"] .table td,
             html[data-bs-theme="dark"] .table th {
+                background: #FFFFFF !important;
                 background-color: #FFFFFF !important;
+                background-image: none !important;
                 color: #000000 !important;
+                box-shadow: none !important;
             }
+            html.dark .text-dark,
+            html.dark .text-brand-black,
+            html.dark strong,
             html[data-bs-theme="dark"] .text-dark,
             html[data-bs-theme="dark"] .text-brand-black,
             html[data-bs-theme="dark"] strong {
@@ -806,29 +952,46 @@
     </style>
 </head>
 <body>
-    <!-- Navbar redcover.com -->
-    <nav class="navbar navbar-custom mb-5 position-relative">
+    <!-- Navbar SSC STORE -->
+    <nav class="navbar navbar-custom mb-4 position-relative">
         <div class="container-fluid px-3 d-flex justify-content-between align-items-center">
             
             {% if current_user.is_authenticated %}
             <!-- Botón Hamburguesa (Izquierda) -->
-            <button class="navbar-toggler border-0 shadow-none p-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasNavbar" aria-controls="offcanvasNavbar">
-                <i class="fa-solid fa-bars fs-3 text-white"></i>
+            <button class="navbar-toggler border-0 shadow-none p-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasNavbar" aria-controls="offcanvasNavbar" aria-label="Abrir menú">
+                <i class="fa-solid fa-bars fs-3"></i>
             </button>
             {% else %}
             <!-- Spacer if not authenticated -->
             <div style="width: 40px;"></div>
             {% endif %}
 
-            <!-- Brand Logo (Centro) -->
-            <a class="navbar-brand d-flex align-items-center fw-bold m-0 position-absolute start-50 translate-middle-x" href="{{ url_for('index') }}">
-                <img src="{{ url_for('static', filename='img/redcover.png') }}" alt="redcover.com" style="height: 38px; width: auto; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));" class="me-2">
-                RedCover
+            <!-- Brand Logo Dinámico (Centro) -->
+            <a class="navbar-brand d-flex align-items-center m-0 position-absolute start-50 translate-middle-x text-decoration-none" href="{{ url_for('index') }}">
+                <img src="{{ url_for('static', filename='img/logo_light.png') }}" alt="SSC STORE" style="height: 40px; width: auto;" class="brand-logo-light me-2">
+                <img src="{{ url_for('static', filename='img/logo_dark.png') }}" alt="SSC STORE" style="height: 40px; width: auto;" class="brand-logo-dark me-2">
             </a>
 
-            <!-- Controles Derecha del Navbar: Modo Noche + Estado Zenic -->
+            <!-- Controles Derecha del Navbar: Recordatorios de Pago + Modo Claro / Oscuro + Estado Zenic -->
             <div class="d-flex align-items-center gap-2">
-                <button type="button" id="btnThemeToggle" onclick="toggleTheme()" class="btn btn-sm rounded-pill px-2.5 py-1 fw-bold d-flex align-items-center gap-1.5 border border-secondary text-white" title="Cambiar Modo Día / Noche" style="background: rgba(255,255,255,0.08); font-size: 0.78rem;">
+                {% if current_user.is_authenticated and current_user.rol in ('admin', 'vendedor', 'bodega', 'vendedor_bodega') %}
+                <div class="dropdown">
+                    <button type="button" id="btnVencimientosBell" class="btn btn-sm rounded-pill px-2.5 py-1 fw-semibold position-relative d-flex align-items-center gap-1" data-bs-toggle="dropdown" aria-expanded="false" onclick="cargarDropdownVencimientos()" title="Facturas de Clientes por Cobrar / Vencidas" style="background: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-color); font-size: 0.78rem;">
+                        <i class="fa-solid fa-bell {% if facturas_vencidas_count > 0 %}text-warning fa-shake{% endif %}"></i>
+                        <span id="badgeVencimientosNav" class="badge rounded-pill bg-danger font-mono-data" style="font-size: 0.65rem; {% if facturas_vencidas_count <= 0 %}display:none;{% endif %}">{{ facturas_vencidas_count }}</span>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-0 overflow-hidden" style="min-width: 330px; max-width: 92vw; background: var(--bg-surface); border: 1px solid var(--border-color) !important;">
+                        <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center" style="background: var(--bg-subtle);">
+                            <span class="fw-bold small text-uppercase" style="color: var(--brand-text-accent);"><i class="fa-solid fa-clock me-1"></i> Cobros de Clientes</span>
+                            <a href="{{ url_for('celulares_bp.clientes') }}" class="small text-decoration-none fw-bold">Ver Clientes</a>
+                        </div>
+                        <div id="dropdownVencimientosBody" class="p-2" style="max-height: 320px; overflow-y: auto;">
+                            <div class="text-center text-muted small py-3">Cargando recordatorios...</div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                <button type="button" id="btnThemeToggle" onclick="toggleTheme()" aria-label="Cambiar Modo Claro u Oscuro" class="btn btn-sm rounded-pill px-3 py-1 fw-semibold d-flex align-items-center gap-2" title="Cambiar Modo Claro / Oscuro" style="background: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-color); font-size: 0.78rem;">
                     <i class="fa-solid fa-moon" id="themeToggleIcon"></i>
                     <span class="d-none d-md-inline" id="themeToggleText">Noche</span>
                 </button>
@@ -869,7 +1032,7 @@
                 </div>
                 <div>
                     <h5 class="offcanvas-title" id="offcanvasNavbarLabel">{{ current_user.nombre or current_user.rol | capitalize }}</h5>
-                    <p class="offcanvas-subtitle">{{ current_user.rol | upper }} &bull; REDCOVER</p>
+                    <p class="offcanvas-subtitle">{{ current_user.rol | upper }} &bull; SSC STORE</p>
                 </div>
             </div>
             <button type="button" class="btn-close shadow-none" data-bs-dismiss="offcanvas" aria-label="Close"></button>
@@ -877,15 +1040,24 @@
         <div class="offcanvas-body d-flex flex-column p-0">
             <ul class="navbar-nav w-100 mb-auto px-4 py-3 gap-2">
                 {% if current_user.rol == 'admin' %}
-                    <!-- Enlaces Únicos para el Administrador de la Tienda -->
+                    <!-- 1. Dashboard -->
                     <li class="nav-item">
-                        <a class="nav-link" href="/admin/dashboard"><i class="fa-solid fa-chart-pie sidebar-icon"></i> Dashboard</a>
+                        <a class="nav-link" href="/admin/dashboard"><i class="fa-solid fa-chart-pie text-brand-pink"></i> Dashboard</a>
+                    </li>
+                    <!-- 2. Caja Registradora -->
+                    <li class="nav-item">
+                        <a class="nav-link" href="/sales/caja_visual"><i class="fa-solid fa-cash-register text-brand-pink"></i> Caja Registradora</a>
                     </li>
 
-                    <!-- Módulo Celulares -->
+                    <!-- 3. Clientes (Principal, arriba de Tecnología) -->
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('celulares_bp.clientes') }}"><i class="fa-solid fa-users text-brand-pink"></i> Clientes</a>
+                    </li>
+
+                    <!-- 4. Tecnología (Desplegable -> icono negro) -->
                     <li class="nav-item">
                         <a class="nav-link d-flex justify-content-between align-items-center" data-bs-toggle="collapse" href="#collapseCelulares" role="button" aria-expanded="false" aria-controls="collapseCelulares">
-                            <span><i class="fa-solid fa-mobile-screen-button text-brand-black"></i> Módulo Celulares</span>
+                            <span><i class="fa-solid fa-laptop text-brand-black"></i> Tecnología</span>
                             <i class="fa-solid fa-chevron-down text-muted" style="font-size: 0.85rem !important; width: auto !important; margin: 0 !important;"></i>
                         </a>
                         <div class="collapse" id="collapseCelulares">
@@ -894,22 +1066,19 @@
                                     <a class="nav-link" href="{{ url_for('celulares_bp.inventario') }}"><i class="fa-solid fa-mobile-screen-button text-brand-pink"></i> Inventario Celulares</a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link" href="{{ url_for('celulares_bp.cambios') }}"><i class="fa-solid fa-right-left text-brand-pink"></i> Cambios Celulares</a>
+                                    <a class="nav-link" href="{{ url_for('celulares_bp.inventario_tecnologia') }}"><i class="fa-solid fa-laptop text-brand-pink"></i> Inventario Tecnología</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" href="{{ url_for('celulares_bp.cambios') }}"><i class="fa-solid fa-right-left text-brand-pink"></i> Cambios</a>
                                 </li>
                                 <li class="nav-item">
                                     <a class="nav-link" href="{{ url_for('soporte_bp.index') }}"><i class="fa-solid fa-screwdriver-wrench text-brand-pink"></i> Soporte Técnico</a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link" href="{{ url_for('externos_bp.inventario') }}"><i class="fa-solid fa-box-open text-brand-black"></i> Productos Externos</a>
+                                    <a class="nav-link" href="{{ url_for('externos_bp.inventario') }}"><i class="fa-solid fa-box-open text-brand-pink"></i> Productos Externos</a>
                                 </li>
                                 <li class="nav-item">
                                     <a class="nav-link" href="{{ url_for('retomas_bp.cuarentena') }}"><i class="fa-solid fa-recycle text-brand-pink"></i> Retomas</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link" href="{{ url_for('celulares_bp.clientes') }}"><i class="fa-solid fa-users text-brand-black"></i> Clientes Celulares</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link" href="{{ url_for('celulares_bp.historial_ventas') }}"><i class="fa-solid fa-clock-rotate-left text-brand-pink"></i> Historial Celulares</a>
                                 </li>
                                 <li class="nav-item">
                                     <a class="nav-link" href="{{ url_for('celulares_bp.trazabilidad') }}"><i class="fa-solid fa-timeline text-brand-pink"></i> Trazabilidad IMEI</a>
@@ -918,10 +1087,10 @@
                         </div>
                     </li>
 
-                    <!-- Módulo Accesorios -->
+                    <!-- 5. Accesorios (Desplegable -> icono negro) -->
                     <li class="nav-item">
                         <a class="nav-link d-flex justify-content-between align-items-center" data-bs-toggle="collapse" href="#collapseAccesorios" role="button" aria-expanded="false" aria-controls="collapseAccesorios">
-                            <span><i class="fa-solid fa-headphones text-brand-black"></i> Módulo Accesorios</span>
+                            <span><i class="fa-solid fa-headphones text-brand-black"></i> Accesorios</span>
                             <i class="fa-solid fa-chevron-down text-muted" style="font-size: 0.85rem !important; width: auto !important; margin: 0 !important;"></i>
                         </a>
                         <div class="collapse" id="collapseAccesorios">
@@ -930,108 +1099,121 @@
                                     <a class="nav-link" href="/inventory"><i class="fa-solid fa-box-open text-brand-pink"></i> Inventario Accesorios</a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link" href="{{ url_for('externos_bp.inventario_accesorios') }}"><i class="fa-solid fa-headphones-simple text-brand-black"></i> Accesorios Externos</a>
+                                    <a class="nav-link" href="{{ url_for('externos_bp.inventario_accesorios') }}"><i class="fa-solid fa-headphones-simple text-brand-pink"></i> Accesorios Externos</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" href="{{ url_for('combos_bp.index') }}"><i class="fa-solid fa-gift text-brand-pink"></i> Combos de Regalos</a>
                                 </li>
                             </ul>
                         </div>
                     </li>
 
-                    <!-- Catálogo -->
+                    <!-- 6. Perfiles -->
                     <li class="nav-item">
-                        <a class="nav-link" href="/sales/catalogo"><i class="fa-solid fa-book-open text-brand-black"></i> Catálogo Tienda</a>
+                        <a class="nav-link" href="/admin/vendedores"><i class="fa-solid fa-users-gear text-brand-pink"></i> Perfiles</a>
                     </li>
 
-                    <!-- Módulo Caja -->
+                    <!-- 7. Logística & Compras (Desplegable -> icono negro) -->
                     <li class="nav-item">
-                        <a class="nav-link d-flex justify-content-between align-items-center" data-bs-toggle="collapse" href="#collapseCaja" role="button" aria-expanded="false" aria-controls="collapseCaja">
-                            <span><i class="fa-solid fa-cash-register text-brand-pink"></i> Módulo Caja</span>
+                        <a class="nav-link d-flex justify-content-between align-items-center" data-bs-toggle="collapse" href="#collapseLogistica" role="button" aria-expanded="false" aria-controls="collapseLogistica">
+                            <span>
+                                <i class="fa-solid fa-boxes-packing text-brand-black"></i> Logística & Compras
+                                {% if traslados_pendientes_count > 0 %}
+                                <span class="badge rounded-pill font-mono-data ms-1" style="background: var(--brand-primary); color: #121212; font-size: 0.7rem;">{{ traslados_pendientes_count }}</span>
+                                {% endif %}
+                            </span>
                             <i class="fa-solid fa-chevron-down text-muted" style="font-size: 0.85rem !important; width: auto !important; margin: 0 !important;"></i>
                         </a>
-                        <div class="collapse" id="collapseCaja">
+                        <div class="collapse" id="collapseLogistica">
                             <ul class="nav flex-column ms-3 mt-1 mb-2 gap-1 border-start ps-2">
                                 <li class="nav-item">
-                                    <a class="nav-link" href="/sales/caja_visual"><i class="fa-solid fa-store text-brand-pink"></i> Caja Rápida Visual</a>
+                                    <a class="nav-link" href="{{ url_for('compras_bp.index') }}"><i class="fa-solid fa-cart-flatbed text-brand-pink"></i> Compras</a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link" href="/sales/ventas_hoy"><i class="fa-solid fa-list-check text-brand-pink"></i> Ventas de Hoy</a>
-                                </li>
-                            </ul>
-                        </div>
-                    </li>
-                    
-                    <!-- Módulo Personal / Asesores -->
-                    <li class="nav-item">
-                        <a class="nav-link d-flex justify-content-between align-items-center" data-bs-toggle="collapse" href="#collapsePersonal" role="button" aria-expanded="false" aria-controls="collapsePersonal">
-                            <span><i class="fa-solid fa-users text-brand-black"></i> Personal</span>
-                            <i class="fa-solid fa-chevron-down text-muted" style="font-size: 0.85rem !important; width: auto !important; margin: 0 !important;"></i>
-                        </a>
-                        <div class="collapse" id="collapsePersonal">
-                            <ul class="nav flex-column ms-3 mt-1 mb-2 gap-1 border-start ps-2">
-                                <li class="nav-item">
-                                    <a class="nav-link" href="/admin/vendedores"><i class="fa-solid fa-users-gear text-brand-black"></i> Perfiles</a>
+                                    <a class="nav-link" href="{{ url_for('providers_bp.list_providers') }}"><i class="fa-solid fa-truck-fast text-brand-pink"></i> Proveedores</a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link" href="{{ url_for('admin_bp.asesores') }}"><i class="fa-solid fa-user-tie text-brand-black"></i> Asesores</a>
+                                    <a class="nav-link" href="{{ url_for('admin_bp.aprobaciones') }}"><i class="fa-solid fa-tags text-brand-pink"></i> Aprobaciones</a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link" href="{{ url_for('admin_bp.ventas_vendedores') }}"><i class="fa-solid fa-chart-line text-brand-pink"></i> Ventas Asesores</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link" href="{{ url_for('admin_bp.vales') }}"><i class="fa-solid fa-receipt text-warning"></i> Vales</a>
+                                    <a class="nav-link d-flex justify-content-between align-items-center" href="{{ url_for('traslados_bp.index') }}">
+                                        <span><i class="fa-solid fa-truck-ramp-box text-brand-pink"></i> Traslados Sedes</span>
+                                        {% if traslados_pendientes_count > 0 %}
+                                        <span class="badge rounded-pill font-mono-data" style="background: var(--brand-primary); color: #121212;">{{ traslados_pendientes_count }}</span>
+                                        {% endif %}
+                                    </a>
                                 </li>
                             </ul>
                         </div>
                     </li>
 
-                    <!-- Módulo Auditoría & Arqueo (Sección Independiente Reestructurada) -->
+                    <!-- 8. Arqueo de Caja (por fuera) y Operativos (Desplegable -> icono negro) -->
+                    <li class="nav-item">
+                        <a class="nav-link" href="/arqueo/nuevo"><i class="fa-solid fa-calculator text-brand-pink"></i> Arqueo de Caja</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link d-flex justify-content-between align-items-center" data-bs-toggle="collapse" href="#collapseOperativos" role="button" aria-expanded="false" aria-controls="collapseOperativos">
+                            <span><i class="fa-solid fa-sliders text-brand-black"></i> Operativos</span>
+                            <i class="fa-solid fa-chevron-down text-muted" style="font-size: 0.85rem !important; width: auto !important; margin: 0 !important;"></i>
+                        </a>
+                        <div class="collapse" id="collapseOperativos">
+                            <ul class="nav flex-column ms-3 mt-1 mb-2 gap-1 border-start ps-2">
+                                <li class="nav-item">
+                                    <a class="nav-link" href="/sales/catalogo"><i class="fa-solid fa-book-open text-brand-pink"></i> Catálogo Tienda</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" href="{{ url_for('warranties_bp.index') }}"><i class="fa-solid fa-shield-halved text-brand-pink"></i> Garantías</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" href="/gastos"><i class="fa-solid fa-money-bill-transfer text-brand-pink"></i> Gastos</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" href="/admin/maneos"><i class="fa-solid fa-handshake text-brand-pink"></i> Maneos</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" href="{{ url_for('perdidas_bp.index') }}"><i class="fa-solid fa-arrow-trend-down text-brand-pink"></i> Pérdidas</a>
+                                </li>
+                            </ul>
+                        </div>
+                    </li>
+
+                    <!-- 9. Auditoría & Finanzas (Desplegable -> icono negro) -->
                     <li class="nav-item">
                         <a class="nav-link d-flex justify-content-between align-items-center" data-bs-toggle="collapse" href="#collapseAuditoria" role="button" aria-expanded="false" aria-controls="collapseAuditoria">
-                            <span><i class="fa-solid fa-scale-balanced text-danger"></i> Auditoría & Finanzas</span>
+                            <span><i class="fa-solid fa-scale-balanced text-brand-black"></i> Auditoría & Finanzas</span>
                             <i class="fa-solid fa-chevron-down text-muted" style="font-size: 0.85rem !important; width: auto !important; margin: 0 !important;"></i>
                         </a>
                         <div class="collapse" id="collapseAuditoria">
                             <ul class="nav flex-column ms-3 mt-1 mb-2 gap-1 border-start ps-2">
                                 <li class="nav-item">
-                                    <a class="nav-link" href="/arqueo/nuevo"><i class="fa-solid fa-calculator text-danger"></i> Arqueo de Caja</a>
+                                    <a class="nav-link" href="/sales/ventas_hoy"><i class="fa-solid fa-list-check text-brand-pink"></i> Ventas de Hoy</a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link" href="{{ url_for('arqueo_bp.reporte') }}"><i class="fa-solid fa-file-invoice-dollar text-danger"></i> Reporte Arqueos</a>
+                                    <a class="nav-link" href="{{ url_for('arqueo_bp.reporte') }}"><i class="fa-solid fa-file-invoice-dollar text-brand-pink"></i> Reporte Arqueos</a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link" href="{{ url_for('arqueo_bp.log_sobrantes') }}"><i class="fa-solid fa-scale-unbalanced-flip text-warning"></i> Log de Sobrantes</a>
+                                    <a class="nav-link" href="{{ url_for('arqueo_bp.log_sobrantes') }}"><i class="fa-solid fa-scale-unbalanced-flip text-brand-pink"></i> Log de Sobrantes</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" href="{{ url_for('arqueo_bp.aperturas') }}"><i class="fa-solid fa-door-open text-brand-pink"></i> Aperturas y Cierres</a>
                                 </li>
                             </ul>
                         </div>
                     </li>
 
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('warranties_bp.index') }}"><i class="fa-solid fa-shield-halved text-brand-pink"></i> Garantías</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('providers_bp.list_providers') }}"><i class="fa-solid fa-truck-fast text-brand-black"></i> Proveedores</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('admin_bp.aprobaciones') }}"><i class="fa-solid fa-tags text-brand-pink"></i> Aprobaciones</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="/gastos"><i class="fa-solid fa-money-bill-transfer text-brand-black"></i> Gastos</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="/admin/maneos"><i class="fa-solid fa-handshake text-brand-pink"></i> Maneos</a>
-                    </li>
-                    <!-- ZENIC — Asistente IA -->
+                    <!-- 10. ZENIC — Asistente IA -->
                     <li class="nav-item">
                         <a class="nav-link rounded-3 px-3 py-2 fw-bold border-bottom d-flex align-items-center gap-2"
                            href="/zenic"
-                           style="background:linear-gradient(90deg,rgba(217,22,22,.08),transparent);border-left:3px solid #D91616 !important;color:#D91616;">
-                            <i class="fa-solid fa-robot" style="width:20px;text-align:center;"></i>
-                            ZENIC <span style="font-size:.6rem;background:#D91616;color:#fff;padding:1px 6px;border-radius:10px;margin-left:4px;letter-spacing:1px;">IA</span>
+                           style="background:var(--brand-active-bg);border-left:3px solid #FFB300 !important;color:var(--brand-text-accent);">
+                            <i class="fa-solid fa-robot text-brand-pink" style="width:20px;text-align:center;"></i>
+                            ZENIC <span style="font-size:.6rem;background:#FFB300;color:#121212;padding:1px 6px;border-radius:10px;margin-left:4px;letter-spacing:1px;font-weight:800;">IA</span>
                         </a>
                     </li>
                     <!-- Protocolo Legal y Protección de Datos (SIC / Ley 1581) -->
                     <li class="nav-item">
                         <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom d-flex align-items-center justify-content-between" href="{{ url_for('legal_bp.ver_acuerdo') }}">
-                            <span><i class="fa-solid fa-scale-balanced text-primary me-2" style="width:20px; text-align:center;"></i> Protección Datos (SIC)</span>
+                            <span><i class="fa-solid fa-scale-balanced text-brand-pink me-2" style="width:20px; text-align:center;"></i> Protección Datos (SIC)</span>
                             {% if acuerdo_sic_firmado %}
                                 <span class="badge bg-success rounded-pill" style="font-size: 0.65rem;">Firmado</span>
                             {% else %}
@@ -1045,22 +1227,33 @@
                         <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="/sales/catalogo"><i class="fa-solid fa-book-open text-brand-pink me-2" style="width:20px; text-align:center;"></i> Catálogo Rápido</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="/sales/caja_visual"><i class="fa-solid fa-store text-brand-pink me-2" style="width:20px; text-align:center;"></i> Caja Rápida Visual</a>
+                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="/sales/caja_visual"><i class="fa-solid fa-cash-register text-brand-pink me-2" style="width:20px; text-align:center;"></i> Caja Registradora</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="/sales/ventas_hoy"><i class="fa-solid fa-list-check me-2" style="color: var(--brand-red); width:20px; text-align:center;"></i> Ventas del Día</a>
                     </li>
                     <li class="nav-item">
+                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="{{ url_for('celulares_bp.clientes') }}"><i class="fa-solid fa-users text-brand-black me-2" style="width:20px; text-align:center;"></i> Clientes</a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="{{ url_for('warranties_bp.index') }}"><i class="fa-solid fa-shield-halved text-brand-black me-2" style="width:20px; text-align:center;"></i> Garantías</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="{{ url_for('celulares_bp.cambios') }}"><i class="fa-solid fa-right-left text-brand-pink me-2" style="width:20px; text-align:center;"></i> Cambios Celulares</a>
+                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="{{ url_for('celulares_bp.cambios') }}"><i class="fa-solid fa-right-left text-brand-pink me-2" style="width:20px; text-align:center;"></i> Cambios</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="{{ url_for('soporte_bp.index') }}"><i class="fa-solid fa-screwdriver-wrench text-brand-pink me-2" style="width:20px; text-align:center;"></i> Soporte Técnico</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="/admin/maneos"><i class="fa-solid fa-handshake text-brand-pink me-2" style="width:20px; text-align:center;"></i> Maneos</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom d-flex justify-content-between align-items-center" href="{{ url_for('traslados_bp.index') }}">
+                            <span><i class="fa-solid fa-truck-ramp-box text-brand-pink me-2" style="width:20px; text-align:center;"></i> Traslados Sedes</span>
+                            {% if traslados_pendientes_count > 0 %}
+                            <span class="badge rounded-pill font-mono-data" style="background: var(--brand-primary); color: #121212;">{{ traslados_pendientes_count }}</span>
+                            {% endif %}
+                        </a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="/gastos"><i class="fa-solid fa-money-bill-transfer text-brand-black me-2" style="width:20px; text-align:center;"></i> Gastos</a>
@@ -1187,32 +1380,63 @@
         document.addEventListener('hidden.bs.modal', limpiarModalesHuerfanos);
         window.addEventListener('pageshow', limpiarModalesHuerfanos);
 
-        // Controlador global Modo Día / Modo Noche
+        // Controlador global Modo Claro / Modo Oscuro (SSC STORE)
         function syncThemeButton() {
-            const isDark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+            const isDark = document.documentElement.classList.contains('dark') ||
+                           document.documentElement.getAttribute('data-bs-theme') === 'dark';
             const icon = document.getElementById('themeToggleIcon');
             const txt = document.getElementById('themeToggleText');
+            const loginIcon = document.getElementById('loginThemeToggleIcon');
+            const loginTxt = document.getElementById('loginThemeToggleText');
             const meta = document.getElementById('metaThemeColor');
             if (icon) {
                 icon.className = isDark ? 'fa-solid fa-sun text-warning' : 'fa-solid fa-moon';
             }
             if (txt) {
-                txt.textContent = isDark ? 'Día' : 'Noche';
+                txt.textContent = isDark ? 'Claro' : 'Oscuro';
+            }
+            if (loginIcon) {
+                loginIcon.className = isDark ? 'fa-solid fa-sun text-warning' : 'fa-solid fa-moon';
+            }
+            if (loginTxt) {
+                loginTxt.textContent = isDark ? 'Modo Claro' : 'Modo Oscuro';
             }
             if (meta) {
-                meta.setAttribute('content', isDark ? '#0B1120' : '#F8F9FA');
+                meta.setAttribute('content', isDark ? '#121212' : '#FFB300');
             }
         }
 
         function toggleTheme() {
             const current = document.documentElement.getAttribute('data-bs-theme') || 'light';
             const next = current === 'dark' ? 'light' : 'dark';
+            const isDark = next === 'dark';
+            document.documentElement.classList.toggle('dark', isDark);
             document.documentElement.setAttribute('data-bs-theme', next);
-            localStorage.setItem('rc_theme', next);
+            localStorage.setItem('ssc_theme', next);
             syncThemeButton();
         }
 
-        document.addEventListener('DOMContentLoaded', syncThemeButton);
+        // Resaltar ítem activo del Sidebar con barra lateral izquierda de 3px en #FFB300
+        function syncActiveSidebarLink() {
+            const path = window.location.pathname;
+            const links = document.querySelectorAll('#offcanvasNavbar .nav-link[href]');
+            links.forEach(link => {
+                const href = link.getAttribute('href');
+                if (!href || href === '#' || href.startsWith('#')) return;
+                if (path === href || (href !== '/' && path.startsWith(href + '/'))) {
+                    link.classList.add('ssc-nav-active');
+                    const parentCollapse = link.closest('.collapse');
+                    if (parentCollapse) {
+                        parentCollapse.classList.add('show');
+                    }
+                }
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            syncThemeButton();
+            syncActiveSidebarLink();
+        });
     </script>
 
     <script>
@@ -1235,10 +1459,10 @@
     {% if current_user.is_authenticated and current_user.rol == 'admin' %}
     <div id="adminApprovalWidget" class="position-fixed bottom-0 end-0 p-3" style="z-index: 1080; display: none;">
         <div class="toast show border-0 shadow-lg" role="alert" aria-live="assertive" aria-atomic="true">
-            <div class="toast-header bg-danger text-white border-0">
+            <div class="toast-header border-0" style="background: var(--brand-primary); color: #121212;">
                 <i class="fa-solid fa-bell fa-shake me-2"></i>
                 <strong class="me-auto">Solicitud de Precio</strong>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close" onclick="document.getElementById('adminApprovalWidget').style.display='none'"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close" onclick="document.getElementById('adminApprovalWidget').style.display='none'"></button>
             </div>
             <div class="toast-body bg-white text-dark rounded-bottom">
                 <div id="approvalWidgetContent">
@@ -1321,6 +1545,166 @@
         setInterval(pollApprovals, 5000);
         // Initial poll
         setTimeout(pollApprovals, 2000);
+    </script>
+
+    <!-- WIDGET DE NOTIFICACIONES DE APERTURA Y CIERRE DE CAJA PARA ADMIN -->
+    <div id="adminCajaNotificationWidget" class="position-fixed bottom-0 start-0 p-3" style="z-index: 1080; display: none; max-width: 380px;">
+        <div class="toast show border-0 shadow-lg" role="alert" aria-live="polite" aria-atomic="true">
+            <div class="toast-header border-0" id="cajaNotifHeader" style="background: var(--brand-primary); color: #121212;">
+                <i class="fa-solid fa-cash-register me-2"></i>
+                <strong class="me-auto" id="cajaNotifTitle">Control de Caja</strong>
+                <button type="button" class="btn-close" aria-label="Close" onclick="document.getElementById('adminCajaNotificationWidget').style.display='none'"></button>
+            </div>
+            <div class="toast-body rounded-bottom" id="cajaNotifBody" style="background: var(--bg-surface); color: var(--text-primary);"></div>
+        </div>
+    </div>
+
+    <script>
+        async function pollCajaNotificaciones() {
+            try {
+                const res = await fetch('/arqueo/api/notificaciones-caja');
+                if (!res.ok) return;
+                const data = await res.json();
+                const widget = document.getElementById('adminCajaNotificationWidget');
+                if (!data.notificaciones || data.notificaciones.length === 0) {
+                    widget.style.display = 'none';
+                    return;
+                }
+                const ev = data.notificaciones[0];
+                const titleEl = document.getElementById('cajaNotifTitle');
+                const bodyEl = document.getElementById('cajaNotifBody');
+                if (ev.tipo === 'apertura') {
+                    titleEl.textContent = 'Apertura de Caja';
+                    bodyEl.innerHTML = `
+                        <p class="mb-1 small"><strong>${ev.vendedor}</strong> (${ev.sucursal})</p>
+                        <p class="mb-1 small">Hora de apertura: <strong class="font-mono-data">${ev.hora_apertura}</strong></p>
+                        <p class="mb-3 small">Base inicial: <strong class="font-mono-data">$${formatCOP(ev.base_inicial)}</strong></p>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-sm btn-ssc-primary w-50 fw-bold" onclick="marcarCajaNotifVista(${ev.id})">Enterado</button>
+                            <a href="/arqueo/aperturas" class="btn btn-sm btn-outline-secondary w-50 fw-bold">Ver Turnos</a>
+                        </div>
+                    `;
+                } else {
+                    titleEl.textContent = 'Cierre de Caja (Arqueo)';
+                    bodyEl.innerHTML = `
+                        <p class="mb-1 small"><strong>${ev.vendedor}</strong> (${ev.sucursal})</p>
+                        <p class="mb-1 small">Apertura: <strong class="font-mono-data">${ev.hora_apertura}</strong></p>
+                        <p class="mb-3 small">Cierre: <strong class="font-mono-data">${ev.hora_cierre}</strong></p>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-sm btn-ssc-primary w-50 fw-bold" onclick="marcarCajaNotifVista(${ev.id})">Enterado</button>
+                            <a href="/arqueo/aperturas" class="btn btn-sm btn-outline-secondary w-50 fw-bold">Ver Turnos</a>
+                        </div>
+                    `;
+                }
+                widget.style.display = 'block';
+            } catch (e) {
+                console.error('Error polling caja notificaciones:', e);
+            }
+        }
+
+        async function marcarCajaNotifVista(id) {
+            await fetch(`/arqueo/api/notificaciones-caja/${id}/marcar-vista`, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': '{{ csrf_token() }}' }
+            });
+            document.getElementById('adminCajaNotificationWidget').style.display = 'none';
+            pollCajaNotificaciones();
+        }
+
+        setInterval(pollCajaNotificaciones, 10000);
+        setTimeout(pollCajaNotificaciones, 1500);
+    </script>
+    {% endif %}
+
+    {% if current_user.is_authenticated and current_user.rol in ('admin', 'vendedor', 'bodega', 'vendedor_bodega') %}
+    <!-- WIDGET DE NOTIFICACIÓN DE VENCIMIENTOS DE FACTURAS DE CLIENTES -->
+    <div id="vencimientosNotificationWidget" class="position-fixed p-3" style="top: 68px; right: 12px; z-index: 1085; display: none; max-width: 390px;">
+        <div class="toast show border-0 shadow-lg" role="alert" aria-live="polite" aria-atomic="true">
+            <div class="toast-header border-0" style="background: #DC2626; color: #FFFFFF;">
+                <i class="fa-solid fa-bell fa-shake me-2"></i>
+                <strong class="me-auto">Fecha de Pago Cumplida</strong>
+                <button type="button" class="btn-close btn-close-white" aria-label="Close" onclick="document.getElementById('vencimientosNotificationWidget').style.display='none'"></button>
+            </div>
+            <div class="toast-body rounded-bottom" id="vencimientosNotifBody" style="background: var(--bg-surface); color: var(--text-primary);"></div>
+        </div>
+    </div>
+    <script>
+        async function cargarDropdownVencimientos() {
+            const body = document.getElementById('dropdownVencimientosBody');
+            if (!body) return;
+            try {
+                const res = await fetch('/celulares/api/notificaciones-vencimientos');
+                if (!res.ok) return;
+                const data = await res.json();
+                actualizarBadgeVencimientos(data.total_vencidas || 0);
+                if (!data.todas || data.todas.length === 0) {
+                    body.innerHTML = '<div class="text-center text-muted small py-3"><i class="fa-solid fa-circle-check text-success me-1"></i>No hay facturas vencidas ni por vencer hoy.</div>';
+                    return;
+                }
+                body.innerHTML = data.todas.map(v => `
+                    <a href="${v.cuenta_url}" class="d-block text-decoration-none p-2 rounded-3 mb-1 border" style="background: var(--bg-subtle); color: var(--text-primary);">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-bold small">${v.cliente_nombre}</span>
+                            <span class="badge bg-danger font-mono-data" style="font-size: 0.65rem;">${v.estado_texto}</span>
+                        </div>
+                        <div class="d-flex justify-content-between small text-muted mt-1 font-mono-data" style="font-size: 0.74rem;">
+                            <span>Fac #${v.numero_factura} (${v.fecha_vencimiento})</span>
+                            <strong class="text-danger">$${Math.round(v.saldo_pendiente).toLocaleString('es-CO')}</strong>
+                        </div>
+                    </a>
+                `).join('');
+            } catch (e) {}
+        }
+
+        function actualizarBadgeVencimientos(total) {
+            const badge = document.getElementById('badgeVencimientosNav');
+            if (!badge) return;
+            if (total > 0) {
+                badge.textContent = total;
+                badge.style.display = 'inline-block';
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+
+        async function pollVencimientosNotificaciones() {
+            try {
+                const res = await fetch('/celulares/api/notificaciones-vencimientos');
+                if (!res.ok) return;
+                const data = await res.json();
+                actualizarBadgeVencimientos(data.total_vencidas || 0);
+
+                const widget = document.getElementById('vencimientosNotificationWidget');
+                if (!widget) return;
+                if (!data.pendientes_toast || data.pendientes_toast.length === 0) {
+                    widget.style.display = 'none';
+                    return;
+                }
+                const ev = data.pendientes_toast[0];
+                document.getElementById('vencimientosNotifBody').innerHTML = `
+                    <p class="mb-1 small"><strong>${ev.cliente_nombre}</strong> · <span class="font-mono-data">#${ev.numero_factura}</span></p>
+                    <p class="mb-1 small text-danger fw-bold">${ev.estado_texto} (${ev.fecha_vencimiento})</p>
+                    <p class="mb-3 small">Saldo pendiente: <strong class="font-mono-data">$${Math.round(ev.saldo_pendiente).toLocaleString('es-CO')}</strong></p>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-sm btn-outline-secondary w-50 fw-bold" onclick="marcarVencimientoVisto(${ev.factura_id})">Enterado</button>
+                        <a href="${ev.cuenta_url}" class="btn btn-sm btn-ssc-primary w-50 fw-bold">Ver Cuenta</a>
+                    </div>
+                `;
+                widget.style.display = 'block';
+            } catch (e) {}
+        }
+
+        async function marcarVencimientoVisto(facturaId) {
+            await fetch(`/celulares/api/notificaciones-vencimientos/${facturaId}/marcar-vista`, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': '{{ csrf_token() }}' }
+            });
+            document.getElementById('vencimientosNotificationWidget').style.display = 'none';
+            pollVencimientosNotificaciones();
+        }
+
+        setInterval(pollVencimientosNotificaciones, 30000);
+        setTimeout(pollVencimientosNotificaciones, 1800);
     </script>
     {% endif %}
 
@@ -1461,7 +1845,7 @@
                                     </div>
                                     
                                     <!-- Botón WhatsApp Directo con Token -->
-                                    <a href="https://wa.me/573505422186?text=Hola%20Zenic%20S.A.S.,%20solicito%20renovaci%C3%B3n%20anticipada%20de%20servidor%20para%20RED%20COVER%20(Token:%20{{ servidor_token_pago }})" target="_blank" class="btn btn-success rounded-pill fw-bold w-100 py-2 shadow-sm d-flex align-items-center justify-content-center gap-2">
+                                    <a href="https://wa.me/573505422186?text=Hola%20Zenic%20S.A.S.,%20solicito%20renovaci%C3%B3n%20anticipada%20de%20servidor%20para%20SSC%20STORE%20(Token:%20{{ servidor_token_pago }})" target="_blank" class="btn btn-success rounded-pill fw-bold w-100 py-2 shadow-sm d-flex align-items-center justify-content-center gap-2">
                                         <i class="fa-brands fa-whatsapp fs-5"></i>
                                         <span>Notificar Soporte de Pago a WhatsApp Oficial</span>
                                     </a>
@@ -1533,7 +1917,7 @@
                         <div class="row g-2 mb-4 p-3 rounded-3 bg-light border">
                             <div class="col-md-7">
                                 <label class="form-label small fw-bold text-muted mb-1">Razón Social Jurídica *</label>
-                                <input type="text" name="business_name" id="gk_business_name" class="form-control form-control-sm fw-semibold" value="RED COVER COMUNICACIONES S.A.S." required placeholder="Ej: RedCover S.A.S.">
+                                <input type="text" name="business_name" id="gk_business_name" class="form-control form-control-sm fw-semibold" value="SSC STORE" required placeholder="Ej: SSC STORE S.A.S.">
                             </div>
                             <div class="col-md-5">
                                 <label class="form-label small fw-bold text-muted mb-1">NIT / Cédula del Comercio *</label>

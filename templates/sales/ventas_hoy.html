@@ -75,11 +75,11 @@
                             {% if metodo == 'efectivo' %}
                                 <span class="badge bg-light text-success border border-success border-opacity-25 rounded-pill px-3 py-2"><i class="fa-solid fa-money-bills me-1"></i> Efectivo</span>
                             {% else %}
-                                <span class="badge bg-light text-primary border border-primary border-opacity-25 rounded-pill px-3 py-2"><i class="fa-solid fa-building-columns me-1"></i> {{ metodo|capitalize }}</span>
+                                <span class="badge bg-light text-primary border border-primary border-opacity-25 rounded-pill px-3 py-2"><i class="fa-solid fa-building-columns me-1"></i> {{ metodo|metodo_pago_label }}</span>
                             {% endif %}
                         {% else %}
                             <!-- Fallback retrocompatibilidad -->
-                            <span class="badge bg-light text-dark border rounded-pill px-3 py-2">{{ venta.metodo_pago|capitalize }}</span>
+                            <span class="badge bg-light text-dark border rounded-pill px-3 py-2">{{ venta.metodo_pago|metodo_pago_label }}</span>
                         {% endif %}
                     </td>
                     <td class="text-end align-middle fw-bolder text-brand-black fs-5 pe-4">

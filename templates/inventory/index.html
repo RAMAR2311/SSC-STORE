@@ -319,7 +319,7 @@
 <!-- Buscador Rápido de Inventario -->
 <div class="saas-search-card mb-4">
     <div class="row align-items-center">
-        <div class="col-md-8 col-lg-6 position-relative">
+        <div class="col-md-5 col-lg-4 position-relative">
             <div class="saas-search-pill-box d-flex align-items-center">
                 <i class="fa-solid fa-magnifying-glass text-muted ms-2 me-2"></i>
                 <input type="text" id="inventarioSearch" class="form-control" placeholder="Busca por SKU o Nombre del producto..." autocomplete="off">
@@ -331,7 +331,17 @@
             <div id="searchDropdown" class="dropdown-menu shadow-lg border-0 w-100 p-0 mt-2 d-none rounded-4 overflow-hidden" style="max-height: 400px; overflow-y: auto;">
             </div>
         </div>
-        <div class="col-md-4 col-lg-6 text-md-end mt-3 mt-md-0">
+        <div class="col-md-3 col-lg-3 mt-2 mt-md-0">
+            <form method="GET" action="{{ url_for('inventory_bp.index') }}">
+                <select name="sede" class="form-select rounded-pill fw-semibold" onchange="this.form.submit()">
+                    <option value="">Todas las sedes</option>
+                    {% for s in sedes_sistema %}
+                    <option value="{{ s }}" {% if sede_filtro == s %}selected{% endif %}>{{ s }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+        </div>
+        <div class="col-md-4 col-lg-5 text-md-end mt-3 mt-md-0">
             <small class="text-muted fw-bold text-uppercase" style="font-size: 0.74rem; letter-spacing: 0.4px;">
                 Mostrando <span id="visibleCount" class="text-danger fw-bolder">{{ productos|length }}</span>
                 de <strong>{{ total_productos }}</strong> productos
@@ -348,6 +358,7 @@
                 <tr>
                     <th width="140" class="ps-3">SKU</th>
                     <th>PRODUCTO</th>
+                    <th width="150" class="text-center">SEDE</th>
                     <th width="140" class="text-center">STOCK</th>
                     <th width="150" class="text-end">PRECIO COSTO</th>
                     <th width="150" class="text-end">PRECIO MÍNIMO</th>
@@ -367,6 +378,7 @@
                         <span class="sku-tag">{{ p.sku }}</span>
                     </td>
                     <td class="fw-bold text-dark">{{ p.nombre }}</td>
+                    <td class="text-center"><span class="badge-dark-code">{{ p.sede or SEDE_BODEGA }}</span></td>
                     <td class="text-center">
                         {% if p.total_stock <= 3 %}
                             <span class="stock-badge-low"><i class="fa-solid fa-triangle-exclamation me-1.5"></i> {{ p.total_stock }} (Bajo)</span>

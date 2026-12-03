@@ -2,52 +2,133 @@
 
 {% block content %}
 <style>
-    /* Fondo limpio que mantiene la legibilidad */
     body {
-        background-color: var(--brand-bg) !important;
-        background-image: linear-gradient(135deg, var(--brand-bg) 0%, #eef3f5 100%);
+        background-color: var(--bg-canvas) !important;
+        color: var(--text-primary);
     }
 
-    /* Opcional: Ocultar la barra solo en login */
     .navbar-custom {
         display: none !important;
     }
+
+    .ssc-login-shell {
+        min-height: 90vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        padding: 1.5rem 0.5rem;
+    }
+
+    .ssc-login-card {
+        background-color: var(--bg-surface) !important;
+        border: 1px solid var(--border-color) !important;
+        border-radius: 20px !important;
+        box-shadow: var(--shadow-soft) !important;
+        overflow: hidden;
+        position: relative;
+    }
+
+    .ssc-login-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--brand-gradient);
+    }
+
+    .ssc-login-input {
+        background-color: var(--bg-subtle) !important;
+        border: 1px solid var(--border-color) !important;
+        color: var(--text-primary) !important;
+        border-radius: 12px !important;
+        padding: 0.85rem 1rem !important;
+        font-family: 'Inter', sans-serif;
+    }
+
+    .ssc-login-input:focus {
+        border-color: var(--brand-primary) !important;
+        box-shadow: 0 0 0 0.25rem var(--focus-ring) !important;
+        background-color: var(--bg-surface) !important;
+    }
+
+    .ssc-btn-login {
+        background: var(--brand-primary) !important;
+        color: #121212 !important;
+        font-family: 'Montserrat', 'Inter', sans-serif;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        border: none !important;
+        border-radius: 12px !important;
+        padding: 0.9rem 1.5rem;
+        transition: all 0.2s ease;
+        box-shadow: 0 4px 14px rgba(255, 179, 0, 0.28);
+    }
+
+    .ssc-btn-login:hover,
+    .ssc-btn-login:focus {
+        background: var(--brand-primary-hover) !important;
+        color: #121212 !important;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 20px rgba(255, 234, 0, 0.35);
+    }
+
+    .ssc-login-theme-btn {
+        position: fixed;
+        top: 1.25rem;
+        right: 1.25rem;
+        z-index: 50;
+        background: var(--bg-surface);
+        color: var(--text-primary);
+        border: 1px solid var(--border-color);
+        box-shadow: var(--shadow-soft);
+    }
 </style>
 
-<div class="row align-items-center justify-content-evenly" style="min-height: 85vh;">
-    <!-- Columna Izquierda: Cuadro de Acceso Segregado -->
-    <div class="col-md-6 col-lg-5 mb-4 order-2 order-md-1">
-        <div class="card card-custom p-5 border-0 shadow-lg rounded-4" style="border-top: 5px solid var(--brand-red) !important;">
-            <div class="text-center mb-5">
-                <h3 class="fw-bold text-brand-black">Acceso al Panel</h3>
-                <p class="text-muted">Introduce tus credenciales operativas</p>
-            </div>
-            
-            <form method="POST" action="/auth/login">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                <div class="mb-4">
-                    <label class="form-label fw-bold text-brand-black">Correo Electrónico</label>
-                    <input type="email" class="form-control form-control-lg bg-light border-0" name="email" required placeholder="tu@redcover.com">
-                </div>
-                
-                <div class="mb-5">
-                    <label class="form-label fw-bold text-brand-black">Contraseña</label>
-                    <input type="password" class="form-control form-control-lg bg-light border-0" name="password" required placeholder="••••••••">
-                </div>
-                
-                <div class="d-grid">
-                    <button type="submit" class="btn btn-blue btn-lg rounded-pill shadow-sm">
-                        Ingresar <i class="fa-solid fa-arrow-right ms-2"></i>
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
+<button type="button" id="btnLoginThemeToggle" onclick="toggleTheme()" aria-label="Cambiar tema claro u oscuro" class="btn btn-sm rounded-pill px-3 py-2 fw-semibold d-flex align-items-center gap-2 ssc-login-theme-btn">
+    <i class="fa-solid fa-moon" id="loginThemeToggleIcon"></i>
+    <span id="loginThemeToggleText">Modo Oscuro</span>
+</button>
 
-    <!-- Columna Derecha: Logo Central y Limpio -->
-    <div class="col-10 col-md-6 col-lg-6 d-flex justify-content-center align-items-center text-center order-1 order-md-2 mb-4 mb-md-0">
-        <!-- Logo a la altura del usuario sin solapamiento -->
-        <img src="{{ url_for('static', filename='img/redcover.png') }}" alt="Identidad Visual redcover.com" class="img-fluid" style="max-height: 280px; filter: drop-shadow(0 15px 25px rgba(0,0,0,0.08));">
+<div class="ssc-login-shell">
+    <div class="row w-100 align-items-center justify-content-center g-5" style="max-width: 1080px;">
+        <!-- Columna Izquierda: Formulario de Acceso -->
+        <div class="col-12 col-md-6 col-lg-5 order-2 order-md-1">
+            <div class="ssc-login-card p-4 p-sm-5">
+                <div class="text-center mb-4 pt-2">
+                    <h2 class="font-brand-display mb-1" style="font-size: 1.75rem; color: var(--text-primary);">SSC STORE</h2>
+                    <p class="font-brand-subtitle mb-3" style="font-size: 0.68rem; color: var(--brand-text-accent);">TODO EN UN SOLO LUGAR</p>
+                    <p class="small mb-0" style="color: var(--text-secondary);">Introduce tus credenciales operativas</p>
+                </div>
+
+                <form method="POST" action="/auth/login">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small" style="color: var(--text-primary);">Correo Electrónico</label>
+                        <input type="email" class="form-control form-control-lg ssc-login-input" name="email" required placeholder="admin@sscstore.com">
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold small" style="color: var(--text-primary);">Contraseña</label>
+                        <input type="password" class="form-control form-control-lg ssc-login-input" name="password" required placeholder="••••••••">
+                    </div>
+
+                    <div class="d-grid pt-1">
+                        <button type="submit" class="btn btn-lg ssc-btn-login">
+                            Iniciar Sesión <i class="fa-solid fa-arrow-right ms-2"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Columna Derecha: Logo Dinámico SSC STORE -->
+        <div class="col-10 col-md-6 col-lg-6 d-flex flex-column justify-content-center align-items-center text-center order-1 order-md-2">
+            <img src="{{ url_for('static', filename='img/logo_light.png') }}" alt="SSC STORE - Todo en un solo lugar" class="img-fluid brand-logo-light" style="max-height: 240px;">
+            <img src="{{ url_for('static', filename='img/logo_dark.png') }}" alt="SSC STORE - Todo en un solo lugar" class="img-fluid brand-logo-dark" style="max-height: 240px;">
+        </div>
     </div>
 </div>
 {% endblock %}

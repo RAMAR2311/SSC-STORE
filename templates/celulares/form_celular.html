@@ -2,7 +2,7 @@
 
 {% block content %}
 <style>
-    /* Estilos Premium Formulario Dispositivos - RedCover */
+    /* Estilos Premium Formulario Dispositivos - SSC STORE */
     .device-form-card {
         background: #ffffff;
         border-radius: 24px;
@@ -113,7 +113,7 @@
                 </div>
                 <p class="text-muted small mb-0">Registra las especificaciones técnicas, seriales y esquema de precios del equipo</p>
             </div>
-            <a href="{{ url_for('celulares_bp.inventario') }}" class="btn btn-outline-dark rounded-pill px-4 py-2 fw-bold small shadow-sm d-inline-flex align-items-center">
+            <a href="{{ url_for('celulares_bp.inventario_tecnologia' if tipo_modulo == 'tecnologia' else 'celulares_bp.inventario') }}" class="btn btn-outline-dark rounded-pill px-4 py-2 fw-bold small shadow-sm d-inline-flex align-items-center">
                 <i class="fa-solid fa-arrow-left me-2"></i> Volver al Inventario
             </a>
         </div>
@@ -121,6 +121,7 @@
         <div class="device-form-card mb-5">
             <form method="POST" enctype="multipart/form-data">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="tipo" value="{{ tipo_modulo or 'celulares' }}">
                 
                 {% if celular and celular.total_stock <= 0 %}
                 <div class="alert alert-warning border-0 shadow-sm d-flex align-items-center justify-content-between p-3.5 mb-4 rounded-4" style="background-color: #FEF3C7; border: 1px solid #FDE68A !important;">
@@ -151,7 +152,7 @@
                 <div class="row g-3 mb-4">
                     <div class="col-md-3 col-12">
                         <label class="form-label-saas">Tipo de Dispositivo</label>
-                        {% set current_tipo = 'Celular' %}
+                        {% set current_tipo = 'Computador' if tipo_modulo == 'tecnologia' else 'Celular' %}
                         {% if celular and celular.nombre %}
                             {% if celular.nombre.startswith('Computador') or celular.nombre.startswith('Laptop') %}{% set current_tipo = 'Computador' %}
                             {% elif celular.nombre.startswith('Tablet') or celular.nombre.startswith('iPad') %}{% set current_tipo = 'Tablet' %}
@@ -230,8 +231,17 @@
                     </div>
 
                     <div class="col-md-3 col-6">
-                        <label class="form-label-saas">Inventario</label>
+                        <label class="form-label-saas">Estado / Inventario</label>
                         <input type="text" name="inventario" class="form-control-saas" value="{{ celular.inventario if celular else '' }}" placeholder="Ej: Nuevo, Semi Nuevo, Usado">
+                    </div>
+
+                    <div class="col-md-3 col-6">
+                        <label class="form-label-saas">Sede / Ubicación <span class="text-danger">*</span></label>
+                        <select name="sede" class="form-select-saas fw-bold" required>
+                            {% for s in sedes_sistema %}
+                            <option value="{{ s }}" {% if celular and celular.sede == s %}selected{% elif not celular and s == SEDE_BODEGA %}selected{% endif %}>{{ s }}</option>
+                            {% endfor %}
+                        </select>
                     </div>
 
                     <div class="col-md-3 col-12">

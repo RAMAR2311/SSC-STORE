@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block title %}Módulo de Pérdidas - SSC STORE{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0 px-md-2 py-2">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <span class="badge rounded-pill px-3 py-1 mb-1 bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25" style="font-size: 0.74rem; font-weight: 700;">
+                SOLO ADMINISTRADOR · VENTAS BAJO COSTO
+            </span>
+            <h2 class="fw-bolder m-0 text-brand-black" style="font-size: 1.75rem;">
+                <i class="fa-solid fa-arrow-trend-down text-danger me-2"></i>Módulo de Pérdidas
+            </h2>
+            <p class="text-muted small mb-0 mt-1">Registro automático de celulares, tecnología o accesorios vendidos por debajo de su precio de costo.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="/sales/caja_visual" class="btn btn-ssc-primary rounded-pill px-4 py-2 fw-bold btn-sm">
+                <i class="fa-solid fa-store me-1"></i> Ir a Caja Rápida
+            </a>
+            <a href="/admin/dashboard" class="btn btn-outline-secondary rounded-pill px-4 py-2 fw-bold btn-sm">
+                <i class="fa-solid fa-arrow-left me-1"></i> Panel
+            </a>
+        </div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="card card-custom p-3 h-100" style="border-left: 4px solid #DC2626 !important;">
+                <div class="text-muted small fw-bold text-uppercase">Total Pérdida Registrada</div>
+                <div class="fs-3 fw-bolder font-mono-data text-danger mt-1">-${{ total_perdida|cop }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card card-custom p-3 h-100" style="border-left: 4px solid var(--brand-primary) !important;">
+                <div class="text-muted small fw-bold text-uppercase">Unidades Bajo Costo</div>
+                <div class="fs-3 fw-bolder font-mono-data mt-1" style="color: var(--brand-text-accent);">{{ total_unidades }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card card-custom p-3 h-100" style="border-left: 4px solid #2563EB !important;">
+                <div class="text-muted small fw-bold text-uppercase">Celulares y Tecnología</div>
+                <div class="fs-4 fw-bolder font-mono-data text-danger mt-1">-${{ perdida_celulares_tec|cop }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card card-custom p-3 h-100" style="border-left: 4px solid #F59E0B !important;">
+                <div class="text-muted small fw-bold text-uppercase">Accesorios / Tienda</div>
+                <div class="fs-4 fw-bolder font-mono-data text-danger mt-1">-${{ perdida_accesorios|cop }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="card card-custom p-3 mb-4">
+        <form method="GET" action="{{ url_for('perdidas_bp.index') }}" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-bold text-uppercase mb-1">Categoría</label>
+                <select name="categoria" class="form-select form-select-sm">
+                    <option value="todos" {% if categoria_filtro == 'todos' %}selected{% endif %}>Todas las categorías</option>
+                    <option value="celulares" {% if categoria_filtro == 'celulares' %}selected{% endif %}>Celulares</option>
+                    <option value="tecnologia" {% if categoria_filtro == 'tecnologia' %}selected{% endif %}>Tecnología</option>
+                    <option value="tienda" {% if categoria_filtro == 'tienda' %}selected{% endif %}>Accesorios / Tienda</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-bold text-uppercase mb-1">Sede</label>
+                <select name="sede" class="form-select form-select-sm">
+                    <option value="todas" {% if sede_filtro == 'todas' %}selected{% endif %}>Todas las sedes</option>
+                    {% for s in sedes %}
+                    <option value="{{ s }}" {% if sede_filtro == s %}selected{% endif %}>{{ s }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold text-uppercase mb-1">Desde</label>
+                <input type="date" name="fecha_inicio" class="form-control form-control-sm" value="{{ fecha_inicio }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold text-uppercase mb-1">Hasta</label>
+                <input type="date" name="fecha_fin" class="form-control form-control-sm" value="{{ fecha_fin }}">
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-ssc-primary w-100 fw-bold rounded-pill">Filtrar</button>
+                <a href="{{ url_for('perdidas_bp.index') }}" class="btn btn-sm btn-outline-secondary rounded-pill" title="Limpiar"><i class="fa-solid fa-xmark"></i></a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Tabla de Pérdidas -->
+    <div class="card card-custom p-0 overflow-hidden">
+        <div class="p-3 border-bottom d-flex justify-content-between align-items-center" style="background: var(--bg-subtle);">
+            <h5 class="fw-bold m-0"><i class="fa-solid fa-list-ul me-2 text-danger"></i>Detalle de Ventas Bajo Costo ({{ perdidas|length }})</h5>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr class="text-uppercase small text-muted" style="border-bottom: 2px solid var(--brand-primary);">
+                        <th class="ps-4">Fecha</th>
+                        <th>Producto / Categoría</th>
+                        <th>Origen</th>
+                        <th class="text-center">Cant.</th>
+                        <th class="text-end">Costo Unit.</th>
+                        <th class="text-end">Vendido en</th>
+                        <th class="text-end">Pérdida Total</th>
+                        <th>Autorizó / Motivo</th>
+                        <th class="text-center pe-4">Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in perdidas %}
+                    <tr>
+                        <td class="ps-4 small font-mono-data">{{ p.fecha_registro.strftime('%d/%m/%Y %H:%M') }}</td>
+                        <td>
+                            <div class="fw-bold">{{ p.producto_nombre }}</div>
+                            <div class="small text-muted font-mono-data">
+                                {% if p.producto_imei %}IMEI: {{ p.producto_imei }} · {% endif %}
+                                {% if p.producto_sku %}{{ p.producto_sku }} · {% endif %}
+                                <span class="badge bg-secondary bg-opacity-10 text-body text-uppercase">{{ p.tipo_inventario }}</span>
+                                <span class="badge bg-light text-dark border">{{ p.sede }}</span>
+                            </div>
+                        </td>
+                        <td class="small">
+                            {% if p.sale_id %}
+                                <a href="{{ url_for('sales_bp.imprimir_ticket', sale_id=p.sale_id) }}" target="_blank" class="badge bg-primary bg-opacity-10 text-primary text-decoration-none rounded-pill px-2.5 py-1 font-mono-data">
+                                    <i class="fa-solid fa-receipt me-1"></i>Ticket #{{ "%05d"|format(p.sale_id) }}
+                                </a>
+                            {% elif p.factura_cliente %}
+                                <a href="{{ url_for('celulares_bp.gestion_cuenta', cliente_id=p.factura_cliente.cliente_id) }}" class="badge bg-warning bg-opacity-15 text-warning text-decoration-none rounded-pill px-2.5 py-1 font-mono-data">
+                                    <i class="fa-solid fa-wallet me-1"></i>Cuenta #{{ p.factura_cliente.numero_factura }}
+                                </a>
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center font-mono-data fw-bold">{{ p.cantidad }}</td>
+                        <td class="text-end font-mono-data">${{ p.precio_costo|cop }}</td>
+                        <td class="text-end font-mono-data fw-semibold text-primary">${{ p.precio_venta|cop }}</td>
+                        <td class="text-end font-mono-data fw-bolder text-danger">-${{ p.perdida_total|cop }}</td>
+                        <td class="small">
+                            <div class="fw-semibold">{{ p.usuario.nombre if p.usuario else 'Admin' }}</div>
+                            <div class="text-muted">{{ p.motivo or 'Sin motivo especificado' }}</div>
+                        </td>
+                        <td class="text-center pe-4">
+                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3"
+                                    onclick="abrirMotivoPerdida({{ p.id }}, {{ (p.motivo or '')|tojson }}, {{ p.producto_nombre|tojson }})">
+                                <i class="fa-solid fa-pen me-1"></i>Motivo
+                            </button>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="9" class="text-center py-5 text-muted">
+                            <i class="fa-solid fa-shield-check fs-2 mb-2 text-success d-block"></i>
+                            No hay ventas registradas por debajo del costo en este filtro.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Editar Motivo -->
+<div class="modal fade" id="modalMotivoPerdida" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header border-0" style="background: var(--brand-primary); color: #121212;">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-pen-to-square me-2"></i>Motivo de Venta Bajo Costo</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" id="formMotivoPerdida">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body p-4">
+                    <div class="small fw-bold mb-2" id="motivoProdNombre"></div>
+                    <label class="form-label small fw-bold text-uppercase">Motivo / Justificación</label>
+                    <input type="text" name="motivo" id="motivoPerdidaInput" class="form-control" placeholder="Ej: Liquidación de vitrina / detalle estético">
+                </div>
+                <div class="modal-footer border-0 px-4 pb-4">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-ssc-primary rounded-pill px-4 fw-bold">Guardar Motivo</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function abrirMotivoPerdida(id, motivo, prodNombre) {
+    document.getElementById('formMotivoPerdida').action = `/perdidas/${id}/motivo`;
+    document.getElementById('motivoPerdidaInput').value = motivo || '';
+    document.getElementById('motivoProdNombre').textContent = prodNombre;
+    new bootstrap.Modal(document.getElementById('modalMotivoPerdida')).show();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Compras e Ingreso de Mercancía - SSC STORE{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0 px-md-2 py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <span class="badge rounded-pill px-3 py-1 mb-1" style="background: var(--brand-active-bg); color: var(--brand-text-accent); font-size: 0.75rem; font-weight: 700;">
+                ABASTECIMIENTO &amp; INVENTARIO
+            </span>
+            <h2 class="fw-bolder m-0 text-brand-black" style="font-size: 1.7rem;">
+                <i class="fa-solid fa-cart-flatbed me-2" style="color: var(--brand-text-accent);"></i>Módulo de Compras
+            </h2>
+            <p class="text-muted small mb-0 mt-1">Registro de facturas de compra con ingreso directo a Bodega Principal o a cualquier Sede.</p>
+        </div>
+        <a href="{{ url_for('compras_bp.nueva') }}" class="btn btn-ssc-primary rounded-pill px-4 py-2.5 fw-bold shadow-sm">
+            <i class="fa-solid fa-plus me-2"></i> Registrar Compra
+        </a>
+    </div>
+
+    <!-- KPIs -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card card-custom p-4 h-100">
+                <small class="text-muted fw-bold text-uppercase">Total Comprado (Filtrado)</small>
+                <h3 class="fw-bolder mt-2 mb-0 font-mono-data" style="color: var(--brand-text-accent);">${{ total_invertido|cop }}</h3>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card card-custom p-4 h-100">
+                <small class="text-muted fw-bold text-uppercase">Unidades Ingresadas</small>
+                <h3 class="fw-bolder mt-2 mb-0 font-mono-data text-brand-black">{{ total_unidades }} uds.</h3>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card card-custom p-4 h-100">
+                <small class="text-muted fw-bold text-uppercase">Compras a Crédito</small>
+                <h3 class="fw-bolder mt-2 mb-0 font-mono-data text-brand-black">{{ compras_credito }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="card card-custom p-3 mb-4">
+        <form method="GET" action="{{ url_for('compras_bp.index') }}" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label fw-bold small text-uppercase">Sede Destino</label>
+                <select name="sede" class="form-select form-select-sm">
+                    <option value="">Todas las sedes</option>
+                    {% for s in sedes %}
+                    <option value="{{ s }}" {% if sede_filtro == s %}selected{% endif %}>{{ s }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-bold small text-uppercase">Desde</label>
+                <input type="date" name="fecha_inicio" value="{{ fecha_inicio }}" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-bold small text-uppercase">Hasta</label>
+                <input type="date" name="fecha_fin" value="{{ fecha_fin }}" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-ssc-primary btn-sm rounded-pill px-4 fw-bold flex-grow-1">
+                    <i class="fa-solid fa-filter me-1"></i> Filtrar
+                </button>
+                <a href="{{ url_for('compras_bp.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Limpiar</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Listado de Compras -->
+    <div class="table-container-card">
+        <div class="table-responsive">
+            <table class="table table-custom mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th># Compra</th>
+                        <th>Fecha</th>
+                        <th>Factura</th>
+                        <th>Proveedor</th>
+                        <th>Sede Ingreso</th>
+                        <th class="text-center">Ítems</th>
+                        <th>Pago</th>
+                        <th class="text-end">Total</th>
+                        <th class="text-center">Detalle</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in compras %}
+                    <tr>
+                        <td class="font-mono-data">#{{ "%04d"|format(c.id) }}</td>
+                        <td class="font-mono-data small">{{ c.fecha_compra.strftime('%d/%m/%Y %I:%M %p') }}</td>
+                        <td class="font-mono-data small">{{ c.numero_factura or 'S/N' }}</td>
+                        <td class="fw-semibold">{{ c.proveedor_nombre or (c.provider.nombre if c.provider else 'Compra Directa') }}</td>
+                        <td><span class="badge-dark-code">{{ c.sede_destino }}</span></td>
+                        <td class="text-center font-mono-data">{{ c.detalles|length }}</td>
+                        <td>
+                            {% if c.estado_pago == 'CREDITO' %}
+                                <span class="badge-soft-amber">Crédito</span>
+                            {% else %}
+                                <span class="badge-soft-green">{{ c.metodo_pago|metodo_pago_label }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end font-mono-data" style="color: var(--brand-text-accent);">${{ c.monto_total|cop }}</td>
+                        <td class="text-center">
+                            <a href="{{ url_for('compras_bp.detalle', id=c.id) }}" class="btn btn-sm btn-action-dark">
+                                <i class="fa-solid fa-eye"></i> Ver
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="9" class="text-center py-5 text-muted">No hay compras registradas aún.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

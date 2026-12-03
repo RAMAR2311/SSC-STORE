@@ -1,8 +1,8 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, current_app, send_file
+from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, current_app, send_file, abort
 from flask_login import login_required, current_user
 from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
-from models import db, Product, Sale, SaleDetail, SalePayment, ProductVariant, ArqueoCaja, Maneo, StockAdjustment, CambioCelular, SoporteTecnico
+from models import db, Product, Sale, SaleDetail, SalePayment, ProductVariant, ArqueoCaja, Maneo, StockAdjustment, CambioCelular, SoporteTecnico, SEDE_BODEGA, Cliente, FacturaBodega, FacturaBodegaDetalle, AbonoBodega, SaleClient, registrar_perdida_si_aplica
 from decorators import admin_required
 from datetime import datetime
 import pytz
@@ -15,9 +15,20 @@ celulares_bp = Blueprint('celulares_bp', __name__)
 def obtener_hora_bogota():
     return datetime.now(pytz.timezone('America/Bogota')).replace(tzinfo=None)
 
+def _inventario_redirect_endpoint(tipo_inv):
+    return 'celulares_bp.inventario_tecnologia' if tipo_inv == 'tecnologia' else 'celulares_bp.inventario'
+
 @celulares_bp.route('/inventario')
 @login_required
 def inventario():
+    return _render_inventario_por_tipo('celulares')
+
+@celulares_bp.route('/tecnologia/inventario')
+@login_required
+def inventario_tecnologia():
+    return _render_inventario_por_tipo('tecnologia')
+
+def _render_inventario_por_tipo(tipo_inv='celulares'):
     q = request.args.get('q', '').strip()
     # Permitir filtrar por múltiples referencias
     referencias_seleccionadas = request.args.getlist('referencias')
@@ -25,11 +36,15 @@ def inventario():
     if not referencias_seleccionadas and request.args.get('referencia'):
         referencias_seleccionadas = [r.strip() for r in request.args.get('referencia').split(',') if r.strip()]
     estado = request.args.get('estado', 'activos').strip()
+    sede_filtro = request.args.get('sede', '').strip()
     page = request.args.get('page', 1, type=int)
     per_page = 20
 
-    # Query for all celulares to calculate KPIs
-    todos_celulares = Product.query.filter_by(tipo_inventario='celulares').all()
+    # Query for all items of this inventory type to calculate KPIs
+    q_kpis = Product.query.filter_by(tipo_inventario=tipo_inv)
+    if sede_filtro:
+        q_kpis = q_kpis.filter_by(sede=sede_filtro)
+    todos_celulares = q_kpis.all()
     
     stock_activo = 0
     costo_total = 0.0
@@ -42,9 +57,8 @@ def inventario():
             ventas_estimadas += float(c.precio_sugerido) * c.cantidad_stock
 
     # Obtener lista única y ordenada de referencias de acuerdo con el estado filtrado
-    # (Por defecto en 'activos', solo mostrar referencias que tengan stock > 0 para evitar nombres antiguos o en 0)
     ref_filter = [
-        Product.tipo_inventario == 'celulares',
+        Product.tipo_inventario == tipo_inv,
         Product.modelo_celular != None,
         Product.modelo_celular != ''
     ]
@@ -63,21 +77,20 @@ def inventario():
     referencias_query = db.session.query(Product.modelo_celular).filter(*ref_filter).distinct().order_by(Product.modelo_celular.asc()).all()
     referencias_disponibles = [r[0] for r in referencias_query if r[0]]
 
-    # Si el usuario ya tenía seleccionadas referencias en la URL, asegurarnos de que sigan visibles para desmarcarlas si lo desea
     for r_sel in referencias_seleccionadas:
         if r_sel and r_sel not in referencias_disponibles:
             referencias_disponibles.append(r_sel)
     referencias_disponibles.sort()
 
-    # Celulares actualmente prestados a locales vecinos (Maneo pendiente)
+    # Equipos actualmente prestados a locales vecinos (Maneo pendiente)
     celulares_en_maneo = Product.query.filter(
-        Product.tipo_inventario == 'celulares',
+        Product.tipo_inventario == tipo_inv,
         Product.maneos.any(Maneo.estado == 'PENDIENTE')
     ).count()
 
-    # Celulares actualmente en Soporte Técnico
+    # Equipos actualmente en Soporte Técnico
     celulares_en_soporte = Product.query.filter(
-        Product.tipo_inventario == 'celulares',
+        Product.tipo_inventario == tipo_inv,
         Product.soportes.any(SoporteTecnico.estado.in_(['EN_SOPORTE', 'EN_REPARACION', 'LISTO', 'NO_REPARABLE']))
     ).count()
 
@@ -88,7 +101,9 @@ def inventario():
         selectinload(Product.detalles_venta).joinedload(SaleDetail.venta),
         selectinload(Product.maneos),
         selectinload(Product.soportes)
-    ).filter_by(tipo_inventario='celulares')
+    ).filter_by(tipo_inventario=tipo_inv)
+    if sede_filtro:
+        base_query = base_query.filter_by(sede=sede_filtro)
 
     if estado == 'activos':
         base_query = base_query.filter(Product.cantidad_stock > 0)
@@ -170,6 +185,7 @@ def inventario():
         })
 
     return render_template('celulares/inventario.html', 
+                           tipo_modulo=tipo_inv,
                            celulares=paginacion.items,
                            paginacion=paginacion,
                            q=q,
@@ -178,6 +194,7 @@ def inventario():
                            referencias_disponibles=referencias_disponibles,
                            referencias_resumen=referencias_resumen,
                            estado=estado,
+                           sede_filtro=sede_filtro,
                            stock_activo=stock_activo,
                            costo_total=costo_total,
                            ventas_estimadas=ventas_estimadas,
@@ -188,8 +205,8 @@ def inventario():
 @login_required
 def prestar_celular(id):
     celular = Product.query.get_or_404(id)
-    if celular.tipo_inventario != 'celulares' and not celular.imei:
-        flash('El producto seleccionado no es un celular válido.', 'danger')
+    if celular.tipo_inventario not in ('celulares', 'tecnologia') and not celular.imei:
+        flash('El producto seleccionado no es un dispositivo válido.', 'danger')
         return redirect(url_for('celulares_bp.inventario'))
 
     if celular.cantidad_stock <= 0:
@@ -229,7 +246,7 @@ def prestar_celular(id):
         db.session.rollback()
         flash(f'Error al registrar el préstamo del celular: {str(e)}', 'danger')
 
-    return redirect(url_for('celulares_bp.inventario', estado='maneo'))
+    return redirect(url_for(_inventario_redirect_endpoint(celular.tipo_inventario), estado='maneo'))
 
 
 from sqlalchemy.exc import IntegrityError
@@ -238,6 +255,10 @@ from sqlalchemy.exc import IntegrityError
 @login_required
 @admin_required
 def nuevo_celular():
+    tipo_modulo = request.values.get('tipo', 'celulares').strip()
+    if tipo_modulo not in ('celulares', 'tecnologia'):
+        tipo_modulo = 'celulares'
+
     if request.method == 'POST':
         marca = request.form.get('marca', '').strip()
         modelo_celular = request.form.get('modelo_celular', '').strip()
@@ -248,24 +269,27 @@ def nuevo_celular():
         imei2 = request.form.get('imei2', '').strip() or None
         proveedor = request.form.get('proveedor', '').strip()
         inventario = request.form.get('inventario', '').strip()
+        sede = (request.form.get('sede') or SEDE_BODEGA).strip()
 
         if imei:
             existente = Product.query.filter_by(imei=imei).first()
             if existente:
                 flash(f'El IMEI "{imei}" ya se encuentra registrado en el sistema (Producto: {existente.nombre}). No se pueden duplicar IMEIs.', 'danger')
-                return render_template('celulares/form_celular.html', celular=None)
+                return render_template('celulares/form_celular.html', celular=None, tipo_modulo=tipo_modulo)
         
         precio_costo_str = request.form.get('precio_costo', '0').replace(',', '')
         precio_sugerido_str = request.form.get('precio_sugerido', '0').replace(',', '')
         precio_minimo_str = request.form.get('precio_minimo', '0').replace(',', '')
         
-        tipo_dispositivo = request.form.get('tipo_dispositivo', 'Celular').strip()
+        default_disp = 'Computador' if tipo_modulo == 'tecnologia' else 'Celular'
+        tipo_dispositivo = request.form.get('tipo_dispositivo', default_disp).strip()
         if tipo_dispositivo and tipo_dispositivo != 'Otro':
             nombre_completo = f"{tipo_dispositivo} {marca} {modelo_celular} {color} {memoria}".strip()
         else:
             nombre_completo = f"{marca} {modelo_celular} {color} {memoria}".strip()
             
-        sku_base = f"CEL-{datetime.now().strftime('%Y%m%d%H%M%S')}"
+        prefijo_sku = 'TEC' if tipo_modulo == 'tecnologia' else 'CEL'
+        sku_base = f"{prefijo_sku}-{datetime.now().strftime('%Y%m%d%H%M%S')}"
 
         imagen_filename = None
         if 'imagen' in request.files:
@@ -282,7 +306,8 @@ def nuevo_celular():
         nuevo = Product(
             nombre=nombre_completo,
             sku=sku_base,
-            tipo_inventario='celulares',
+            tipo_inventario=tipo_modulo,
+            sede=sede,
             cantidad_stock=1, # Siempre 1 porque es un registro único
             precio_costo=float(precio_costo_str) if precio_costo_str else 0.0,
             precio_minimo=float(precio_minimo_str) if precio_minimo_str else 0.0,
@@ -303,7 +328,7 @@ def nuevo_celular():
             db.session.add(nuevo)
             db.session.commit()
             flash(f'{tipo_dispositivo} ingresado al inventario exitosamente.', 'success')
-            return redirect(url_for('celulares_bp.inventario'))
+            return redirect(url_for(_inventario_redirect_endpoint(tipo_modulo)))
             
         except IntegrityError:
             db.session.rollback()
@@ -312,16 +337,17 @@ def nuevo_celular():
             db.session.rollback()
             flash(f'Error al registrar el dispositivo: {str(e)}', 'danger')
 
-    return render_template('celulares/form_celular.html', celular=None)
+    return render_template('celulares/form_celular.html', celular=None, tipo_modulo=tipo_modulo)
 
 @celulares_bp.route('/editar/<int:id>', methods=['GET', 'POST'])
 @login_required
 @admin_required
 def editar_celular(id):
     celular = Product.query.get_or_404(id)
-    if celular.tipo_inventario != 'celulares':
+    if celular.tipo_inventario not in ('celulares', 'tecnologia'):
         flash('El producto seleccionado no pertenece a este inventario.', 'danger')
         return redirect(url_for('celulares_bp.inventario'))
+    tipo_modulo = celular.tipo_inventario
         
     if request.method == 'POST':
         imei_val = request.form.get('imei', '').strip() or None
@@ -330,8 +356,8 @@ def editar_celular(id):
         if imei_val:
             existente = Product.query.filter(Product.imei == imei_val, Product.id != id).first()
             if existente:
-                flash(f'El IMEI "{imei_val}" ya pertenece a otro celular registrado ({existente.nombre}).', 'danger')
-                return render_template('celulares/form_celular.html', celular=celular)
+                flash(f'El IMEI "{imei_val}" ya pertenece a otro dispositivo registrado ({existente.nombre}).', 'danger')
+                return render_template('celulares/form_celular.html', celular=celular, tipo_modulo=tipo_modulo)
 
         celular.marca = request.form.get('marca', '').strip()
         celular.modelo_celular = request.form.get('modelo_celular', '').strip()
@@ -342,6 +368,8 @@ def editar_celular(id):
         celular.imei2 = imei2_val
         celular.proveedor = request.form.get('proveedor', '').strip()
         celular.inventario = request.form.get('inventario', '').strip()
+        if request.form.get('sede'):
+            celular.sede = request.form.get('sede').strip()
         
         tipo_dispositivo = request.form.get('tipo_dispositivo', 'Celular').strip()
         if tipo_dispositivo and tipo_dispositivo != 'Otro':
@@ -370,40 +398,41 @@ def editar_celular(id):
             
         try:
             db.session.commit()
-            flash('Celular actualizado exitosamente.', 'success')
-            return redirect(url_for('celulares_bp.inventario'))
+            flash('Dispositivo actualizado exitosamente.', 'success')
+            return redirect(url_for(_inventario_redirect_endpoint(tipo_modulo)))
         except IntegrityError:
             db.session.rollback()
-            flash(f'El IMEI "{imei_val}" ya pertenece a otro celular registrado.', 'danger')
+            flash(f'El IMEI "{imei_val}" ya pertenece a otro dispositivo registrado.', 'danger')
         except Exception as e:
             db.session.rollback()
             flash(f'Error al actualizar: {str(e)}', 'danger')
             
-    return render_template('celulares/form_celular.html', celular=celular)
+    return render_template('celulares/form_celular.html', celular=celular, tipo_modulo=tipo_modulo)
 
 @celulares_bp.route('/eliminar/<int:id>', methods=['POST'])
 @login_required
 @admin_required
 def eliminar_celular(id):
     celular = Product.query.get_or_404(id)
-    if celular.tipo_inventario != 'celulares':
-        flash('No es un celular', 'danger')
+    if celular.tipo_inventario not in ('celulares', 'tecnologia'):
+        flash('No es un dispositivo válido de este módulo', 'danger')
         return redirect(url_for('celulares_bp.inventario'))
+    tipo_modulo = celular.tipo_inventario
         
     if celular.detalles_venta:
         flash('No se puede eliminar porque ya tiene ventas asociadas.', 'danger')
-        return redirect(url_for('celulares_bp.inventario'))
+        return redirect(url_for(_inventario_redirect_endpoint(tipo_modulo)))
         
     
     try:
         db.session.delete(celular)
         db.session.commit()
-        flash('Modelo de celular eliminado exitosamente.', 'success')
+        flash('Dispositivo eliminado exitosamente.', 'success')
     except Exception as e:
         db.session.rollback()
-        flash(f'Error al eliminar el modelo: {str(e)}', 'danger')
+        flash(f'Error al eliminar el dispositivo: {str(e)}', 'danger')
         
-    return redirect(url_for('celulares_bp.inventario'))
+    return redirect(url_for(_inventario_redirect_endpoint(tipo_modulo)))
         
 @celulares_bp.route('/editar_masivo', methods=['POST'])
 @login_required
@@ -431,7 +460,7 @@ def editar_masivo_celulares():
         flash('Identificadores de equipos inválidos.', 'danger')
         return redirect(request.referrer or url_for('celulares_bp.inventario'))
 
-    equipos = Product.query.filter(Product.id.in_(ids), Product.tipo_inventario == 'celulares').all()
+    equipos = Product.query.filter(Product.id.in_(ids), Product.tipo_inventario.in_(['celulares', 'tecnologia'])).all()
 
     if not equipos:
         flash('No se encontraron los equipos seleccionados en la base de datos.', 'danger')
@@ -498,8 +527,12 @@ def precio_masivo_referencia():
         flash('Debes ingresar un precio sugerido válido mayor a 0.', 'danger')
         return redirect(request.referrer or url_for('celulares_bp.inventario'))
 
+    tipo_modulo = request.form.get('tipo_modulo', 'celulares').strip()
+    if tipo_modulo not in ('celulares', 'tecnologia'):
+        tipo_modulo = 'celulares'
+
     query = Product.query.filter(
-        Product.tipo_inventario == 'celulares',
+        Product.tipo_inventario == tipo_modulo,
         Product.modelo_celular == referencia
     )
     if capacidad and capacidad != 'TODAS':
@@ -527,62 +560,695 @@ def precio_masivo_referencia():
 
     return redirect(request.referrer or url_for('celulares_bp.inventario'))
 
+def _verificar_acceso_clientes():
+    return current_user.rol in ('admin', 'vendedor', 'bodega', 'vendedor_bodega')
+
+
 @celulares_bp.route('/clientes')
 @login_required
-@admin_required
 def clientes():
-    from models import SaleClient
-    # Subconsulta para obtener el ID de registro más reciente para cada documento único
+    if not _verificar_acceso_clientes():
+        abort(403)
+
+    clientes_cuenta = Cliente.query.order_by(Cliente.nombre_o_razon_social.asc()).all()
+    docs_cuentas = {c.documento_o_nit: c.id for c in clientes_cuenta if c.documento_o_nit}
+
+    # Compradores históricos POS (SaleClient) para mantener CRM/Garantías
     subquery = db.session.query(
         db.func.max(SaleClient.id)
     ).group_by(SaleClient.documento).subquery()
-    
-    # Obtener los clientes correspondientes a esos IDs ordenados por nombre
-    clientes_lista = SaleClient.query.filter(
+    compradores_pos = SaleClient.query.filter(
         SaleClient.id.in_(subquery)
-    ).order_by(SaleClient.nombre).all()
-    
-    return render_template('celulares/clientes.html', clientes=clientes_lista)
+    ).order_by(SaleClient.nombre.asc()).all()
+
+    cartera_total = sum((Decimal(str(c.deuda_total or 0)) for c in clientes_cuenta if (c.deuda_total or 0) > 0), Decimal('0'))
+    clientes_con_deuda = sum(1 for c in clientes_cuenta if (c.deuda_total or 0) > 0)
+
+    return render_template(
+        'celulares/clientes.html',
+        clientes_cuenta=clientes_cuenta,
+        compradores_pos=compradores_pos,
+        docs_cuentas=docs_cuentas,
+        cartera_total=cartera_total,
+        clientes_con_deuda=clientes_con_deuda
+    )
+
 
 @celulares_bp.route('/clientes/detalle/<documento>')
 @login_required
-@admin_required
 def detalle_cliente(documento):
-    from models import SaleClient
-    # Obtener todas las compras asociadas a este documento
+    if not _verificar_acceso_clientes():
+        abort(403)
     registros = SaleClient.query.filter_by(documento=documento).order_by(SaleClient.id.desc()).all()
     if not registros:
-        flash('Cliente no encontrado.', 'warning')
+        flash('Cliente no encontrado en historial de compras.', 'warning')
         return redirect(url_for('celulares_bp.clientes'))
     cliente_info = registros[0]
-    return render_template('celulares/detalle_cliente.html',
-                           cliente=cliente_info,
-                           registros=registros)
+    cuenta_cliente = Cliente.query.filter_by(documento_o_nit=documento).first()
+    return render_template(
+        'celulares/detalle_cliente.html',
+        cliente=cliente_info,
+        registros=registros,
+        cuenta_cliente=cuenta_cliente
+    )
+
 
 @celulares_bp.route('/api/cliente/buscar')
 @login_required
 def api_buscar_cliente():
-    from models import SaleClient
     documento = request.args.get('documento', '').strip()
     if not documento:
         return jsonify({'encontrado': False})
     cliente = SaleClient.query.filter_by(documento=documento).order_by(SaleClient.id.desc()).first()
     if cliente:
         return jsonify({
-            'encontrado': True, 
-            'nombre': cliente.nombre, 
+            'encontrado': True,
+            'nombre': cliente.nombre,
             'telefono': cliente.telefono,
             'email': cliente.email or '',
             'direccion': cliente.direccion or ''
         })
+    cuenta = Cliente.query.filter_by(documento_o_nit=documento).first()
+    if cuenta:
+        return jsonify({
+            'encontrado': True,
+            'nombre': cuenta.nombre_o_razon_social,
+            'telefono': cuenta.telefono,
+            'email': cuenta.email or '',
+            'direccion': cuenta.direccion or ''
+        })
     return jsonify({'encontrado': False})
+
+
+@celulares_bp.route('/api/clientes', methods=['GET'])
+@login_required
+def api_listar_clientes():
+    if not _verificar_acceso_clientes():
+        return jsonify({'error': 'Acceso denegado'}), 403
+    q = (request.args.get('q') or '').strip()
+    query = Cliente.query
+    if q:
+        patron = f"%{q}%"
+        query = query.filter(or_(
+            Cliente.nombre_o_razon_social.ilike(patron),
+            Cliente.documento_o_nit.ilike(patron),
+            Cliente.telefono.ilike(patron)
+        ))
+    clientes_lista = query.order_by(Cliente.nombre_o_razon_social.asc()).limit(100).all()
+    return jsonify([
+        {
+            'id': c.id,
+            'nombre': c.nombre_o_razon_social,
+            'documento': c.documento_o_nit,
+            'telefono': c.telefono,
+            'email': c.email or '',
+            'direccion': c.direccion or '',
+            'deuda_total': float(c.deuda_total or 0),
+            'estado_global': c.estado_global
+        }
+        for c in clientes_lista
+    ])
+
+
+@celulares_bp.route('/api/notificaciones-vencimientos', methods=['GET'])
+@login_required
+def api_notificaciones_vencimientos():
+    if not _verificar_acceso_clientes():
+        return jsonify({'total_vencidas': 0, 'todas': [], 'pendientes_toast': []})
+
+    hoy = obtener_hora_bogota().date()
+    facturas_vencidas = FacturaBodega.query.join(Cliente).filter(
+        FacturaBodega.modalidad == 'credito',
+        FacturaBodega.estado != 'Pagado',
+        FacturaBodega.fecha_vencimiento.isnot(None),
+        FacturaBodega.fecha_vencimiento <= hoy
+    ).order_by(FacturaBodega.fecha_vencimiento.asc()).all()
+
+    todas = []
+    pendientes_toast = []
+    for f in facturas_vencidas:
+        saldo = float(f.saldo_pendiente or 0)
+        if saldo <= 0:
+            continue
+        dias_mora = (hoy - f.fecha_vencimiento).days
+        item = {
+            'factura_id': f.id,
+            'numero_factura': f.numero_factura,
+            'cliente_id': f.cliente_id,
+            'cliente_nombre': f.cliente.nombre_o_razon_social if f.cliente else 'Cliente',
+            'telefono': f.cliente.telefono if f.cliente else '',
+            'saldo_pendiente': saldo,
+            'fecha_vencimiento': f.fecha_vencimiento.strftime('%d/%m/%Y'),
+            'dias_mora': dias_mora,
+            'estado_texto': 'Vence hoy' if dias_mora == 0 else f'Vencida hace {dias_mora} día(s)',
+            'notificacion_vista': bool(f.notificacion_vencimiento_vista),
+            'cuenta_url': url_for('celulares_bp.gestion_cuenta', cliente_id=f.cliente_id)
+        }
+        todas.append(item)
+        if not f.notificacion_vencimiento_vista:
+            pendientes_toast.append(item)
+
+    return jsonify({
+        'total_vencidas': len(todas),
+        'todas': todas,
+        'pendientes_toast': pendientes_toast
+    })
+
+
+@celulares_bp.route('/api/notificaciones-vencimientos/<int:factura_id>/marcar-vista', methods=['POST'])
+@login_required
+def marcar_vencimiento_visto(factura_id):
+    if not _verificar_acceso_clientes():
+        return jsonify({'error': 'Acceso denegado'}), 403
+    f = FacturaBodega.query.get_or_404(factura_id)
+    f.notificacion_vencimiento_vista = True
+    db.session.commit()
+    return jsonify({'success': True})
+
+
+@celulares_bp.route('/clientes/crear', methods=['POST'])
+@login_required
+def crear_cliente():
+    if not _verificar_acceso_clientes():
+        if request.is_json:
+            return jsonify({'error': 'Acceso denegado'}), 403
+        abort(403)
+
+    if request.is_json:
+        data = request.get_json(silent=True) or {}
+        nombre = (data.get('nombre') or '').strip()
+        documento = (data.get('documento') or '').strip()
+        telefono = (data.get('telefono') or '').strip()
+        email = (data.get('email') or '').strip() or None
+        direccion = (data.get('direccion') or '').strip() or None
+    else:
+        nombre = (request.form.get('nombre') or '').strip()
+        documento = (request.form.get('documento') or '').strip()
+        telefono = (request.form.get('telefono') or '').strip()
+        email = (request.form.get('email') or '').strip() or None
+        direccion = (request.form.get('direccion') or '').strip() or None
+
+    if not nombre or not documento or not telefono:
+        msg = 'Nombre, Documento/NIT y Teléfono son obligatorios.'
+        if request.is_json:
+            return jsonify({'error': msg}), 400
+        flash(msg, 'danger')
+        return redirect(url_for('celulares_bp.clientes'))
+
+    existente = Cliente.query.filter_by(documento_o_nit=documento).first()
+    if existente:
+        msg = f'Ya existe un cliente registrado con el documento {documento} ({existente.nombre_o_razon_social}).'
+        if request.is_json:
+            return jsonify({'error': msg, 'cliente_id': existente.id}), 400
+        flash(msg, 'warning')
+        return redirect(url_for('celulares_bp.gestion_cuenta', cliente_id=existente.id))
+
+    try:
+        nuevo = Cliente(
+            nombre_o_razon_social=nombre,
+            documento_o_nit=documento,
+            telefono=telefono,
+            email=email,
+            direccion=direccion,
+            creado_por_id=current_user.id
+        )
+        db.session.add(nuevo)
+        db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        if request.is_json:
+            return jsonify({'error': f'Error al crear cliente: {str(e)}'}), 500
+        flash('Error al registrar el cliente.', 'danger')
+        return redirect(url_for('celulares_bp.clientes'))
+
+    if request.is_json:
+        return jsonify({
+            'success': True,
+            'cliente': {
+                'id': nuevo.id,
+                'nombre': nuevo.nombre_o_razon_social,
+                'documento': nuevo.documento_o_nit,
+                'telefono': nuevo.telefono,
+                'email': nuevo.email or '',
+                'direccion': nuevo.direccion or '',
+                'deuda_total': 0.0,
+                'estado_global': nuevo.estado_global
+            }
+        }), 201
+
+    flash(f'Cliente "{nuevo.nombre_o_razon_social}" registrado exitosamente.', 'success')
+    return redirect(url_for('celulares_bp.gestion_cuenta', cliente_id=nuevo.id))
+
+
+@celulares_bp.route('/clientes/<int:cliente_id>/editar', methods=['POST'])
+@login_required
+def editar_cliente(cliente_id):
+    if not _verificar_acceso_clientes():
+        abort(403)
+    cliente = Cliente.query.get_or_404(cliente_id)
+    nombre = (request.form.get('nombre') or '').strip()
+    documento = (request.form.get('documento') or '').strip()
+    telefono = (request.form.get('telefono') or '').strip()
+    email = (request.form.get('email') or '').strip() or None
+    direccion = (request.form.get('direccion') or '').strip() or None
+
+    if not nombre or not documento or not telefono:
+        flash('Nombre, Documento y Teléfono son obligatorios.', 'danger')
+        return redirect(request.referrer or url_for('celulares_bp.gestion_cuenta', cliente_id=cliente_id))
+
+    dup = Cliente.query.filter_by(documento_o_nit=documento).first()
+    if dup and dup.id != cliente.id:
+        flash(f'Otro cliente ya usa el documento {documento}.', 'warning')
+        return redirect(request.referrer or url_for('celulares_bp.gestion_cuenta', cliente_id=cliente_id))
+
+    try:
+        cliente.nombre_o_razon_social = nombre
+        cliente.documento_o_nit = documento
+        cliente.telefono = telefono
+        cliente.email = email
+        cliente.direccion = direccion
+        db.session.commit()
+        flash(f'Datos de "{cliente.nombre_o_razon_social}" actualizados.', 'success')
+    except Exception:
+        db.session.rollback()
+        flash('Error al actualizar el cliente.', 'danger')
+
+    return redirect(request.referrer or url_for('celulares_bp.gestion_cuenta', cliente_id=cliente_id))
+
+
+@celulares_bp.route('/clientes/<int:cliente_id>/eliminar', methods=['POST'])
+@login_required
+@admin_required
+def eliminar_cliente(cliente_id):
+    cliente = Cliente.query.get_or_404(cliente_id)
+    if (cliente.deuda_total or 0) > 0:
+        flash(f'No se puede eliminar a "{cliente.nombre_o_razon_social}" porque tiene una deuda pendiente de ${cliente.deuda_total:,.0f}.', 'danger')
+        return redirect(url_for('celulares_bp.clientes'))
+    try:
+        for f in list(cliente.facturas):
+            db.session.delete(f)
+        for a in list(cliente.abonos):
+            db.session.delete(a)
+        db.session.delete(cliente)
+        db.session.commit()
+        flash('Cliente eliminado correctamente.', 'success')
+    except Exception:
+        db.session.rollback()
+        flash('Error al eliminar el cliente.', 'danger')
+    return redirect(url_for('celulares_bp.clientes'))
+
+
+@celulares_bp.route('/clientes/<int:cliente_id>/cuenta')
+@login_required
+def gestion_cuenta(cliente_id):
+    if not _verificar_acceso_clientes():
+        abort(403)
+    cliente = Cliente.query.get_or_404(cliente_id)
+    facturas = sorted(
+        cliente.facturas,
+        key=lambda f: f.fecha_subida or datetime.min,
+        reverse=True
+    )
+    abonos = sorted(
+        cliente.abonos,
+        key=lambda a: a.fecha_abono or datetime.min,
+        reverse=True
+    )
+    q_prod = Product.query.filter(Product.tipo_inventario.in_(['tienda', 'celulares', 'tecnologia']))
+    if current_user.rol == 'vendedor':
+        q_prod = q_prod.filter(Product.sede == (current_user.sucursal or 'LOCAL 136'))
+    productos = [p for p in q_prod.order_by(Product.nombre.asc()).all() if p.total_stock > 0]
+    sale_client_registros = SaleClient.query.filter_by(documento=cliente.documento_o_nit).order_by(SaleClient.id.desc()).all()
+
+    return render_template(
+        'celulares/gestion_cuenta.html',
+        cliente=cliente,
+        facturas=facturas,
+        abonos=abonos,
+        productos=productos,
+        sale_client_registros=sale_client_registros,
+        hoy=obtener_hora_bogota().strftime('%Y-%m-%d'),
+        hoy_date=obtener_hora_bogota().date()
+    )
+
+
+@celulares_bp.route('/clientes/<int:cliente_id>/cargar_factura', methods=['POST'])
+@login_required
+def cargar_factura_cliente(cliente_id):
+    if not _verificar_acceso_clientes():
+        abort(403)
+    cliente = Cliente.query.get_or_404(cliente_id)
+
+    modo_factura = (request.form.get('modo_factura') or 'manual').strip()
+    num_factura = (request.form.get('numero_factura') or '').strip().upper()
+    modalidad = (request.form.get('modalidad') or 'credito').strip()
+    if modalidad not in ('credito', 'contado'):
+        modalidad = 'credito'
+    observacion = (request.form.get('observacion') or '').strip() or None
+    fecha_str = (request.form.get('fecha_factura') or '').strip()
+    fecha_venc_str = (request.form.get('fecha_vencimiento') or '').strip()
+
+    fecha_venc_obj = None
+    if fecha_venc_str:
+        try:
+            fecha_venc_obj = datetime.strptime(fecha_venc_str, '%Y-%m-%d').date()
+        except ValueError:
+            fecha_venc_obj = None
+
+    abono_str = (request.form.get('abono_inicial') or '0').replace('.', '').replace(',', '').strip()
+    metodo_abono = (request.form.get('metodo_pago_abono') or 'efectivo').strip()
+    try:
+        abono_inicial = Decimal(abono_str or '0')
+    except Exception:
+        abono_inicial = Decimal('0')
+
+    ahora = obtener_hora_bogota()
+    fecha_obj = ahora
+    if fecha_str:
+        try:
+            f_date = datetime.strptime(fecha_str, '%Y-%m-%d')
+            fecha_obj = f_date.replace(hour=ahora.hour, minute=ahora.minute, second=ahora.second)
+        except ValueError:
+            pass
+
+    if not num_factura:
+        ult = FacturaBodega.query.order_by(FacturaBodega.id.desc()).first()
+        sig = (ult.id + 1) if ult else 1
+        num_factura = f"CTA-{sig:05d}"
+
+    archivo_ruta_bd = None
+    archivo = request.files.get('archivo_factura')
+    if archivo and archivo.filename:
+        ext = archivo.filename.rsplit('.', 1)[-1].lower() if '.' in archivo.filename else ''
+        if ext not in ('pdf', 'png', 'jpg', 'jpeg', 'webp'):
+            flash('Archivo no permitido. Usa PDF o imagen (PNG, JPG, WEBP).', 'danger')
+            return redirect(url_for('celulares_bp.gestion_cuenta', cliente_id=cliente.id))
+        filename = secure_filename(archivo.filename)
+        unique_filename = f"cta_{cliente.id}_{num_factura}_{ahora.strftime('%Y%m%d%H%M%S')}_{filename}"
+        upload_path = os.path.join(current_app.config['UPLOAD_FOLDER'], 'facturas')
+        os.makedirs(upload_path, exist_ok=True)
+        archivo.save(os.path.join(upload_path, unique_filename))
+        archivo_ruta_bd = f"uploads/facturas/{unique_filename}"
+
+    try:
+        detalles_a_crear = []
+        if modo_factura == 'inventario':
+            productos_ids = request.form.getlist('producto_id[]')
+            variantes_ids = request.form.getlist('variant_id[]')
+            cantidades = request.form.getlist('cantidad[]')
+            precios_raw = request.form.getlist('precio_unitario[]')
+
+            if not productos_ids or len(productos_ids) != len(cantidades) or len(productos_ids) != len(precios_raw):
+                raise ValueError('Debes agregar al menos un producto válido del inventario.')
+
+            monto_total = Decimal('0')
+            for idx, p_id_str in enumerate(productos_ids):
+                if not p_id_str:
+                    continue
+                p_id = int(p_id_str)
+                cant = int(cantidades[idx] or 0)
+                precio_clean = (precios_raw[idx] or '0').replace('.', '').replace(',', '').strip()
+                precio_u = Decimal(precio_clean or '0')
+                v_id_str = variantes_ids[idx] if idx < len(variantes_ids) else ''
+                var_id = int(v_id_str) if v_id_str and str(v_id_str).strip() else None
+
+                if cant <= 0 or precio_u < 0:
+                    raise ValueError('Cantidad debe ser mayor a 0 y el precio no puede ser negativo.')
+
+                prod = Product.query.with_for_update().get(p_id)
+                if not prod:
+                    raise ValueError(f'Producto ID {p_id} no encontrado.')
+
+                if var_id:
+                    var = ProductVariant.query.with_for_update().get(var_id)
+                    if not var or var.product_id != prod.id:
+                        raise ValueError(f'Subcategoría inválida para {prod.nombre}.')
+                    if var.cantidad_stock < cant:
+                        raise ValueError(f'Stock insuficiente en "{prod.nombre} - {var.nombre_variante}". Disponible: {var.cantidad_stock}.')
+                    s_ant = var.cantidad_stock
+                    var.cantidad_stock -= cant
+                    prod.cantidad_stock = sum(v.cantidad_stock for v in prod.variantes)
+                    db.session.add(StockAdjustment(
+                        product_id=prod.id,
+                        admin_id=current_user.id,
+                        tipo_movimiento=f"Cargo Cuenta Cliente #{num_factura} ({var.nombre_variante})",
+                        stock_anterior=s_ant,
+                        stock_nuevo=var.cantidad_stock
+                    ))
+                else:
+                    if prod.cantidad_stock < cant:
+                        raise ValueError(f'Stock insuficiente para "{prod.nombre}". Disponible: {prod.cantidad_stock}.')
+                    s_ant = prod.cantidad_stock
+                    prod.cantidad_stock -= cant
+                    db.session.add(StockAdjustment(
+                        product_id=prod.id,
+                        admin_id=current_user.id,
+                        tipo_movimiento=f"Cargo Cuenta Cliente #{num_factura}",
+                        stock_anterior=s_ant,
+                        stock_nuevo=prod.cantidad_stock
+                    ))
+
+                monto_total += (precio_u * cant)
+                detalles_a_crear.append({
+                    'producto_id': prod.id,
+                    'variant_id': var_id,
+                    'cantidad': cant,
+                    'precio_venta': precio_u
+                })
+
+            if not detalles_a_crear:
+                raise ValueError('Agrega al menos un producto a la factura.')
+        else:
+            monto_raw = (request.form.get('monto_total') or '0').replace('.', '').replace(',', '').strip()
+            try:
+                monto_total = Decimal(monto_raw or '0')
+            except Exception:
+                monto_total = Decimal('0')
+            if monto_total <= 0:
+                raise ValueError('El monto total de la factura debe ser mayor a $0.')
+
+        if modalidad == 'contado':
+            abono_inicial = monto_total
+            estado_fact = 'Pagado'
+        else:
+            if abono_inicial >= monto_total:
+                abono_inicial = monto_total
+                estado_fact = 'Pagado'
+            elif abono_inicial > 0:
+                estado_fact = 'Parcial'
+            else:
+                estado_fact = 'Pendiente'
+
+        nueva_fact = FacturaBodega(
+            cliente_id=cliente.id,
+            usuario_id=current_user.id,
+            numero_factura=num_factura,
+            archivo_ruta=archivo_ruta_bd,
+            monto_total=monto_total,
+            modalidad=modalidad,
+            estado=estado_fact,
+            observacion=observacion,
+            sucursal=current_user.sucursal or 'LOCAL 136',
+            fecha_vencimiento=fecha_venc_obj,
+            fecha_subida=fecha_obj
+        )
+        db.session.add(nueva_fact)
+        db.session.flush()
+
+        for det in detalles_a_crear:
+            db.session.add(FacturaBodegaDetalle(
+                factura_id=nueva_fact.id,
+                producto_id=det['producto_id'],
+                variant_id=det['variant_id'],
+                cantidad=det['cantidad'],
+                precio_venta=det['precio_venta']
+            ))
+
+        if abono_inicial > 0:
+            db.session.add(AbonoBodega(
+                cliente_id=cliente.id,
+                factura_id=nueva_fact.id,
+                usuario_id=current_user.id,
+                monto=abono_inicial,
+                metodo_pago=metodo_abono,
+                observacion=f"Abono inicial Factura #{num_factura}",
+                fecha_abono=fecha_obj
+            ))
+
+        db.session.commit()
+        flash(f'Factura #{num_factura} por ${float(monto_total):,.0f} cargada a la cuenta de {cliente.nombre_o_razon_social}.', 'success')
+    except ValueError as ve:
+        db.session.rollback()
+        flash(str(ve), 'danger')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error al cargar la factura: {str(e)}', 'danger')
+
+    return redirect(url_for('celulares_bp.gestion_cuenta', cliente_id=cliente.id))
+
+
+@celulares_bp.route('/clientes/<int:cliente_id>/abono', methods=['POST'])
+@login_required
+def registrar_abono_cliente(cliente_id):
+    if not _verificar_acceso_clientes():
+        abort(403)
+    cliente = Cliente.query.get_or_404(cliente_id)
+
+    factura_id = request.form.get('factura_id')
+    monto_str = (request.form.get('monto_abono') or '0').replace('.', '').replace(',', '').strip()
+    metodo_pago = (request.form.get('metodo_pago') or 'efectivo').strip()
+    observacion = (request.form.get('observacion') or '').strip()
+    fecha_str = (request.form.get('fecha_abono') or '').strip()
+
+    try:
+        monto_abono = Decimal(monto_str or '0')
+    except Exception:
+        monto_abono = Decimal('0')
+
+    if monto_abono <= 0:
+        flash('El monto del abono debe ser mayor a $0.', 'danger')
+        return redirect(url_for('celulares_bp.gestion_cuenta', cliente_id=cliente.id))
+
+    ahora = obtener_hora_bogota()
+    fecha_dt = ahora
+    if fecha_str:
+        try:
+            f_temp = datetime.strptime(fecha_str, '%Y-%m-%d')
+            fecha_dt = f_temp.replace(hour=ahora.hour, minute=ahora.minute, second=ahora.second)
+        except ValueError:
+            pass
+
+    try:
+        if factura_id:
+            factura = FacturaBodega.query.get_or_404(int(factura_id))
+            if factura.cliente_id != cliente.id:
+                abort(403)
+            if monto_abono > factura.saldo_pendiente:
+                flash(f'El monto (${float(monto_abono):,.0f}) supera el saldo pendiente de la factura (${float(factura.saldo_pendiente):,.0f}).', 'danger')
+                return redirect(url_for('celulares_bp.gestion_cuenta', cliente_id=cliente.id))
+
+            db.session.add(AbonoBodega(
+                cliente_id=cliente.id,
+                factura_id=factura.id,
+                usuario_id=current_user.id,
+                monto=monto_abono,
+                metodo_pago=metodo_pago,
+                observacion=observacion or f"Abono a Factura #{factura.numero_factura}",
+                fecha_abono=fecha_dt
+            ))
+            db.session.flush()
+            factura.estado = 'Pagado' if factura.saldo_pendiente <= 0 else 'Parcial'
+            db.session.commit()
+            flash(f'Abono de ${float(monto_abono):,.0f} aplicado a la Factura #{factura.numero_factura}.', 'success')
+        else:
+            # Abono global en cascada de la factura más antigua a la más reciente
+            monto_restante = monto_abono
+            facturas_pendientes = FacturaBodega.query.filter_by(
+                cliente_id=cliente.id, modalidad='credito'
+            ).filter(FacturaBodega.estado != 'Pagado').order_by(FacturaBodega.fecha_subida.asc()).all()
+
+            if not facturas_pendientes:
+                db.session.add(AbonoBodega(
+                    cliente_id=cliente.id,
+                    factura_id=None,
+                    usuario_id=current_user.id,
+                    monto=monto_abono,
+                    metodo_pago=metodo_pago,
+                    observacion=observacion or "Abono a cuenta (Sin facturas pendientes)",
+                    fecha_abono=fecha_dt
+                ))
+            else:
+                for f in facturas_pendientes:
+                    if monto_restante <= 0:
+                        break
+                    deuda = f.saldo_pendiente
+                    if deuda <= 0:
+                        continue
+                    pago_aplicado = min(monto_restante, deuda)
+                    obs_item = f"{observacion} | Pago Fac. #{f.numero_factura}" if observacion else f"Abono cuenta Fac. #{f.numero_factura}"
+                    db.session.add(AbonoBodega(
+                        cliente_id=cliente.id,
+                        factura_id=f.id,
+                        usuario_id=current_user.id,
+                        monto=pago_aplicado,
+                        metodo_pago=metodo_pago,
+                        observacion=obs_item,
+                        fecha_abono=fecha_dt
+                    ))
+                    monto_restante -= pago_aplicado
+                    f.estado = 'Pagado' if pago_aplicado >= deuda else 'Parcial'
+
+                if monto_restante > 0:
+                    db.session.add(AbonoBodega(
+                        cliente_id=cliente.id,
+                        factura_id=None,
+                        usuario_id=current_user.id,
+                        monto=monto_restante,
+                        metodo_pago=metodo_pago,
+                        observacion=f"{observacion} (Saldo a favor)" if observacion else "Excedente de abono a cuenta",
+                        fecha_abono=fecha_dt
+                    ))
+
+            db.session.commit()
+            flash(f'Abono de ${float(monto_abono):,.0f} registrado correctamente en la cuenta de {cliente.nombre_o_razon_social}.', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error al registrar el abono: {str(e)}', 'danger')
+
+    return redirect(url_for('celulares_bp.gestion_cuenta', cliente_id=cliente.id))
+
+
+@celulares_bp.route('/clientes/facturas/<int:factura_id>/eliminar', methods=['POST'])
+@login_required
+@admin_required
+def eliminar_factura_cliente(factura_id):
+    factura = FacturaBodega.query.get_or_404(factura_id)
+    cliente_id = factura.cliente_id
+    num_fact = factura.numero_factura
+
+    try:
+        for det in factura.detalles:
+            if det.producto_id:
+                prod = Product.query.with_for_update().get(det.producto_id)
+                if prod:
+                    if det.variant_id:
+                        var = ProductVariant.query.with_for_update().get(det.variant_id)
+                        if var:
+                            s_ant = var.cantidad_stock
+                            var.cantidad_stock += det.cantidad
+                            prod.cantidad_stock = sum(v.cantidad_stock for v in prod.variantes)
+                            db.session.add(StockAdjustment(
+                                product_id=prod.id,
+                                admin_id=current_user.id,
+                                tipo_movimiento=f"Reintegro Eliminación Factura #{num_fact} ({var.nombre_variante})",
+                                stock_anterior=s_ant,
+                                stock_nuevo=var.cantidad_stock
+                            ))
+                    else:
+                        s_ant = prod.cantidad_stock
+                        prod.cantidad_stock += det.cantidad
+                        db.session.add(StockAdjustment(
+                            product_id=prod.id,
+                            admin_id=current_user.id,
+                            tipo_movimiento=f"Reintegro Eliminación Factura #{num_fact}",
+                            stock_anterior=s_ant,
+                            stock_nuevo=prod.cantidad_stock
+                        ))
+        db.session.delete(factura)
+        db.session.commit()
+        flash(f'Factura #{num_fact} eliminada correctamente.', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error al eliminar la factura: {str(e)}', 'danger')
+
+    return redirect(url_for('celulares_bp.gestion_cuenta', cliente_id=cliente_id))
 
 @celulares_bp.route('/venta', methods=['GET', 'POST'])
 @login_required
 def venta():
     # Mostrar solo celulares que están en stock
     celulares_disponibles = Product.query.filter(
-        Product.tipo_inventario == 'celulares',
+        Product.tipo_inventario.in_(['celulares', 'tecnologia']),
         Product.cantidad_stock > 0
     ).all()
     
@@ -648,6 +1314,17 @@ def venta():
         # Descontar stock
         celular.cantidad_stock -= 1
 
+        # Registrar en Módulo de Pérdidas si administrador vendió por debajo del costo
+        if current_user.rol == 'admin':
+            registrar_perdida_si_aplica(
+                producto=celular,
+                variante=None,
+                cantidad=1,
+                precio_venta_final=precio_venta_final,
+                usuario=current_user,
+                sale_id=nueva_venta.id
+            )
+
         # Registrar factura al proveedor si corresponde
         if celular.proveedor:
             from models import Provider, ProviderInvoice
@@ -682,15 +1359,15 @@ def historial_ventas():
     
     # Obtener opciones únicas de inventario para el filtro
     inventarios_disponibles = db.session.query(Product.inventario).filter(
-        Product.tipo_inventario == 'celulares',
+        Product.tipo_inventario.in_(['celulares', 'tecnologia']),
         Product.inventario != None,
         Product.inventario != ''
     ).distinct().all()
     inventarios_disponibles = [inv[0] for inv in inventarios_disponibles if inv[0]]
 
-    # Obtener las ventas donde haya al menos un detalle de un producto tipo 'celulares'
+    # Obtener las ventas donde haya al menos un detalle de un producto tipo 'celulares' o 'tecnologia'
     query = Sale.query.join(SaleDetail).join(Product).filter(
-        Product.tipo_inventario == 'celulares'
+        Product.tipo_inventario.in_(['celulares', 'tecnologia'])
     )
     
     if filtro_inventario:
@@ -701,8 +1378,8 @@ def historial_ventas():
     # Para la vista, queremos mostrar datos específicos
     datos_historial = []
     for v in ventas_celulares:
-        # En caso de ventas mixtas, filtramos solo los detalles de celulares (aunque usualmente será 1)
-        detalles_cel = [d for d in v.detalles if d.producto and d.producto.tipo_inventario == 'celulares']
+        # En caso de ventas mixtas, filtramos solo los detalles de celulares/tecnologia
+        detalles_cel = [d for d in v.detalles if d.producto and d.producto.tipo_inventario in ('celulares', 'tecnologia')]
         for d in detalles_cel:
             datos_historial.append({
                 'id_detalle': d.id,
@@ -750,6 +1427,9 @@ import io
 @admin_required
 def exportar_excel():
     estado = request.args.get('estado', 'todos').strip()
+    tipo_modulo = request.args.get('tipo', 'celulares').strip()
+    if tipo_modulo not in ('celulares', 'tecnologia'):
+        tipo_modulo = 'celulares'
     fecha_inicio_str = request.args.get('fecha_inicio', '').strip()
     fecha_fin_str = request.args.get('fecha_fin', '').strip()
 
@@ -759,7 +1439,7 @@ def exportar_excel():
         selectinload(Product.detalles_venta).joinedload(SaleDetail.venta).joinedload(Sale.cliente),
         selectinload(Product.detalles_venta).joinedload(SaleDetail.venta).joinedload(Sale.asesor),
         selectinload(Product.maneos)
-    ).filter_by(tipo_inventario='celulares')
+    ).filter_by(tipo_inventario=tipo_modulo)
 
     # Filtrar por estado si aplica
     if estado == 'activos':
@@ -878,18 +1558,23 @@ def descargar_plantilla():
 @login_required
 @admin_required
 def importar_excel():
+    tipo_modulo = request.form.get('tipo_modulo', 'celulares').strip()
+    if tipo_modulo not in ('celulares', 'tecnologia'):
+        tipo_modulo = 'celulares'
+    dest_endpoint = _inventario_redirect_endpoint(tipo_modulo)
+
     if 'archivo_excel' not in request.files:
         flash('No se subió ningún archivo.', 'danger')
-        return redirect(url_for('celulares_bp.inventario'))
+        return redirect(url_for(dest_endpoint))
         
     file = request.files['archivo_excel']
     if file.filename == '':
         flash('El archivo está vacío.', 'danger')
-        return redirect(url_for('celulares_bp.inventario'))
+        return redirect(url_for(dest_endpoint))
         
     if not file.filename.endswith(('.xlsx', '.xls')):
         flash('Formato de archivo no válido. Debe ser Excel (.xlsx o .xls).', 'danger')
-        return redirect(url_for('celulares_bp.inventario'))
+        return redirect(url_for(dest_endpoint))
         
     try:
         df = pd.read_excel(file)
@@ -901,7 +1586,7 @@ def importar_excel():
         for col in columnas_esperadas:
             if col not in df.columns:
                 flash(f'El archivo no tiene la columna requerida: {col}', 'danger')
-                return redirect(url_for('celulares_bp.inventario'))
+                return redirect(url_for(dest_endpoint))
                 
         # Limpiar NaNs
         df = df.fillna('')
@@ -985,12 +1670,13 @@ def importar_excel():
                 nombre_completo = f"{tipo_disp} {marca} {referencia} {color} {memoria}".strip()
             else:
                 nombre_completo = f"{marca} {referencia} {color} {memoria}".strip()
-            sku_base = f"CEL-{datetime.now().strftime('%Y%m%d%H%M%S%f')}-{index}"
+            prefijo_sku = 'TEC' if tipo_modulo == 'tecnologia' else 'CEL'
+            sku_base = f"{prefijo_sku}-{datetime.now().strftime('%Y%m%d%H%M%S%f')}-{index}"
             
             nuevo = Product(
                 nombre=nombre_completo,
                 sku=sku_base,
-                tipo_inventario='celulares',
+                tipo_inventario=tipo_modulo,
                 cantidad_stock=1,
                 precio_costo=costo,
                 precio_minimo=minimo,
@@ -1024,7 +1710,7 @@ def importar_excel():
         db.session.rollback()
         flash(f'Ocurrió un error procesando el Excel: {str(e)}', 'danger')
         
-    return redirect(url_for('celulares_bp.inventario'))
+    return redirect(url_for(dest_endpoint))
 
 
 @celulares_bp.route('/trazabilidad', methods=['GET'])

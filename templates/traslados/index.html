@@ -1,0 +1,318 @@
+{% extends "base.html" %}
+
+{% block title %}Traslados entre Sedes - SSC STORE{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0 px-md-2 py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <span class="badge rounded-pill px-3 py-1 mb-1" style="background: var(--brand-active-bg); color: var(--brand-text-accent); font-size: 0.75rem; font-weight: 700;">
+                LOGÍSTICA MULTI-SEDE
+            </span>
+            <h2 class="fw-bolder m-0 text-brand-black" style="font-size: 1.7rem;">
+                <i class="fa-solid fa-truck-ramp-box me-2" style="color: var(--brand-text-accent);"></i>Traslados entre Bodega y Sedes
+            </h2>
+            <p class="text-muted small mb-0 mt-1">
+                Sede actual: <strong class="badge-dark-code">{{ mi_sede }}</strong> &bull; Envía y acepta inventario con trazabilidad completa.
+            </p>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Panel Izquierdo: Enviar Nuevo Traslado -->
+        <div class="col-lg-4">
+            <div class="card card-custom p-4 h-100">
+                <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                    <span class="rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 34px; height: 34px; background: var(--brand-active-bg); color: var(--brand-text-accent);">
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </span>
+                    Enviar Nuevo Traslado
+                </h5>
+
+                <form method="POST" action="{{ url_for('traslados_bp.enviar') }}" id="formEnviarTraslado">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase">Buscar / Seleccionar Producto <span class="text-danger">*</span></label>
+                        <input type="text" id="filtroProdTraslado" class="form-control form-control-sm mb-2" placeholder="Filtrar por nombre, SKU, IMEI o sede...">
+                        <select name="product_id" id="selectProdTraslado" class="form-select" required onchange="onProductoTrasladoChange()">
+                            <option value="">-- Seleccionar producto con stock --</option>
+                            {% for p in productos_disponibles %}
+                            <option value="{{ p.id }}"
+                                    data-sede="{{ p.sede }}"
+                                    data-tipo="{{ p.tipo_inventario }}"
+                                    data-stock="{{ p.stock }}"
+                                    data-variantes='{{ p.variantes|tojson|safe }}'>
+                                [{{ p.sede }}] {{ p.nombre }}{% if p.imei %} (IMEI: {{ p.imei }}){% endif %} — Stock: {{ p.stock }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <small class="text-muted d-block mt-1" id="infoOrigenTraslado"></small>
+                    </div>
+
+                    <div class="mb-3 d-none" id="bloqueVarianteTraslado">
+                        <label class="form-label fw-bold small text-uppercase">Subcategoría / Variante <span class="text-danger">*</span></label>
+                        <select name="variant_id" id="selectVarianteTraslado" class="form-select" onchange="onVarianteTrasladoChange()"></select>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-5">
+                            <label class="form-label fw-bold small text-uppercase">Cantidad <span class="text-danger">*</span></label>
+                            <input type="number" name="cantidad" id="inputCantidadTraslado" class="form-control font-mono-data fw-bold" value="1" min="1" required>
+                        </div>
+                        <div class="col-7">
+                            <label class="form-label fw-bold small text-uppercase">Sede Destino <span class="text-danger">*</span></label>
+                            <select name="sede_destino" id="selectDestinoTraslado" class="form-select fw-semibold" required>
+                                <option value="">-- Elegir destino --</option>
+                                {% for s in sedes %}
+                                <option value="{{ s }}">{{ s }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold small text-uppercase">Observaciones (Opcional)</label>
+                        <textarea name="observaciones" rows="2" class="form-control" placeholder="Ej: Enviado para vitrina o solicitud de cliente..."></textarea>
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-ssc-primary rounded-pill py-2.5 fw-bold shadow-sm">
+                            <i class="fa-solid fa-paper-plane me-2"></i> Enviar Traslado
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Panel Derecho: Pendientes por Aceptar + Historial -->
+        <div class="col-lg-8 d-flex flex-column gap-4">
+            <!-- Traslados Pendientes de Aceptación -->
+            <div class="card card-custom p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold m-0 d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-hourglass-half" style="color: var(--brand-text-accent);"></i>
+                        Pendientes por Aceptar
+                        <span class="badge rounded-pill font-mono-data" style="background: var(--brand-primary); color: #121212;">{{ pendientes_recibir|length }}</span>
+                    </h5>
+                </div>
+
+                {% if pendientes_recibir %}
+                <div class="table-responsive">
+                    <table class="table table-custom mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Producto</th>
+                                <th class="text-center">Cant.</th>
+                                <th>Origen → Destino</th>
+                                <th>Enviado por</th>
+                                <th class="text-end">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for t in pendientes_recibir %}
+                            <tr>
+                                <td class="font-mono-data">#{{ t.id }}</td>
+                                <td>
+                                    <div class="fw-bold">{{ t.producto.nombre if t.producto else 'Producto' }}</div>
+                                    {% if t.variante %}<small class="text-muted">Subcat: {{ t.variante.nombre_variante }}</small>{% endif %}
+                                    {% if t.producto and t.producto.imei %}<div class="small font-mono-data text-muted">IMEI: {{ t.producto.imei }}</div>{% endif %}
+                                    {% if t.observaciones %}<div class="small text-muted fst-italic">"{{ t.observaciones }}"</div>{% endif %}
+                                </td>
+                                <td class="text-center font-mono-data fs-6">{{ t.cantidad }}</td>
+                                <td>
+                                    <span class="badge-soft-slate">{{ t.sede_origen }}</span>
+                                    <i class="fa-solid fa-arrow-right mx-1" style="color: var(--brand-text-accent);"></i>
+                                    <span class="badge-soft-amber">{{ t.sede_destino }}</span>
+                                </td>
+                                <td class="small">
+                                    <div>{{ t.usuario_envia.nombre if t.usuario_envia else 'Sistema' }}</div>
+                                    <div class="text-muted font-mono-data" style="font-size: 0.72rem;">{{ t.fecha_envio.strftime('%d/%m/%Y %I:%M %p') }}</div>
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-flex justify-content-end gap-1">
+                                        {% if current_user.rol == 'admin' or t.sede_destino == mi_sede %}
+                                        <form method="POST" action="{{ url_for('traslados_bp.aceptar', id=t.id) }}" class="m-0">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                            <button type="submit" class="btn btn-sm btn-success rounded-pill px-3 fw-bold">
+                                                <i class="fa-solid fa-check me-1"></i> Aceptar
+                                            </button>
+                                        </form>
+                                        {% endif %}
+                                        <form method="POST" action="{{ url_for('traslados_bp.rechazar', id=t.id) }}" class="m-0" onsubmit="return confirm('¿Rechazar traslado #{{ t.id }} y devolver el stock a {{ t.sede_origen }}?');">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2.5 fw-bold" title="Rechazar / Devolver">
+                                                <i class="fa-solid fa-xmark"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4 text-muted small">
+                    <i class="fa-solid fa-circle-check fa-2x mb-2 text-success"></i><br>
+                    No hay traslados pendientes por aceptar en este momento.
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Registro / Historial de Traslados -->
+            <div class="table-container-card">
+                <div class="p-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h5 class="fw-bold m-0"><i class="fa-solid fa-clock-rotate-left me-2" style="color: var(--brand-text-accent);"></i>Registro Histórico de Traslados</h5>
+                    <form method="GET" action="{{ url_for('traslados_bp.index') }}" class="d-flex gap-2 align-items-center">
+                        {% if current_user.rol == 'admin' %}
+                        <select name="sede" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="">Todas las sedes</option>
+                            {% for s in sedes %}
+                            <option value="{{ s }}" {% if sede_filtro == s %}selected{% endif %}>{{ s }}</option>
+                            {% endfor %}
+                        </select>
+                        {% endif %}
+                        <select name="estado" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="">Todos los estados</option>
+                            <option value="PENDIENTE" {% if estado_filtro == 'PENDIENTE' %}selected{% endif %}>Pendiente</option>
+                            <option value="ACEPTADO" {% if estado_filtro == 'ACEPTADO' %}selected{% endif %}>Aceptado</option>
+                            <option value="RECHAZADO" {% if estado_filtro == 'RECHAZADO' %}selected{% endif %}>Rechazado</option>
+                        </select>
+                    </form>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-custom mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Fecha Envío</th>
+                                <th>Producto</th>
+                                <th class="text-center">Cant.</th>
+                                <th>Ruta</th>
+                                <th class="text-center">Estado</th>
+                                <th>Recibido / Respuesta</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for t in historial %}
+                            <tr>
+                                <td class="font-mono-data">#{{ t.id }}</td>
+                                <td class="font-mono-data small">{{ t.fecha_envio.strftime('%d/%m/%Y %I:%M %p') }}</td>
+                                <td>
+                                    <div class="fw-semibold">{{ t.producto.nombre if t.producto else 'Producto' }}</div>
+                                    {% if t.variante %}<small class="text-muted">{{ t.variante.nombre_variante }}</small>{% endif %}
+                                </td>
+                                <td class="text-center font-mono-data">{{ t.cantidad }}</td>
+                                <td class="small">
+                                    <span class="fw-semibold">{{ t.sede_origen }}</span>
+                                    <i class="fa-solid fa-arrow-right mx-1 text-muted"></i>
+                                    <span class="fw-bold" style="color: var(--brand-text-accent);">{{ t.sede_destino }}</span>
+                                </td>
+                                <td class="text-center">
+                                    {% if t.estado == 'ACEPTADO' %}
+                                        <span class="badge-soft-green"><span class="status-dot status-dot-green"></span> Aceptado</span>
+                                    {% elif t.estado == 'RECHAZADO' %}
+                                        <span class="badge-soft-red"><span class="status-dot status-dot-red"></span> Rechazado</span>
+                                    {% else %}
+                                        <span class="badge-soft-amber"><span class="status-dot status-dot-amber"></span> Pendiente</span>
+                                    {% endif %}
+                                </td>
+                                <td class="small">
+                                    {% if t.fecha_respuesta %}
+                                        <div>{{ t.usuario_recibe.nombre if t.usuario_recibe else 'Usuario' }}</div>
+                                        <div class="text-muted font-mono-data" style="font-size: 0.72rem;">{{ t.fecha_respuesta.strftime('%d/%m/%Y %I:%M %p') }}</div>
+                                    {% else %}
+                                        <span class="text-muted">En tránsito</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="7" class="text-center py-4 text-muted">No hay traslados registrados aún.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('filtroProdTraslado')?.addEventListener('input', function() {
+    const q = this.value.toLowerCase();
+    const sel = document.getElementById('selectProdTraslado');
+    Array.from(sel.options).forEach((opt, idx) => {
+        if (idx === 0) return;
+        opt.hidden = q && !opt.text.toLowerCase().includes(q);
+    });
+});
+
+function onProductoTrasladoChange() {
+    const sel = document.getElementById('selectProdTraslado');
+    const opt = sel.options[sel.selectedIndex];
+    const infoEl = document.getElementById('infoOrigenTraslado');
+    const varBox = document.getElementById('bloqueVarianteTraslado');
+    const varSel = document.getElementById('selectVarianteTraslado');
+    const cantInput = document.getElementById('inputCantidadTraslado');
+    const destSel = document.getElementById('selectDestinoTraslado');
+
+    if (!opt || !opt.value) {
+        infoEl.textContent = '';
+        varBox.classList.add('d-none');
+        return;
+    }
+
+    const sedeOrigen = opt.dataset.sede || 'BODEGA PRINCIPAL';
+    const tipo = opt.dataset.tipo || 'tienda';
+    const stockMax = parseInt(opt.dataset.stock || '1', 10);
+    const variantes = JSON.parse(opt.dataset.variantes || '[]');
+
+    infoEl.innerHTML = `Origen actual: <strong>${sedeOrigen}</strong> &bull; Disponible: <strong>${stockMax}</strong>`;
+
+    // Evitar elegir la misma sede origen como destino
+    Array.from(destSel.options).forEach(o => {
+        if (o.value) o.disabled = (o.value === sedeOrigen);
+    });
+    if (destSel.value === sedeOrigen) destSel.value = '';
+
+    if (variantes.length > 0) {
+        varSel.innerHTML = '';
+        variantes.forEach(v => {
+            const o = document.createElement('option');
+            o.value = v.id;
+            o.textContent = `${v.nombre} (Stock: ${v.stock})`;
+            o.dataset.stock = v.stock;
+            varSel.appendChild(o);
+        });
+        varSel.required = true;
+        varBox.classList.remove('d-none');
+        onVarianteTrasladoChange();
+    } else {
+        varSel.innerHTML = '';
+        varSel.required = false;
+        varBox.classList.add('d-none');
+        cantInput.max = stockMax;
+        if (tipo === 'celulares' || tipo === 'tecnologia') {
+            cantInput.value = 1;
+            cantInput.max = 1;
+        } else {
+            cantInput.value = 1;
+        }
+    }
+}
+
+function onVarianteTrasladoChange() {
+    const varSel = document.getElementById('selectVarianteTraslado');
+    const opt = varSel.options[varSel.selectedIndex];
+    const cantInput = document.getElementById('inputCantidadTraslado');
+    if (opt) {
+        cantInput.max = parseInt(opt.dataset.stock || '1', 10);
+        cantInput.value = 1;
+    }
+}
+</script>
+{% endblock %}

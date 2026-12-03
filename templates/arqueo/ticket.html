@@ -3,9 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ticket Arqueo {{ fecha }} - RedCover</title>
-    <!-- Fuente Roboto Mono idéntica al ticket de venta 80mm -->
-    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <title>Ticket Arqueo {{ fecha }} - SSC STORE</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
     <style>
         body {
             background-color: #555555;
@@ -13,7 +12,7 @@
             padding: 20px;
             display: flex;
             justify-content: center;
-            font-family: 'Roboto Mono', monospace, sans-serif;
+            font-family: 'JetBrains Mono', monospace, sans-serif;
         }
         
         .ticket {
@@ -130,10 +129,11 @@
             justify-content: space-between;
             font-size: 1.2rem;
             font-weight: 700;
-            background-color: #A3D8DE;
+            background-color: rgba(255, 179, 0, 0.18);
+            color: #121212;
             padding: 10px 12px;
             border-radius: 6px;
-            border: 1px solid #1A1A1A;
+            border: 1px solid #FFB300;
             margin-top: 8px;
         }
 
@@ -166,25 +166,35 @@
             html, body {
                 height: auto !important;
                 overflow: visible !important;
+                background: #FFFFFF !important;
+                background-color: #FFFFFF !important;
+                color: #000000 !important;
+                padding: 0 !important;
+                display: block !important;
             }
-            body { 
-                background-color: #FFFFFF; 
-                padding: 0; 
-                display: block; 
-            }
-            .ticket { 
-                box-shadow: none; 
-                max-width: 100%; 
-                padding: 5px; 
-                margin: 0 auto; 
-                width: 80mm; 
-                border: none;
-            }
-            .btn-print { display: none !important; }
-            .d-print-none { display: none !important; }
-            .total-row {
-                background-color: transparent !important;
+            .ticket {
+                background: #FFFFFF !important;
+                background-color: #FFFFFF !important;
+                color: #000000 !important;
+                box-shadow: none !important;
+                max-width: 80mm !important;
+                padding: 5px !important;
+                margin: 0 auto !important;
+                width: 100% !important;
                 border: none !important;
+            }
+            .ticket * {
+                background: transparent !important;
+                background-color: transparent !important;
+                background-image: none !important;
+                color: #000000 !important;
+                box-shadow: none !important;
+                text-shadow: none !important;
+            }
+            .btn-print, .d-print-none { display: none !important; }
+            .total-row {
+                border: none !important;
+                border-top: 1px dashed #000000 !important;
                 padding: 8px 0 !important;
             }
         }
@@ -193,7 +203,9 @@
 <body>
     <div class="ticket">
         <div class="header">
-            <div class="logo">REDCOVER</div>
+            <img src="{{ url_for('static', filename='img/logo_ticket.png') }}?v=3" alt="SSC STORE" style="max-height: 44px; width: auto; margin-bottom: 4px;">
+            <div class="logo">SSC STORE</div>
+            <div style="font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; margin-bottom: 4px;">TODO EN UN SOLO LUGAR</div>
             <div class="subtitle">CIERRE DE CAJA Y DETALLE VENTAS</div>
             <div class="info">FECHA CIERRE: <strong>{{ fecha }}</strong></div>
             <div class="info">SUCURSAL: <strong>{{ sucursal }}</strong></div>
@@ -275,9 +287,9 @@
                 {% if v.pagos|length > 1 %}
                     Mixto
                 {% elif v.pagos|length == 1 %}
-                    {{ v.pagos[0].metodo_pago|capitalize }}
+                    {{ v.pagos[0].metodo_pago|metodo_pago_label }}
                 {% else %}
-                    {{ v.metodo_pago|capitalize }}
+                    {{ v.metodo_pago|metodo_pago_label }}
                 {% endif %}
             </div>
             
@@ -307,6 +319,8 @@
             *** FIN DEL TICKET DE CIERRE ***
         </div>
 
+        {% set wa_ticket = "📊 *SSC STORE - CIERRE DE CAJA*%0A📅 Fecha: " ~ fecha ~ "%0A🏪 Sucursal: " ~ sucursal ~ "%0A💵 Efectivo: $" ~ (total_efectivo|cop) ~ "%0A📲 Digital: $" ~ (total_transferencia|cop) ~ "%0A🧾 Gastos: -$" ~ (total_gastos|cop) ~ "%0A💰 *Total Ventas: $" ~ (total_ventas|cop) ~ "*" %}
+        <a href="https://wa.me/?text={{ wa_ticket }}" target="_blank" class="btn-print d-print-none" style="background-color: #25D366; border-color: #25D366; color: #FFFFFF; text-decoration: none; text-align: center; box-sizing: border-box;">📲 ENVIAR POR WHATSAPP</a>
         <button class="btn-print" onclick="window.print()">🖨️ IMPRIMIR TICKET (80mm)</button>
         <button class="btn-print d-print-none" style="background-color: #6c757d; border-color: #6c757d; margin-top: 10px;" onclick="window.close()">VOLVER</button>
     </div>

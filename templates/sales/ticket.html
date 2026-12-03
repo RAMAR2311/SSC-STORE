@@ -3,17 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ticket de Compra #{{ venta.id }} - RedCover</title>
-    <!-- Incluir solo la fuente base "Roboto Mono" (Letra de ticketera 80mm) -->
-    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <title>Ticket de Compra #{{ venta.id }} - SSC STORE</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
     <style>
         body {
-            background-color: #555555; /* Fondo oscuro simulando el escritorio detrás del papel */
+            background-color: #555555;
             margin: 0;
             padding: 30px;
             display: flex;
             justify-content: center;
-            font-family: 'Roboto Mono', monospace, sans-serif;
+            font-family: 'JetBrains Mono', monospace, sans-serif;
         }
         
         .ticket {
@@ -81,11 +80,11 @@
             justify-content: space-between;
             font-size: 1.4rem;
             font-weight: 700;
-            /* Branding Inyectado: Resalte estricto en Azul Turquesa (#A3D8DE) */
-            background-color: #A3D8DE;
+            background-color: rgba(255, 179, 0, 0.18);
+            color: #121212;
             padding: 12px 15px;
             border-radius: 6px;
-            border: 1px solid #1A1A1A;
+            border: 1px solid #FFB300;
         }
 
         .footer {
@@ -126,24 +125,36 @@
                 overflow: visible !important;
                 page-break-inside: avoid !important;
                 break-inside: avoid !important;
+                background: #FFFFFF !important;
+                background-color: #FFFFFF !important;
+                color: #000000 !important;
+                padding: 0 !important;
+                display: block !important;
             }
-            body { background-color: #FFFFFF; padding: 0; display: block; }
-            .ticket { 
-                box-shadow: none; 
-                max-width: 100%; 
-                padding: 0; 
-                margin: 0 auto; 
-                width: 80mm; 
-                border: none;
+            .ticket {
+                background: #FFFFFF !important;
+                background-color: #FFFFFF !important;
+                color: #000000 !important;
+                box-shadow: none !important;
+                max-width: 100% !important;
+                padding: 0 !important;
+                margin: 0 auto !important;
+                width: 100% !important;
+                max-width: 80mm !important;
+                border: none !important;
             }
-            * {
+            .ticket * {
+                background: transparent !important;
+                background-color: transparent !important;
+                background-image: none !important;
+                color: #000000 !important;
+                box-shadow: none !important;
+                text-shadow: none !important;
                 page-break-inside: avoid !important;
                 break-inside: avoid !important;
             }
-            .btn-print { display: none !important; }
-            .d-print-none { display: none !important; }
-            .total-row { background-color: transparent !important; border: none !important; padding: 10px 0 !important; }
-            .total-row * { color: #1A1A1A !important; } /* Desactivar Azul para impresiones monocromas */
+            .btn-print, .d-print-none { display: none !important; }
+            .total-row { border: none !important; border-top: 1px dashed #000000 !important; padding: 10px 0 !important; }
         }
     </style>
 </head>
@@ -151,9 +162,9 @@
 
 <div class="ticket">
     <div class="header">
-        <img src="{{ url_for('static', filename='img/logo_ticket.png') }}?v=2" alt="Logo RC" style="max-height: 48px; width: auto; margin-bottom: 2px;">
-        <h1 class="logo">RedCover</h1>
-        <p style="font-size: 0.78rem; font-weight: bold; margin: 0 0 8px 0; letter-spacing: 0.5px;">NIT: 1013679035-0</p>
+        <img src="{{ url_for('static', filename='img/logo_ticket.png') }}?v=3" alt="Logo SSC STORE" style="max-height: 48px; width: auto; margin-bottom: 4px;">
+        <h1 class="logo">SSC STORE</h1>
+        <p style="font-size: 0.72rem; font-weight: bold; margin: 0 0 6px 0; letter-spacing: 0.14em; text-transform: uppercase;">TODO EN UN SOLO LUGAR</p>
         
         <div style="border-top: 1px dashed #1A1A1A; padding: 6px 0; font-size: 0.78rem; line-height: 1.4; text-align: left;">
             <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
@@ -173,9 +184,9 @@
                 {% if venta.pagos|length > 1 %}
                     PAGO DIVIDIDO
                 {% elif venta.pagos|length == 1 %}
-                    {{ venta.pagos[0].metodo_pago|upper }}
+                    {{ venta.pagos[0].metodo_pago|metodo_pago_label|upper }}
                 {% else %}
-                    {{ venta.metodo_pago|upper }}
+                    {{ venta.metodo_pago|metodo_pago_label|upper }}
                 {% endif %}
             </div>
         </div>
@@ -343,7 +354,7 @@
             <p style="font-weight: 700; font-size: 0.9rem; margin-bottom: 8px; text-align: center;">DESGLOSE DE PAGOS:</p>
             {% for pago in venta.pagos %}
             <div style="display: flex; justify-content: space-between; font-size: 0.85rem; padding: 3px 0;">
-                <span style="text-transform: capitalize;">{{ pago.metodo_pago }}:</span>
+                <span style="text-transform: capitalize;">{{ pago.metodo_pago|metodo_pago_label }}:</span>
                 <span style="font-weight: 700;">${{ (pago.monto)|cop }}</span>
             </div>
             {% endfor %}
@@ -356,7 +367,7 @@
         <p style="font-size: 0.72rem; line-height: 1.3; text-align: justify; margin: 10px 0; border-top: 1px dashed #1A1A1A; border-bottom: 1px dashed #1A1A1A; padding: 10px 0;">
             <strong>Políticas de Garantía:</strong> Equipos nuevos: garantía de 1 año. Equipos de exhibición: garantía de 8 meses. La remoción, rotura o alteración del sticker de seguridad de la tienda en el equipo anula automáticamente la garantía. No cubre equipos con garantía vencida, reportados por operador, IMEI o serial alterado, daños por golpes, caídas, humedad, líquidos, polvo, manipulación indebida, software modificado, instalaciones o actualizaciones no autorizadas, equipos intervenidos por terceros, pantallas despegadas, manchas negras, líneas en pantalla, rayones o cualquier daño físico. Para hacer efectiva la garantía es obligatorio presentar la factura original. El tiempo de revisión y diagnóstico es de 2 a 3 días hábiles. Si la garantía procede, se reemplazará la pieza defectuosa; si el equipo no puede ser reparado, se realizará el cambio del mismo. El tiempo máximo de reparación es de hasta 15 días hábiles, de conformidad con la Ley 1480 de 2011.
         </p>
-        <p style="font-size: 0.8rem; margin-top: 5px;">Soporte: ventas@redcover.com</p>
+        <p style="font-size: 0.8rem; margin-top: 5px;">Soporte: ventas@sscstore.com</p>
         <p style="font-size: 0.7rem; color: #666; margin-top: 10px; font-weight: bold;">Aliado tecnológico ZENIC SAS</p>
     </div>
 
@@ -370,7 +381,7 @@
                 {% if not phone.startswith('57') and phone|length == 10 %}
                     {% set phone = '57' ~ phone %}
                 {% endif %}
-                {% set mensaje = "Hola " ~ venta.cliente.nombre ~ "! Aquí tienes tu factura digital de Red Cover: " ~ request.url %}
+                {% set mensaje = "Hola " ~ venta.cliente.nombre ~ "! Aquí tienes tu factura digital de SSC STORE: " ~ request.url %}
                 <a href="https://wa.me/{{ phone }}?text={{ mensaje|urlencode }}" 
                    target="_blank" 
                    class="btn-print btn-wa" 

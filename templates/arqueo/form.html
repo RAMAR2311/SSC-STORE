@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Módulo de Arqueo y Cierre Diario - RedCover{% endblock %}
+{% block title %}Módulo de Arqueo y Cierre Diario - SSC STORE{% endblock %}
 
 {% block content %}
 <div class="container-fluid px-0 px-md-2 py-3">
@@ -39,6 +39,21 @@
             {% endif %}
         </form>
     </div>
+
+    {% if apertura_activa and not arqueo_existente %}
+    <div class="alert border-0 rounded-4 shadow-sm d-flex flex-wrap justify-content-between align-items-center p-3 mb-4" style="background: var(--brand-active-bg); border: 1px solid var(--brand-primary) !important; color: var(--text-primary);">
+        <div class="d-flex align-items-center gap-3">
+            <span class="rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: var(--brand-primary); color: #121212;">
+                <i class="fa-solid fa-door-open"></i>
+            </span>
+            <div>
+                <div class="fw-bold small text-uppercase" style="color: var(--brand-text-accent);">Turno de Caja Abierto</div>
+                <div class="small">Apertura registrada a las <strong class="font-mono-data">{{ apertura_activa.fecha_apertura.strftime('%I:%M %p') }}</strong> &bull; Base inicial: <strong class="font-mono-data">${{ apertura_activa.base_inicial|cop }}</strong></div>
+            </div>
+        </div>
+        <span class="badge rounded-pill px-3 py-2 fw-bold" style="background: var(--brand-primary); color: #121212;">Se cerrará al guardar el arqueo</span>
+    </div>
+    {% endif %}
 
     {% if arqueo_existente %}
     <!-- Alerta de Arqueo Previamente Cerrado -->
@@ -106,7 +121,7 @@
                                 </div>
                             </div>
                             <h3 class="fw-bolder text-info mb-0" style="font-size: 1.75rem;">${{ total_transferencia|cop }}</h3>
-                            <small class="text-muted extra-small mt-2 d-block fw-semibold">Bancos, Nequi y Daviplata</small>
+                            <small class="text-muted extra-small mt-2 d-block fw-semibold">QR, Datáfono y Cash24/7</small>
                         </div>
                     </div>
 
@@ -173,7 +188,7 @@
                                                     Mixto
                                                 </span>
                                                 {% for pago in v.pagos %}
-                                                    <small class="text-muted extra-small">• {{ pago.metodo_pago|capitalize }}: ${{ pago.monto|cop }}</small>
+                                                    <small class="text-muted extra-small">• {{ pago.metodo_pago|metodo_pago_label }}: ${{ pago.monto|cop }}</small>
                                                 {% endfor %}
                                             </div>
                                         {% else %}
@@ -181,13 +196,13 @@
                                                 <span class="badge rounded-pill px-3 py-1 fw-bold" style="background: rgba(34, 197, 94, 0.12); color: #16A34A; font-size: 0.8rem;">
                                                     <i class="fa-solid fa-money-bill-wave me-1"></i>Efectivo
                                                 </span>
-                                            {% elif v.metodo_pago in ['transferencia', 'bancolombia', 'davivienda', 'nequi', 'daviplata'] %}
+                                            {% elif v.metodo_pago in ['qr', 'datafono', 'cash24_7', 'transferencia', 'bancolombia', 'davivienda', 'nequi', 'daviplata'] %}
                                                 <span class="badge rounded-pill px-3 py-1 fw-bold" style="background: rgba(6, 182, 212, 0.12); color: #0891B2; font-size: 0.8rem;">
-                                                    <i class="fa-solid fa-mobile-screen me-1"></i>{{ v.metodo_pago|capitalize }}
+                                                    <i class="fa-solid fa-mobile-screen me-1"></i>{{ v.metodo_pago|metodo_pago_label }}
                                                 </span>
                                             {% else %}
                                                 <span class="badge rounded-pill px-3 py-1 fw-bold bg-light text-secondary border" style="font-size: 0.8rem;">
-                                                    {{ v.metodo_pago|capitalize }}
+                                                    {{ v.metodo_pago|metodo_pago_label }}
                                                 </span>
                                             {% endif %}
                                         {% endif %}
@@ -256,7 +271,7 @@
                         <label class="form-label fw-bold text-dark small mb-1">Base Inicial en Caja <span class="text-danger">*</span></label>
                         <div class="input-group">
                             <span class="input-group-text bg-light border-0 text-muted fw-bold">$</span>
-                            <input type="number" id="base_inicial" name="base_inicial" class="form-control bg-light border-0 py-2 fw-bold fs-5 calc-input text-dark" value="0" min="0" step="100" required {% if arqueo_existente %}disabled{% endif %} style="border-radius: 0 10px 10px 0;">
+                            <input type="number" id="base_inicial" name="base_inicial" class="form-control bg-light border-0 py-2 fw-bold fs-5 calc-input text-dark" value="{{ apertura_activa.base_inicial|int if apertura_activa else 0 }}" min="0" step="100" required {% if arqueo_existente %}disabled{% endif %} style="border-radius: 0 10px 10px 0;">
                         </div>
                         <small class="text-muted extra-small">Dinero para cambio al inicio del turno</small>
                     </div>
@@ -290,7 +305,22 @@
 
                     <!-- Botones de Acción -->
                     <div class="d-grid mt-2">
-                        {% if arqueo_existente %}
+                        {% if apertura_activa and not arqueo_existente %}
+    <div class="alert border-0 rounded-4 shadow-sm d-flex flex-wrap justify-content-between align-items-center p-3 mb-4" style="background: var(--brand-active-bg); border: 1px solid var(--brand-primary) !important; color: var(--text-primary);">
+        <div class="d-flex align-items-center gap-3">
+            <span class="rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: var(--brand-primary); color: #121212;">
+                <i class="fa-solid fa-door-open"></i>
+            </span>
+            <div>
+                <div class="fw-bold small text-uppercase" style="color: var(--brand-text-accent);">Turno de Caja Abierto</div>
+                <div class="small">Apertura registrada a las <strong class="font-mono-data">{{ apertura_activa.fecha_apertura.strftime('%I:%M %p') }}</strong> &bull; Base inicial: <strong class="font-mono-data">${{ apertura_activa.base_inicial|cop }}</strong></div>
+            </div>
+        </div>
+        <span class="badge rounded-pill px-3 py-2 fw-bold" style="background: var(--brand-primary); color: #121212;">Se cerrará al guardar el arqueo</span>
+    </div>
+    {% endif %}
+
+    {% if arqueo_existente %}
                         <a href="{{ url_for('arqueo_bp.reporte', fecha_inicio=fecha, fecha_fin=fecha) }}" class="btn btn-dark w-100 py-3 rounded-pill fw-bold shadow-sm d-flex align-items-center justify-content-center gap-2" style="background: #0F172A;">
                             <i class="fa-solid fa-print"></i> Imprimir Reporte de Cierre
                         </a>

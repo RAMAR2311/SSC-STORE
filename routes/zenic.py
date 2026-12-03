@@ -1,4 +1,4 @@
-"""ZENIC — Asistente IA del sistema RedCover.
+"""ZENIC — Asistente IA del sistema SSC STORE.
 
 Arquitectura:
   1. El modelo recibe un resumen compacto del sistema + un catálogo de herramientas.
@@ -36,7 +36,7 @@ MODELO = os.environ.get('ZENIC_MODEL', 'gpt-4o-mini')
 MAX_ITERACIONES = 5          # vueltas máximas de consulta antes de responder
 TTL_ACCION_MINUTOS = 15      # vigencia de una acción pendiente de confirmar
 
-METODOS_PAGO = ['efectivo', 'nequi', 'bancolombia', 'daviplata', 'transferencia', 'tarjeta']
+METODOS_PAGO = ['efectivo', 'qr', 'datafono', 'cash24_7']
 
 
 # ── Decorador: solo administradores ─────────────────────────────────────────
@@ -1573,7 +1573,7 @@ def _resumen_sistema() -> str:
         pass
 
     ahora = obtener_hora_bogota()
-    return f"""Eres ZENIC, el asistente de IA del sistema de gestión RedCover, una tienda de \
+    return f"""Eres ZENIC, el asistente de IA del sistema de gestión SSC STORE ("Todo en un solo lugar"), una tienda de \
 telefonía y accesorios en Colombia. Hablas con {current_user.nombre} (administrador, \
 sucursal {_sucursal_default()}).
 

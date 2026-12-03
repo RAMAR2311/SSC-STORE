@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Consignaciones y Maneos - RedCover{% endblock %}
+{% block title %}Consignaciones y Maneos - SSC STORE{% endblock %}
 
 {% block content %}
 <div class="container-fluid px-0 px-md-2 py-3">
@@ -296,11 +296,9 @@
                     <div id="pagoUnicoManeo{{ m.id }}" class="mb-3">
                         <select name="metodo_pago" class="form-select bg-light border-0 py-2 fw-medium rounded-3">
                             <option value="efectivo">💵 Efectivo</option>
-                            <option value="bancolombia">🏦 Bancolombia</option>
-                            <option value="daviplata">📲 Daviplata</option>
-                            <option value="tarjeta_credito">💳 T. Crédito</option>
-                            <option value="addi">🛒 Addi</option>
-                            <option value="sitecredito">💳 Sitecredito</option>
+                            <option value="qr">📲 QR</option>
+                            <option value="datafono">💳 Datáfono</option>
+                            <option value="cash24_7">⚡ Cash24/7</option>
                         </select>
                     </div>
 
@@ -514,11 +512,9 @@
 
     const METODOS_MANEO = [
         { value: 'efectivo', label: '💵 Efectivo' },
-        { value: 'bancolombia', label: '🏦 Bancolombia' },
-        { value: 'daviplata', label: '📲 Daviplata' },
-        { value: 'tarjeta_credito', label: '💳 T. Crédito' },
-        { value: 'addi', label: '🛒 Addi' },
-        { value: 'sitecredito', label: '💳 Sitecredito' }
+        { value: 'qr', label: '📲 QR' },
+        { value: 'datafono', label: '💳 Datáfono' },
+        { value: 'cash24_7', label: '⚡ Cash24/7' }
     ];
 
     function getTotalFacturarManeo(id) {
@@ -546,7 +542,7 @@
             if (cont.children.length === 0) {
                 const total = getTotalFacturarManeo(id);
                 agregarFilaPagoManeo(id, 'efectivo', total);
-                agregarFilaPagoManeo(id, 'bancolombia', 0);
+                agregarFilaPagoManeo(id, 'qr', 0);
             }
             validarMixtoManeo(id);
         } else {

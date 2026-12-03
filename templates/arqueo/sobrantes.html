@@ -2,13 +2,13 @@
 
 {% block content %}
 <style>
-    /* Estilos SaaS Corporativo - Log de Sobrantes RedCover */
+    /* Estilos SaaS Corporativo - Log de Sobrantes SSC STORE */
     .sobrantes-kpi-card {
-        background: #FFFFFF;
-        border-radius: 20px;
+        background: var(--bg-surface);
+        border-radius: 18px;
         padding: 1.4rem 1.6rem;
-        border: 1px solid rgba(226, 232, 240, 0.9);
-        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.04);
+        border: 1px solid var(--border-color);
+        box-shadow: var(--shadow-soft);
         position: relative;
         overflow: hidden;
         transition: all 0.25s ease;
@@ -26,7 +26,7 @@
         height: 3px;
     }
     .kpi-accent-red::before {
-        background: linear-gradient(90deg, #DC2626, #EF4444);
+        background: var(--brand-gradient);
     }
     .kpi-accent-dark::before {
         background: linear-gradient(90deg, #0F172A, #334155);
@@ -65,14 +65,14 @@
         width: 100%;
     }
     .sobrantes-table thead th {
-        background: #0F172A;
-        color: #E2E8F0;
+        background: var(--bg-subtle);
+        color: var(--text-secondary);
         font-size: 0.73rem;
         font-weight: 700;
         letter-spacing: 0.6px;
         text-transform: uppercase;
         padding: 1rem 0.85rem;
-        border-bottom: 2px solid rgba(220, 38, 38, 0.7);
+        border-bottom: 2px solid #FFB300;
         vertical-align: middle;
     }
     .sobrantes-table tbody td {

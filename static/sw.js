@@ -1,7 +1,10 @@
-const CACHE_NAME = 'redcover-app-v4';
+const CACHE_NAME = 'ssc-store-app-v1';
 const ASSETS_TO_CACHE = [
     '/static/manifest.json',
-    '/static/img/redcover.png',
+    '/static/img/logo_light.png',
+    '/static/img/logo_dark.png',
+    '/static/img/icons/icon-192x192.png',
+    '/static/img/icons/icon-512x512.png',
     '/static/favicon.ico',
     'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css',
     'https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css',
@@ -31,22 +34,17 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-    // Solo manejar peticiones GET
     if (event.request.method !== 'GET') {
         return;
     }
 
     const url = new URL(event.request.url);
-
-    // Solo cachear activos estáticos reales (CSS, JS, imágenes, fuentes o en /static/)
-    // NUNCA cachear páginas HTML dinámicas ni rutas del servidor
-    const isStaticAsset = url.pathname.startsWith('/static/') || 
-                          url.hostname.includes('cdnjs.cloudflare.com') || 
+    const isStaticAsset = url.pathname.startsWith('/static/') ||
+                          url.hostname.includes('cdnjs.cloudflare.com') ||
                           url.hostname.includes('cdn.jsdelivr.net') ||
                           /\.(png|jpg|jpeg|svg|ico|css|js|woff2?)$/i.test(url.pathname);
 
     if (!isStaticAsset) {
-        // Peticiones de navegación / HTML / API van directo a la red (sin cache)
         return;
     }
 

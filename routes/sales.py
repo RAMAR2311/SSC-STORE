@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify, flash, redirect, render_template, abort, url_for, send_file, current_app
 from flask_login import login_required, current_user
-from models import db, Product, ProductVariant, Sale, SaleDetail, SalePayment, SaleClient, Expense, Retoma, obtener_hora_bogota, PriceApproval, Asesor, Provider, Vale
+from models import db, Product, ProductVariant, Sale, SaleDetail, SalePayment, SaleClient, Expense, Retoma, obtener_hora_bogota, PriceApproval, Asesor, Provider, Vale, Cliente, FacturaBodega, FacturaBodegaDetalle, AbonoBodega, StockAdjustment, registrar_perdida_si_aplica, ComboRegalo, ComboRegaloItem
 from decorators import admin_required
 from decimal import Decimal
 from datetime import datetime, timedelta
@@ -58,10 +58,18 @@ def procesar_venta():
         tipo_venta_detectado = None
         for item in items:
             es_manual = item.get('es_manual', False)
+            es_combo = bool(item.get('es_combo', False))
             precio_venta_final = Decimal(str(item.get('precio_final', '0.00')))
             variant_id = item.get('variant_id')
 
             if es_manual:
+                tipo_item = 'general'
+            elif es_combo:
+                combo_check = ComboRegalo.query.get(item.get('combo_id'))
+                if not combo_check or not combo_check.activo:
+                    return jsonify({'error': 'El combo seleccionado no existe o no está activo.'}), 400
+                if current_user.rol != 'admin' and precio_venta_final < Decimal(str(combo_check.precio_venta or 0)):
+                    return jsonify({'error': f"El precio del combo '{combo_check.nombre}' no puede ser menor a ${combo_check.precio_venta}."}), 400
                 tipo_item = 'general'
             else:
                 prod_id = item.get('product_id')
@@ -69,20 +77,25 @@ def procesar_venta():
                 if not producto_check:
                     return jsonify({'error': f"El producto con ID {prod_id} no existe."}), 400
                 
-                # Validar precio mínimo y consultar aprobaciones remotas si es menor
-                if current_user.rol != 'admin' and precio_venta_final < producto_check.precio_minimo:
-                    aprobacion = PriceApproval.query.filter_by(
-                        vendedor_id=current_user.id,
-                        product_id=prod_id,
-                        variant_id=variant_id,
-                        estado='aprobado'
-                    ).filter(PriceApproval.precio_aprobado <= precio_venta_final).first()
-                    
-                    if not aprobacion:
-                        return jsonify({'error': f'El precio de {producto_check.nombre} (${precio_venta_final}) es inferior al mínimo permitido y no tiene aprobación remota válida.'}), 400
-                    else:
-                        # Marcar la aprobación como 'completada'
-                        aprobacion.estado = 'completada'
+                # Validar precio mínimo y consultar aprobaciones remotas si es menor (vendedores no pueden vender bajo costo)
+                es_obsequio_check = bool(item.get('es_obsequio', False))
+                if current_user.rol != 'admin' and not es_obsequio_check:
+                    costo_check = Decimal(str(producto_check.precio_costo or 0))
+                    if costo_check > 0 and precio_venta_final < costo_check:
+                        return jsonify({'error': f"Solo un administrador puede vender '{producto_check.nombre}' por debajo de su precio de costo."}), 400
+                    if precio_venta_final < producto_check.precio_minimo:
+                        aprobacion = PriceApproval.query.filter_by(
+                            vendedor_id=current_user.id,
+                            product_id=prod_id,
+                            variant_id=variant_id,
+                            estado='aprobado'
+                        ).filter(PriceApproval.precio_aprobado <= precio_venta_final).first()
+                        
+                        if not aprobacion:
+                            return jsonify({'error': f'El precio de {producto_check.nombre} (${precio_venta_final}) es inferior al mínimo permitido y no tiene aprobación remota válida.'}), 400
+                        else:
+                            # Marcar la aprobación como 'completada'
+                            aprobacion.estado = 'completada'
                 
                 tipo_item = 'celulares' if producto_check.tipo_inventario == 'celulares' else 'general'
             
@@ -114,12 +127,68 @@ def procesar_venta():
             cantidad_vendida = int(item.get('cantidad', 0))
             precio_venta_final = Decimal(str(item.get('precio_final', '0.00')))
             es_manual = item.get('es_manual', False)
+            es_combo = bool(item.get('es_combo', False))
             es_obsequio = item.get('es_obsequio', False)
 
             if cantidad_vendida <= 0:
                 raise ValueError("La cantidad vendida debe ser mayor a 0.")
 
-            if es_manual:
+            if es_combo:
+                combo_obj = ComboRegalo.query.get(item.get('combo_id'))
+                if not combo_obj or not combo_obj.items:
+                    raise ValueError('El combo seleccionado no es válido o no tiene accesorios.')
+                if current_user.rol != 'admin' and precio_venta_final < Decimal(str(combo_obj.precio_venta or 0)):
+                    raise ValueError(f"El precio del combo '{combo_obj.nombre}' no puede ser menor al configurado.")
+
+                suc_vend = current_user.sucursal if current_user.rol == 'vendedor' else None
+                for ci, comp in enumerate(combo_obj.items):
+                    prod_base = combo_obj._resolver_producto_para_sede(comp.producto, suc_vend)
+                    if not prod_base:
+                        raise ValueError(f"El accesorio '{comp.producto.nombre if comp.producto else 'N/A'}' del combo no está disponible en esta sede.")
+                    producto = Product.query.with_for_update().get(prod_base.id)
+                    cant_comp = comp.cantidad * cantidad_vendida
+                    variante_comp = None
+                    if comp.variant_id and comp.variante:
+                        if producto.id != comp.product_id:
+                            variante_comp = ProductVariant.query.with_for_update().filter_by(
+                                product_id=producto.id,
+                                nombre_variante=comp.variante.nombre_variante
+                            ).first()
+                        else:
+                            variante_comp = ProductVariant.query.with_for_update().get(comp.variant_id)
+
+                    if variante_comp:
+                        if cant_comp > variante_comp.cantidad_stock:
+                            raise ValueError(f"Stock insuficiente en '{producto.nombre} - {variante_comp.nombre_variante}' para el combo '{combo_obj.nombre}'.")
+                        s_ant = variante_comp.cantidad_stock
+                        variante_comp.cantidad_stock -= cant_comp
+                        producto.cantidad_stock -= cant_comp
+                        s_new = variante_comp.cantidad_stock
+                    else:
+                        if cant_comp > producto.cantidad_stock:
+                            raise ValueError(f"Stock insuficiente en '{producto.nombre}' para el combo '{combo_obj.nombre}'.")
+                        s_ant = producto.cantidad_stock
+                        producto.cantidad_stock -= cant_comp
+                        s_new = producto.cantidad_stock
+
+                    db.session.add(StockAdjustment(
+                        product_id=producto.id,
+                        admin_id=current_user.id,
+                        tipo_movimiento=f"Combo Regalo '{combo_obj.nombre}' #{nueva_venta.id}",
+                        stock_anterior=s_ant,
+                        stock_nuevo=s_new
+                    ))
+                    precio_det_u = (precio_venta_final * cantidad_vendida / Decimal(str(cant_comp))).quantize(Decimal('0.01')) if (ci == 0 and precio_venta_final > 0) else Decimal('0.00')
+                    db.session.add(SaleDetail(
+                        sale_id=nueva_venta.id,
+                        product_id=producto.id,
+                        variant_id=variante_comp.id if variante_comp else None,
+                        cantidad_vendida=cant_comp,
+                        precio_venta_final=precio_det_u
+                    ))
+                monto_total += (precio_venta_final * cantidad_vendida)
+
+            elif es_manual:
                 # Producto manual (prestado de otro local) — no descuenta stock
                 nombre_manual = item.get('nombre_manual', 'Producto Externo')
                 precio_costo_manual = Decimal(str(item.get('precio_costo', '0.00')))
@@ -155,6 +224,7 @@ def procesar_venta():
                 if not producto:
                     raise ValueError(f"El producto con ID {product_id} no existe.")
 
+                variante = None
                 if variant_id:
                     variante = ProductVariant.query.with_for_update().get(variant_id)
                     if not variante:
@@ -165,9 +235,9 @@ def procesar_venta():
                     stock_anterior = variante.cantidad_stock
                     variante.cantidad_stock -= cantidad_vendida
                     producto.cantidad_stock -= cantidad_vendida # Sincronizar producto base
-                    precio_limite_autorizado = variante.precio_costo if current_user.rol == 'admin' else variante.precio_minimo
+                    precio_limite_autorizado = Decimal('0.00') if current_user.rol == 'admin' else variante.precio_minimo
+                    costo_ref = Decimal(str((variante.precio_costo if variante.precio_costo is not None else producto.precio_costo) or 0))
                     
-                    from models import StockAdjustment
                     ajuste = StockAdjustment(
                         product_id=producto.id,
                         admin_id=current_user.id,
@@ -182,9 +252,9 @@ def procesar_venta():
                     
                     stock_anterior = producto.cantidad_stock
                     producto.cantidad_stock -= cantidad_vendida
-                    precio_limite_autorizado = producto.precio_costo if current_user.rol == 'admin' else producto.precio_minimo
+                    precio_limite_autorizado = Decimal('0.00') if current_user.rol == 'admin' else producto.precio_minimo
+                    costo_ref = Decimal(str(producto.precio_costo or 0))
                     
-                    from models import StockAdjustment
                     ajuste = StockAdjustment(
                         product_id=producto.id,
                         admin_id=current_user.id,
@@ -194,8 +264,25 @@ def procesar_venta():
                     )
                     db.session.add(ajuste)
 
-                if not es_obsequio and precio_venta_final < precio_limite_autorizado:
-                    raise ValueError(f"No autorizado: El precio ({precio_venta_final}) del producto '{producto.nombre}' está por debajo del límite permitido ({precio_limite_autorizado}).")
+                if current_user.rol != 'admin' and not es_obsequio:
+                    if costo_ref > 0 and precio_venta_final < costo_ref:
+                        raise ValueError(f"Solo un administrador puede vender '{producto.nombre}' por debajo del precio de costo (${costo_ref}).")
+                    if precio_venta_final < precio_limite_autorizado:
+                        raise ValueError(f"No autorizado: El precio ({precio_venta_final}) del producto '{producto.nombre}' está por debajo del límite permitido ({precio_limite_autorizado}).")
+
+                # Si es administrador y vende por debajo del costo, registrar en Módulo de Pérdidas
+                if current_user.rol == 'admin':
+                    registrar_perdida_si_aplica(
+                        producto=producto,
+                        variante=variante,
+                        cantidad=cantidad_vendida,
+                        precio_venta_final=precio_venta_final,
+                        usuario=current_user,
+                        sale_id=nueva_venta.id,
+                        fecha_registro=fecha_venta_obj,
+                        motivo=item.get('motivo_perdida') or data.get('motivo_perdida'),
+                        es_obsequio=es_obsequio
+                    )
 
                 detalle = SaleDetail(
                     sale_id=nueva_venta.id,
@@ -208,7 +295,7 @@ def procesar_venta():
                 db.session.flush() # Importante para tener el id de la venta si se quisiera, pero ya lo tenemos en nueva_venta.id
                 
                 # Facturación automática al proveedor para productos asociados a un proveedor
-                if producto.proveedor and producto.tipo_inventario in ['celulares', 'externos']:
+                if producto.proveedor and producto.tipo_inventario in ['celulares', 'tecnologia', 'externos']:
                     provider_obj = Provider.query.filter(Provider.nombre.ilike(producto.proveedor.strip())).first()
                     if provider_obj and producto.precio_costo and producto.precio_costo > 0:
                         from models import ProviderInvoice
@@ -275,14 +362,14 @@ def procesar_venta():
             db.session.add(pago)
             total_pagos += monto_pago
 
-        # Si el total a pagar es 0 (cubierto 100% por retoma) y no hay pagos guardados:
+        # Si el total a pagar es 0 (cubierto 100% por retoma o combo obsequio) y no hay pagos guardados:
         if monto_total == 0 and not nueva_venta.pagos:
-            pago_retoma = SalePayment(
+            pago_cero = SalePayment(
                 sale_id=nueva_venta.id,
-                metodo_pago='retoma',
+                metodo_pago='retoma' if monto_retomas_total > 0 else 'obsequio',
                 monto=Decimal('0.00')
             )
-            db.session.add(pago_retoma)
+            db.session.add(pago_cero)
 
         # Validar que la suma de pagos cubra el total de la venta
         if total_pagos != monto_total:
@@ -366,7 +453,7 @@ def procesar_venta():
 @login_required
 def api_buscar_producto(sku):
     producto = Product.query.filter(
-        Product.tipo_inventario.in_(['tienda', 'celulares', 'externos']),
+        Product.tipo_inventario.in_(['tienda', 'celulares', 'tecnologia', 'externos']),
         or_(
             Product.sku == sku,
             Product.imei == sku,
@@ -395,11 +482,11 @@ def api_buscar_producto(sku):
         'tipo_inventario': producto.tipo_inventario,
         'cantidad_stock': producto.total_stock,
         'precio_minimo': float(producto.precio_minimo),
-        'precio_limite': float(producto.precio_costo) if current_user.rol == 'admin' else float(producto.precio_minimo),
+        'precio_limite': 0.0 if current_user.rol == 'admin' else float(producto.precio_minimo),
         'precio_sugerido': float(producto.precio_sugerido),
         'imei': producto.imei,
         'imei2': producto.imei2,
-        'variantes': [{"id": v.id, "nombre": v.nombre_variante, "stock": v.cantidad_stock, "precio_minimo": float(v.precio_minimo or producto.precio_minimo), "precio_limite": float(v.precio_costo or producto.precio_costo) if current_user.rol == 'admin' else float(v.precio_minimo or producto.precio_minimo), "precio_sugerido": float(v.precio_sugerido or producto.precio_sugerido)} for v in producto.variantes],
+        'variantes': [{"id": v.id, "nombre": v.nombre_variante, "stock": v.cantidad_stock, "precio_minimo": float(v.precio_minimo or producto.precio_minimo), "precio_limite": 0.0 if current_user.rol == 'admin' else float(v.precio_minimo or producto.precio_minimo), "precio_sugerido": float(v.precio_sugerido or producto.precio_sugerido)} for v in producto.variantes],
         'auto_select_variant': auto_select_variant
     })
 
@@ -447,60 +534,68 @@ def historial():
     # Auditar y cruzar sumatorios de métricas de pago
     # Sistema híbrido: usa SalePayment si existe, caso contrario cae al metodo_pago legacy
     total_efectivo = Decimal('0')
-    total_bancolombia = Decimal('0')
-    total_daviplata = Decimal('0')
-    total_tarjeta_credito = Decimal('0')
-    total_addi = Decimal('0')
-    total_sitecredito = Decimal('0')
-    total_otros = Decimal('0')  # Para retomas, nequi viejo, etc.
+    total_qr = Decimal('0')
+    total_datafono = Decimal('0')
+    total_cash24_7 = Decimal('0')
+    total_otros = Decimal('0')  # Para retomas o métodos históricos anteriores
     total_retomas = Decimal('0')
     total_mixto = 0  # Contador de ventas con pago mixto
 
     for v in todas_las_ventas:
         if v.pagos:  # Pagos nuevos con tabla sale_payments
             for pago in v.pagos:
-                if pago.metodo_pago == 'efectivo':
+                mp = (pago.metodo_pago or '').lower()
+                if mp == 'efectivo':
                     total_efectivo += pago.monto
-                elif pago.metodo_pago == 'bancolombia':
-                    total_bancolombia += pago.monto
-                elif pago.metodo_pago == 'daviplata':
-                    total_daviplata += pago.monto
-                elif pago.metodo_pago == 'tarjeta_credito':
-                    total_tarjeta_credito += pago.monto
-                elif pago.metodo_pago == 'addi':
-                    total_addi += pago.monto
-                elif pago.metodo_pago == 'sitecredito':
-                    total_sitecredito += pago.monto
+                elif mp == 'qr':
+                    total_qr += pago.monto
+                elif mp == 'datafono':
+                    total_datafono += pago.monto
+                elif mp == 'cash24_7':
+                    total_cash24_7 += pago.monto
                 else:
                     total_otros += pago.monto
             if len(v.pagos) > 1:
                 total_mixto += 1
         else:  # Retrocompatibilidad con ventas antiguas sin SalePayment
-            if v.metodo_pago == 'efectivo':
+            mp = (v.metodo_pago or '').lower()
+            if mp == 'efectivo':
                 total_efectivo += v.monto_total
-            elif v.metodo_pago == 'bancolombia':
-                total_bancolombia += v.monto_total
-            elif v.metodo_pago == 'daviplata':
-                total_daviplata += v.monto_total
-            elif v.metodo_pago == 'tarjeta_credito':
-                total_tarjeta_credito += v.monto_total
-            elif v.metodo_pago == 'addi':
-                total_addi += v.monto_total
-            elif v.metodo_pago == 'sitecredito':
-                total_sitecredito += v.monto_total
+            elif mp == 'qr':
+                total_qr += v.monto_total
+            elif mp == 'datafono':
+                total_datafono += v.monto_total
+            elif mp == 'cash24_7':
+                total_cash24_7 += v.monto_total
             else:
                 total_otros += v.monto_total
+
+    # Facturas a crédito asignadas a clientes en el rango de fechas
+    q_cred = FacturaBodega.query.options(
+        joinedload(FacturaBodega.cliente),
+        joinedload(FacturaBodega.usuario),
+        joinedload(FacturaBodega.abonos),
+        joinedload(FacturaBodega.detalles)
+    ).filter(FacturaBodega.modalidad == 'credito')
+    if fecha_inicio:
+        q_cred = q_cred.filter(FacturaBodega.fecha_subida >= inicio_dt)
+    if fecha_fin:
+        q_cred = q_cred.filter(FacturaBodega.fecha_subida < fin_dt + timedelta(days=1))
+    facturas_credito = q_cred.order_by(FacturaBodega.fecha_subida.desc()).all()
+    total_credito = sum((Decimal(str(f.monto_total or 0)) for f in facturas_credito), Decimal('0'))
+    saldo_pendiente_credito = sum((Decimal(str(f.saldo_pendiente or 0)) for f in facturas_credito if f.estado != 'Pagado'), Decimal('0'))
 
     # Envío al Engine de HTML
     return render_template('sales/historial.html', 
                            ventas=ventas, 
                            paginacion=paginacion,
                            total_efectivo=total_efectivo,
-                           total_bancolombia=total_bancolombia,
-                           total_daviplata=total_daviplata,
-                           total_tarjeta_credito=total_tarjeta_credito,
-                           total_addi=total_addi,
-                           total_sitecredito=total_sitecredito,
+                           total_qr=total_qr,
+                           total_datafono=total_datafono,
+                           total_cash24_7=total_cash24_7,
+                           total_credito=total_credito,
+                           saldo_pendiente_credito=saldo_pendiente_credito,
+                           facturas_credito=facturas_credito,
                            total_otros=total_otros,
                            total_mixto=total_mixto,
                            fecha_inicio=fecha_inicio,
@@ -781,9 +876,11 @@ def catalogo():
     page = request.args.get('page', 1, type=int)
     
     base_query = Product.query.filter(
-        Product.tipo_inventario.in_(['tienda', 'celulares']),
+        Product.tipo_inventario.in_(['tienda', 'celulares', 'tecnologia']),
         Product.cantidad_stock > 0
     )
+    if current_user.rol == 'vendedor':
+        base_query = base_query.filter(Product.sede == (current_user.sucursal or 'LOCAL 136'))
     
     if query_str:
         # Motor de similitud Case-Insensitive (Like)
@@ -804,15 +901,431 @@ def catalogo():
 def caja_visual():
     from models import obtener_hora_bogota
     hoy_bogota = obtener_hora_bogota()
-    productos_query = Product.query.filter(Product.tipo_inventario.in_(['tienda', 'celulares'])).order_by(Product.nombre.asc()).all()
+    q_prod = Product.query.filter(Product.tipo_inventario.in_(['tienda', 'celulares', 'tecnologia']))
+    if current_user.rol == 'vendedor':
+        q_prod = q_prod.filter(Product.sede == (current_user.sucursal or 'LOCAL 136'))
+    productos_query = q_prod.order_by(Product.nombre.asc()).all()
     
     # Filtrar para mostrar solo los que tienen stock
     productos = [p for p in productos_query if p.total_stock > 0]
     
     asesores = Asesor.query.filter_by(activo=True).order_by(Asesor.nombre).all()
     providers = Provider.query.order_by(Provider.nombre).all()
-    
-    return render_template('sales/caja_visual.html', productos=productos, asesores=asesores, providers=providers, hoy=hoy_bogota.strftime('%Y-%m-%d'))
+    clientes = Cliente.query.order_by(Cliente.nombre_o_razon_social.asc()).all()
+
+    suc_vend = current_user.sucursal if current_user.rol == 'vendedor' else None
+    combos_raw = ComboRegalo.query.options(
+        joinedload(ComboRegalo.items).joinedload(ComboRegaloItem.producto),
+        joinedload(ComboRegalo.items).joinedload(ComboRegaloItem.variante)
+    ).filter_by(activo=True).order_by(ComboRegalo.nombre.asc()).all()
+    combos = []
+    for c in combos_raw:
+        if suc_vend and c.sede not in (None, '', 'TODAS', suc_vend):
+            continue
+        disp = c.stock_disponible(suc_vend)
+        if disp > 0:
+            resumen = ", ".join(
+                f"{it.cantidad}x {it.producto.nombre if it.producto else 'Accesorio'}" + (f" ({it.variante.nombre_variante})" if it.variante else "")
+                for it in c.items
+            )
+            combos.append({
+                'id': c.id,
+                'nombre': c.nombre,
+                'codigo': c.codigo or f"CMB-{c.id:04d}",
+                'descripcion': c.descripcion or '',
+                'precio_venta': float(c.precio_venta or 0),
+                'stock_disponible': disp,
+                'sede': c.sede or 'TODAS',
+                'resumen': resumen
+            })
+
+    return render_template('sales/caja_visual.html', productos=productos, combos=combos, asesores=asesores, providers=providers, clientes=clientes, hoy=hoy_bogota.strftime('%Y-%m-%d'))
+
+
+@sales_bp.route('/cargar_cliente', methods=['POST'])
+@login_required
+def cargar_cliente():
+    data = request.get_json(silent=True) or {}
+    items = data.get('items') or []
+    if not items:
+        return jsonify({'error': 'El carrito está vacío. Agrega productos antes de cargar a cliente.'}), 400
+
+    cliente_modo = (data.get('cliente_modo') or 'existente').strip()
+    modalidad = (data.get('modalidad') or 'credito').strip()
+    if modalidad not in ('credito', 'contado'):
+        modalidad = 'credito'
+
+    num_factura = (data.get('numero_factura') or '').strip().upper()
+    observaciones = (data.get('observaciones') or '').strip() or None
+    metodo_abono = (data.get('metodo_pago_abono') or 'efectivo').strip()
+    fecha_venc_str = (data.get('fecha_vencimiento') or '').strip()
+    fecha_venc_obj = None
+    if fecha_venc_str:
+        try:
+            fecha_venc_obj = datetime.strptime(fecha_venc_str, '%Y-%m-%d').date()
+        except ValueError:
+            fecha_venc_obj = None
+    try:
+        abono_inicial = Decimal(str(data.get('abono_inicial') or '0'))
+    except Exception:
+        abono_inicial = Decimal('0.00')
+    if abono_inicial < 0:
+        abono_inicial = Decimal('0.00')
+
+    ahora = obtener_hora_bogota()
+    fecha_obj = ahora
+    fecha_venta_str = data.get('fecha_venta')
+    if fecha_venta_str:
+        try:
+            f_sel = datetime.strptime(fecha_venta_str, '%Y-%m-%d').date()
+            if f_sel != ahora.date():
+                fecha_obj = datetime.combine(f_sel, ahora.time())
+        except ValueError:
+            pass
+
+    try:
+        # 1. Resolver o crear cliente
+        if cliente_modo == 'nuevo':
+            c_data = data.get('cliente_nuevo') or {}
+            c_nombre = (c_data.get('nombre') or '').strip()
+            c_doc = (c_data.get('documento') or '').strip()
+            c_tel = (c_data.get('telefono') or '').strip()
+            c_email = (c_data.get('email') or '').strip() or None
+            c_dir = (c_data.get('direccion') or '').strip() or None
+            if not c_nombre or not c_doc or not c_tel:
+                return jsonify({'error': 'Nombre, Documento/NIT y Teléfono son obligatorios para crear el cliente.'}), 400
+            dup = Cliente.query.filter_by(documento_o_nit=c_doc).first()
+            if dup:
+                return jsonify({'error': f'Ya existe un cliente con el documento {c_doc} ({dup.nombre_o_razon_social}). Selecciónalo en la lista.'}), 400
+            cliente_obj = Cliente(
+                nombre_o_razon_social=c_nombre,
+                documento_o_nit=c_doc,
+                telefono=c_tel,
+                email=c_email,
+                direccion=c_dir,
+                creado_por_id=current_user.id
+            )
+            db.session.add(cliente_obj)
+            db.session.flush()
+        else:
+            c_id = data.get('cliente_id')
+            if not c_id:
+                return jsonify({'error': 'Debes seleccionar un cliente de la lista.'}), 400
+            cliente_obj = Cliente.query.get(int(c_id))
+            if not cliente_obj:
+                return jsonify({'error': 'El cliente seleccionado no existe.'}), 404
+
+        if not num_factura:
+            ult = FacturaBodega.query.order_by(FacturaBodega.id.desc()).first()
+            sig = (ult.id + 1) if ult else 1
+            num_factura = f"POS-CTA-{sig:05d}"
+
+        # 2. Procesar ítems y descontar inventario
+        subtotal = Decimal('0.00')
+        detalles_para_crear = []
+        perdidas_pendientes = []
+        ajustes_creados = []
+
+        for item in items:
+            product_id = item.get('product_id')
+            variant_id = item.get('variant_id')
+            cantidad_vendida = int(item.get('cantidad', 0))
+            precio_venta_final = Decimal(str(item.get('precio_final', '0.00')))
+            es_manual = bool(item.get('es_manual', False))
+            es_combo = bool(item.get('es_combo', False))
+            es_obsequio = bool(item.get('es_obsequio', False))
+
+            if cantidad_vendida <= 0:
+                raise ValueError('La cantidad vendida debe ser mayor a 0.')
+
+            if es_combo:
+                combo_obj = ComboRegalo.query.get(item.get('combo_id'))
+                if not combo_obj or not combo_obj.items:
+                    raise ValueError('El combo seleccionado no es válido.')
+                if current_user.rol != 'admin' and precio_venta_final < Decimal(str(combo_obj.precio_venta or 0)):
+                    raise ValueError(f"El precio del combo '{combo_obj.nombre}' no puede ser menor al autorizado.")
+                suc_vend = current_user.sucursal if current_user.rol == 'vendedor' else None
+                for ci, comp in enumerate(combo_obj.items):
+                    prod_base = combo_obj._resolver_producto_para_sede(comp.producto, suc_vend)
+                    if not prod_base:
+                        raise ValueError(f"El accesorio '{comp.producto.nombre if comp.producto else 'N/A'}' del combo no está disponible en esta sede.")
+                    producto = Product.query.with_for_update().get(prod_base.id)
+                    cant_comp = comp.cantidad * cantidad_vendida
+                    variante_comp = None
+                    if comp.variant_id and comp.variante:
+                        if producto.id != comp.product_id:
+                            variante_comp = ProductVariant.query.with_for_update().filter_by(
+                                product_id=producto.id,
+                                nombre_variante=comp.variante.nombre_variante
+                            ).first()
+                        else:
+                            variante_comp = ProductVariant.query.with_for_update().get(comp.variant_id)
+                    if variante_comp:
+                        if cant_comp > variante_comp.cantidad_stock:
+                            raise ValueError(f"Stock insuficiente en '{producto.nombre} - {variante_comp.nombre_variante}' para el combo '{combo_obj.nombre}'.")
+                        s_ant = variante_comp.cantidad_stock
+                        variante_comp.cantidad_stock -= cant_comp
+                        producto.cantidad_stock -= cant_comp
+                        s_new = variante_comp.cantidad_stock
+                    else:
+                        if cant_comp > producto.cantidad_stock:
+                            raise ValueError(f"Stock insuficiente en '{producto.nombre}' para el combo '{combo_obj.nombre}'.")
+                        s_ant = producto.cantidad_stock
+                        producto.cantidad_stock -= cant_comp
+                        s_new = producto.cantidad_stock
+                    db.session.add(StockAdjustment(
+                        product_id=producto.id,
+                        admin_id=current_user.id,
+                        tipo_movimiento=f"Combo Cuenta Cliente #{num_factura} '{combo_obj.nombre}'",
+                        stock_anterior=s_ant,
+                        stock_nuevo=s_new
+                    ))
+                    precio_det_u = (precio_venta_final * cantidad_vendida / Decimal(str(cant_comp))).quantize(Decimal('0.01')) if (ci == 0 and precio_venta_final > 0) else Decimal('0.00')
+                    detalles_para_crear.append({
+                        'producto_id': producto.id,
+                        'variant_id': variante_comp.id if variante_comp else None,
+                        'nombre_manual': None,
+                        'cantidad': cant_comp,
+                        'precio_venta': precio_det_u
+                    })
+                subtotal += (precio_venta_final * cantidad_vendida)
+
+            elif es_manual:
+                nombre_manual = (item.get('nombre_manual') or item.get('nombre') or 'Producto Externo').strip()
+                precio_costo_manual = Decimal(str(item.get('precio_costo', '0.00')))
+                subtotal += (precio_venta_final * cantidad_vendida)
+                detalles_para_crear.append({
+                    'producto_id': None,
+                    'variant_id': None,
+                    'nombre_manual': nombre_manual,
+                    'cantidad': cantidad_vendida,
+                    'precio_venta': precio_venta_final
+                })
+                if precio_costo_manual > 0:
+                    db.session.add(Expense(
+                        usuario_id=current_user.id,
+                        tipo_gasto='Gasto Diario',
+                        categoria='Pago Prod. Externo',
+                        descripcion=f"Pago prod. externo (Cuenta Cliente #{num_factura}): {nombre_manual}",
+                        monto=(precio_costo_manual * cantidad_vendida),
+                        fecha_gasto=fecha_obj,
+                        sucursal=current_user.sucursal
+                    ))
+            else:
+                producto = Product.query.with_for_update().get(product_id)
+                if not producto:
+                    raise ValueError(f'El producto con ID {product_id} no existe.')
+
+                # Validar aprobación remota si el vendedor vende por debajo del mínimo (solo admin puede vender bajo costo)
+                if current_user.rol != 'admin' and not es_obsequio:
+                    costo_check = Decimal(str(producto.precio_costo or 0))
+                    if costo_check > 0 and precio_venta_final < costo_check:
+                        raise ValueError(f"Solo un administrador puede vender '{producto.nombre}' por debajo de su precio de costo.")
+                    if precio_venta_final < producto.precio_minimo:
+                        aprobacion = PriceApproval.query.filter_by(
+                            vendedor_id=current_user.id,
+                            product_id=product_id,
+                            variant_id=variant_id,
+                            estado='aprobado'
+                        ).filter(PriceApproval.precio_aprobado <= precio_venta_final).first()
+                        if not aprobacion:
+                            raise ValueError(f'El precio de {producto.nombre} (${precio_venta_final}) es inferior al mínimo permitido y no tiene aprobación.')
+                        aprobacion.estado = 'completada'
+
+                variante = None
+                if variant_id:
+                    variante = ProductVariant.query.with_for_update().get(variant_id)
+                    if not variante:
+                        raise ValueError(f'La variante con ID {variant_id} no existe.')
+                    if cantidad_vendida > variante.cantidad_stock:
+                        raise ValueError(f"Stock insuficiente para '{variante.nombre_variante}' de '{producto.nombre}'.")
+                    s_ant = variante.cantidad_stock
+                    variante.cantidad_stock -= cantidad_vendida
+                    producto.cantidad_stock -= cantidad_vendida
+                    precio_lim = Decimal('0.00') if current_user.rol == 'admin' else variante.precio_minimo
+                    costo_ref = Decimal(str((variante.precio_costo if variante.precio_costo is not None else producto.precio_costo) or 0))
+                    ajuste = StockAdjustment(
+                        product_id=producto.id,
+                        admin_id=current_user.id,
+                        tipo_movimiento=f"Cargo Cuenta Cliente #{num_factura} ({variante.nombre_variante})",
+                        stock_anterior=s_ant,
+                        stock_nuevo=variante.cantidad_stock
+                    )
+                    db.session.add(ajuste)
+                    ajustes_creados.append(ajuste)
+                else:
+                    if cantidad_vendida > producto.cantidad_stock:
+                        raise ValueError(f"Stock insuficiente para '{producto.nombre}'. Disponible: {producto.cantidad_stock}.")
+                    s_ant = producto.cantidad_stock
+                    producto.cantidad_stock -= cantidad_vendida
+                    precio_lim = Decimal('0.00') if current_user.rol == 'admin' else producto.precio_minimo
+                    costo_ref = Decimal(str(producto.precio_costo or 0))
+                    ajuste = StockAdjustment(
+                        product_id=producto.id,
+                        admin_id=current_user.id,
+                        tipo_movimiento=f"Cargo Cuenta Cliente #{num_factura}",
+                        stock_anterior=s_ant,
+                        stock_nuevo=producto.cantidad_stock
+                    )
+                    db.session.add(ajuste)
+                    ajustes_creados.append(ajuste)
+
+                if current_user.rol != 'admin' and not es_obsequio:
+                    if costo_ref > 0 and precio_venta_final < costo_ref:
+                        raise ValueError(f"Solo un administrador puede vender '{producto.nombre}' por debajo del precio de costo (${costo_ref}).")
+                    if precio_venta_final < precio_lim:
+                        raise ValueError(f"El precio (${precio_venta_final}) de '{producto.nombre}' está por debajo del límite ({precio_lim}).")
+
+                if current_user.rol == 'admin' and not es_obsequio and costo_ref > 0 and precio_venta_final < costo_ref:
+                    perdidas_pendientes.append({
+                        'producto': producto,
+                        'variante': variante,
+                        'cantidad': cantidad_vendida,
+                        'precio_venta_final': precio_venta_final,
+                        'motivo': item.get('motivo_perdida') or observaciones
+                    })
+
+                if producto.proveedor and producto.tipo_inventario in ['celulares', 'tecnologia', 'externos']:
+                    provider_obj = Provider.query.filter(Provider.nombre.ilike(producto.proveedor.strip())).first()
+                    if provider_obj and producto.precio_costo and producto.precio_costo > 0:
+                        from models import ProviderInvoice
+                        ref_factura = producto.modelo_celular if producto.modelo_celular else producto.nombre
+                        if producto.imei:
+                            ref_factura = f"{ref_factura} (IMEI: {producto.imei})"
+                        db.session.add(ProviderInvoice(
+                            provider_id=provider_obj.id,
+                            sale_id=None,
+                            monto_total=(producto.precio_costo * cantidad_vendida),
+                            numero_factura=ref_factura,
+                            descripcion=f"Cuenta Cliente Fac #{num_factura}"
+                        ))
+
+                subtotal += (precio_venta_final * cantidad_vendida)
+                detalles_para_crear.append({
+                    'producto_id': producto.id,
+                    'variant_id': variant_id,
+                    'nombre_manual': None,
+                    'cantidad': cantidad_vendida,
+                    'precio_venta': precio_venta_final
+                })
+
+        # 3. Retomas opcionales
+        retoma_data_input = data.get('retoma_data') or []
+        retomas_list = retoma_data_input if isinstance(retoma_data_input, list) else [retoma_data_input]
+        monto_retomas_total = Decimal('0.00')
+        imeis_proc = set()
+        for r_item in retomas_list:
+            v_ret = Decimal(str(r_item.get('valor_retoma', 0)))
+            modelo_val = (r_item.get('modelo') or '').strip()
+            imei1_val = (r_item.get('imei1') or '').strip()
+            if v_ret <= 0 or not modelo_val or not imei1_val:
+                raise ValueError('Cada retoma debe incluir modelo, IMEI 1 y valor mayor a 0.')
+            if imei1_val in imeis_proc:
+                raise ValueError(f"IMEI '{imei1_val}' duplicado en retomas.")
+            imeis_proc.add(imei1_val)
+            if Retoma.query.filter_by(imei1=imei1_val, estado='en_evaluacion').first():
+                raise ValueError(f"El IMEI '{imei1_val}' ya está en cuarentena pendiente.")
+            prod_act = Product.query.filter(((Product.imei == imei1_val) | (Product.imei2 == imei1_val)), Product.cantidad_stock > 0).first()
+            if prod_act:
+                raise ValueError(f"El IMEI '{imei1_val}' pertenece a un equipo en stock activo.")
+            monto_retomas_total += v_ret
+            db.session.add(Retoma(
+                sale_id=None,
+                modelo=modelo_val,
+                marca=(r_item.get('marca') or '').strip(),
+                proveedor='Cliente',
+                valor_retoma=v_ret,
+                imei1=imei1_val,
+                imei2=(r_item.get('imei2') or '').strip(),
+                color=(r_item.get('color') or '').strip(),
+                bateria=(r_item.get('bateria') or '').strip(),
+                memoria=(r_item.get('memoria') or '').strip(),
+                observaciones=f"Cuenta Cliente Fac #{num_factura} ({cliente_obj.nombre_o_razon_social}). " + (r_item.get('observaciones') or '').strip(),
+                vendedor_id=current_user.id
+            ))
+
+        monto_total = max(Decimal('0.00'), subtotal - monto_retomas_total)
+
+        if modalidad == 'contado':
+            abono_inicial = monto_total
+            estado_fact = 'Pagado'
+        else:
+            if abono_inicial >= monto_total:
+                abono_inicial = monto_total
+                estado_fact = 'Pagado'
+            elif abono_inicial > 0:
+                estado_fact = 'Parcial'
+            else:
+                estado_fact = 'Pendiente'
+
+        nueva_fact = FacturaBodega(
+            cliente_id=cliente_obj.id,
+            usuario_id=current_user.id,
+            numero_factura=num_factura,
+            monto_total=monto_total,
+            modalidad=modalidad,
+            estado=estado_fact,
+            observacion=observaciones,
+            sucursal=current_user.sucursal or 'LOCAL 136',
+            fecha_vencimiento=fecha_venc_obj,
+            fecha_subida=fecha_obj
+        )
+        db.session.add(nueva_fact)
+        db.session.flush()
+
+        for det in detalles_para_crear:
+            db.session.add(FacturaBodegaDetalle(
+                factura_id=nueva_fact.id,
+                producto_id=det['producto_id'],
+                variant_id=det['variant_id'],
+                nombre_manual=det['nombre_manual'],
+                cantidad=det['cantidad'],
+                precio_venta=det['precio_venta']
+            ))
+
+        for lp in perdidas_pendientes:
+            registrar_perdida_si_aplica(
+                producto=lp['producto'],
+                variante=lp['variante'],
+                cantidad=lp['cantidad'],
+                precio_venta_final=lp['precio_venta_final'],
+                usuario=current_user,
+                factura_cliente_id=nueva_fact.id,
+                fecha_registro=fecha_obj,
+                motivo=lp['motivo'],
+                es_obsequio=False
+            )
+
+        if abono_inicial > 0:
+            db.session.add(AbonoBodega(
+                cliente_id=cliente_obj.id,
+                factura_id=nueva_fact.id,
+                usuario_id=current_user.id,
+                monto=abono_inicial,
+                metodo_pago=metodo_abono,
+                observacion=f"Abono inicial Caja Rápida Fac #{num_factura}",
+                fecha_abono=fecha_obj
+            ))
+
+        db.session.commit()
+        return jsonify({
+            'success': True,
+            'message': f'Factura #{num_factura} cargada a la cuenta de {cliente_obj.nombre_o_razon_social}.',
+            'factura_id': nueva_fact.id,
+            'numero_factura': num_factura,
+            'cliente_id': cliente_obj.id,
+            'cliente_nombre': cliente_obj.nombre_o_razon_social,
+            'monto_total': float(monto_total),
+            'deuda_actual': float(cliente_obj.deuda_total or 0),
+            'cuenta_url': url_for('celulares_bp.gestion_cuenta', cliente_id=cliente_obj.id)
+        }), 201
+    except ValueError as ve:
+        db.session.rollback()
+        return jsonify({'error': str(ve)}), 400
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f"Error en cargar_cliente: {str(e)}", exc_info=True)
+        return jsonify({'error': f'Error al cargar factura a cliente: {str(e)}'}), 500
 
 
 # Endpoint para Editar Métodos de Pago y Valor de Venta

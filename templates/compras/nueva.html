@@ -1,0 +1,686 @@
+{% extends "base.html" %}
+
+{% block title %}Registrar Compra - SSC STORE{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0 px-md-2 py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <span class="badge rounded-pill px-3 py-1 mb-1" style="background: var(--brand-active-bg); color: var(--brand-text-accent); font-size: 0.75rem; font-weight: 700;">
+                INGRESO DE MERCANCÍA
+            </span>
+            <h2 class="fw-bolder m-0 text-brand-black" style="font-size: 1.7rem;">
+                <i class="fa-solid fa-cart-plus me-2" style="color: var(--brand-text-accent);"></i>Nueva Compra a Inventario
+            </h2>
+            <p class="text-muted small mb-0 mt-1">Ingresa accesorios, celulares o tecnología directo a Bodega Principal o a una Sede.</p>
+        </div>
+        <a href="{{ url_for('compras_bp.index') }}" class="btn btn-outline-dark rounded-pill px-4 py-2 fw-bold btn-sm">
+            <i class="fa-solid fa-arrow-left me-1"></i> Volver a Compras
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <!-- Cabecera y Agregador de Ítems -->
+        <div class="col-lg-8 d-flex flex-column gap-4">
+            <div class="card card-custom p-4">
+                <h5 class="fw-bold mb-3"><i class="fa-solid fa-file-invoice me-2" style="color: var(--brand-text-accent);"></i>1. Datos de la Compra y Sede Destino</h5>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold small text-uppercase">Sede de Ingreso <span class="text-danger">*</span></label>
+                        <select id="compra_sede" class="form-select fw-bold">
+                            {% for s in sedes %}
+                            <option value="{{ s }}" {% if s == SEDE_BODEGA %}selected{% endif %}>{{ s }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold small text-uppercase">Proveedor Registrado</label>
+                        <select id="compra_provider" class="form-select">
+                            <option value="">-- Compra Directa / Otro --</option>
+                            {% for pr in proveedores %}
+                            <option value="{{ pr.id }}">{{ pr.nombre }}{% if pr.empresa %} ({{ pr.empresa }}){% endif %}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold small text-uppercase">Proveedor (Texto / Libre)</label>
+                        <input type="text" id="compra_prov_nombre" class="form-control" placeholder="Opcional si ya elegiste arriba">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold small text-uppercase">N° Factura / Remisión</label>
+                        <input type="text" id="compra_factura" class="form-control font-mono-data" placeholder="Ej: FAC-1045">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold small text-uppercase">Método de Pago</label>
+                        <select id="compra_metodo_pago" class="form-select fw-semibold">
+                            <option value="efectivo">💵 Efectivo</option>
+                            <option value="qr">📲 QR</option>
+                            <option value="datafono">💳 Datáfono</option>
+                            <option value="cash24_7">⚡ Cash24/7</option>
+                            <option value="credito">⏳ A Crédito (Cuenta por Pagar)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="compra_cxp">
+                            <label class="form-check-label small fw-semibold" for="compra_cxp">
+                                Registrar deuda en Proveedores
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-bold small text-uppercase">Observaciones</label>
+                        <input type="text" id="compra_obs" class="form-control" placeholder="Notas sobre flete, garantía o entrega...">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Selector de Tipo de Ítem a Ingresar -->
+            <div class="card card-custom p-4">
+                <h5 class="fw-bold mb-3"><i class="fa-solid fa-boxes-packing me-2" style="color: var(--brand-text-accent);"></i>2. Agregar Mercancía a la Compra</h5>
+
+                <ul class="nav nav-pills gap-2 mb-3" id="compraModoTabs" role="tablist">
+                    <li class="nav-item"><button type="button" class="nav-link active fw-bold rounded-pill" onclick="setModoItem('existente', this)">Accesorio Existente</button></li>
+                    <li class="nav-item"><button type="button" class="nav-link fw-bold rounded-pill" onclick="setModoItem('nuevo_accesorio', this)">Nuevo Accesorio</button></li>
+                    <li class="nav-item"><button type="button" class="nav-link fw-bold rounded-pill" onclick="setModoItem('nuevo_celular', this)">Celular</button></li>
+                    <li class="nav-item"><button type="button" class="nav-link fw-bold rounded-pill" onclick="setModoItem('nuevo_tecnologia', this)">Tecnología</button></li>
+                </ul>
+
+                <!-- Modo A: Accesorio Existente -->
+                <div id="panel_existente" class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Producto Existente (Accesorios)</label>
+                        <select id="ex_prod_id" class="form-select" onchange="onSelectAccesorioExistente()">
+                            <option value="">-- Seleccionar accesorio --</option>
+                            {% for a in accesorios_json %}
+                            <option value="{{ a.id }}" data-info='{{ a|tojson|safe }}'>[{{ a.sede }}] {{ a.nombre }} ({{ a.sku }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-none" id="ex_var_box">
+                        <label class="form-label small fw-bold">Subcategoría</label>
+                        <select id="ex_var_id" class="form-select"></select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold">Cantidad</label>
+                        <input type="number" id="ex_cant" class="form-control font-mono-data" value="1" min="1">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold">Costo Unitario ($)</label>
+                        <input type="number" id="ex_costo" class="form-control font-mono-data" value="0" min="0">
+                    </div>
+                </div>
+
+                <!-- Modo B: Nuevo Accesorio -->
+                <div id="panel_nuevo_accesorio" class="row g-3 d-none">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">SKU (Opcional)</label>
+                        <input type="text" id="na_sku" class="form-control font-mono-data" placeholder="Auto si se deja vacío">
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label small fw-bold">Nombre del Accesorio *</label>
+                        <input type="text" id="na_nombre" class="form-control" placeholder="Ej: Vidrio Templado 15 Pro">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold">Cantidad *</label>
+                        <input type="number" id="na_cant" class="form-control font-mono-data" value="1" min="1">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Costo Unitario ($)</label>
+                        <input type="number" id="na_costo" class="form-control font-mono-data" value="0" min="0">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Precio Mínimo ($)</label>
+                        <input type="number" id="na_min" class="form-control font-mono-data" value="0" min="0">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Precio Sugerido ($)</label>
+                        <input type="number" id="na_sug" class="form-control font-mono-data" value="0" min="0">
+                    </div>
+                </div>
+
+                <!-- Modo C/D: Celular o Tecnología (Catálogo Predeterminado igual a Inventarios) -->
+                <div id="panel_nuevo_equipo" class="row g-3 d-none">
+                    <div class="col-md-4" id="eq_tipo_box">
+                        <label class="form-label small fw-bold">Tipo de Dispositivo</label>
+                        <select id="eq_tipo_disp" class="form-select fw-bold">
+                            <option value="Celular">📱 Celular / Smartphone</option>
+                            <option value="Computador">💻 Computador / Laptop</option>
+                            <option value="Tablet">📟 Tablet / iPad</option>
+                            <option value="Gafas Inteligentes">👓 Gafas Inteligentes</option>
+                            <option value="Smartwatch">⌚ Smartwatch / Reloj</option>
+                            <option value="Audífonos">🎧 Audífonos / AirPods</option>
+                            <option value="Consola">🎮 Consola / Gadget</option>
+                            <option value="Otro">📦 Otro Dispositivo</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Marca <span class="text-danger">*</span></label>
+                        <div class="btn-group w-100 mb-2" role="group" id="eq-brand-quick-picker">
+                            <button type="button" class="btn btn-sm btn-outline-dark fw-bold btn-eq-marca-preset" data-brand="APPLE">APPLE</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark fw-bold btn-eq-marca-preset" data-brand="SAMSUNG">SAMSUNG</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark fw-bold btn-eq-marca-preset" data-brand="RAYBAN">RAYBAN</button>
+                        </div>
+                        <select id="eq_marca_select" class="form-select fw-bold">
+                            <option value="">-- Seleccionar Marca --</option>
+                            <option value="APPLE" selected>APPLE</option>
+                            <option value="SAMSUNG">SAMSUNG</option>
+                            <option value="RAYBAN">RAYBAN</option>
+                            <option value="__OTRA__">-- Otra Marca (Manual) --</option>
+                        </select>
+                        <input type="text" id="eq_marca_custom" class="form-control fw-bold mt-2 d-none" placeholder="Escribir marca personalizada">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Referencia (Modelo) <span class="text-danger">*</span></label>
+                        <select id="eq_modelo_select" class="form-select fw-bold">
+                            <option value="">-- Primero elige Marca --</option>
+                        </select>
+                        <input type="text" id="eq_modelo_custom" class="form-control fw-bold mt-2 d-none" placeholder="Escribir referencia personalizada">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold">Capacidad / RAM</label>
+                        <select id="eq_memoria_select" class="form-select fw-bold">
+                            <option value="">-- Seleccionar Capacidad --</option>
+                            <option value="64GB">64GB</option>
+                            <option value="128GB" selected>128GB</option>
+                            <option value="256GB">256GB</option>
+                            <option value="512GB">512GB</option>
+                            <option value="1TB">1TB</option>
+                            <option value="2TB">2TB</option>
+                            <option value="N/A">N/A (Sin almacenamiento)</option>
+                            <option value="__OTRA__">-- Otra capacidad (Manual) --</option>
+                        </select>
+                        <input type="text" id="eq_memoria_custom" class="form-control mt-2 d-none" placeholder="Ej: 32GB, 8GB RAM">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold">Color</label>
+                        <select id="eq_color_select" class="form-select fw-bold">
+                            <option value="">-- Seleccionar Color --</option>
+                        </select>
+                        <input type="text" id="eq_color_custom" class="form-control mt-2 d-none" placeholder="Escribir color personalizado">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold">Batería (%)</label>
+                        <input type="text" id="eq_bateria" class="form-control" placeholder="Ej: 100% o N/A">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold">Estado / Inventario</label>
+                        <select id="eq_estado_select" class="form-select fw-semibold">
+                            <option value="Nuevo" selected>Nuevo</option>
+                            <option value="Semi Nuevo">Semi Nuevo</option>
+                            <option value="Usado">Usado</option>
+                            <option value="Exhibición">Exhibición</option>
+                            <option value="__OTRO__">-- Otro Estado (Manual) --</option>
+                        </select>
+                        <input type="text" id="eq_estado_custom" class="form-control mt-2 d-none" placeholder="Escribir estado">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">IMEI 1 / Serial</label>
+                        <input type="text" id="eq_imei" class="form-control font-mono-data" placeholder="Serial o IMEI único">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">IMEI 2 (Opcional)</label>
+                        <input type="text" id="eq_imei2" class="form-control font-mono-data" placeholder="Segundo IMEI (si aplica)">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Costo Compra ($)</label>
+                        <input type="number" id="eq_costo" class="form-control font-mono-data" value="0" min="0">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Precio Mínimo ($)</label>
+                        <input type="number" id="eq_min" class="form-control font-mono-data" value="0" min="0">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Precio Sugerido ($)</label>
+                        <input type="number" id="eq_sug" class="form-control font-mono-data" value="0" min="0">
+                    </div>
+                </div>
+
+                <div class="mt-3 text-end">
+                    <button type="button" class="btn btn-ssc-primary rounded-pill px-4 fw-bold" onclick="agregarItemCompra()">
+                        <i class="fa-solid fa-plus me-1"></i> Agregar a la Compra
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Resumen de Compra -->
+        <div class="col-lg-4">
+            <div class="card card-custom p-4 position-sticky" style="top: 90px;">
+                <h5 class="fw-bold mb-3">Resumen de Compra</h5>
+                <div id="listaItemsCompra" class="d-flex flex-column gap-2 mb-3" style="max-height: 360px; overflow-y: auto;">
+                    <div class="text-muted small text-center py-4">Aún no has agregado productos.</div>
+                </div>
+                <div class="border-top pt-3 mb-3 d-flex justify-content-between align-items-center">
+                    <span class="fw-bold text-uppercase small text-muted">Total Compra:</span>
+                    <h3 class="m-0 font-mono-data fw-bolder" id="totalCompraLabel" style="color: var(--brand-text-accent);">$0</h3>
+                </div>
+                <button type="button" class="btn btn-ssc-primary btn-lg rounded-pill fw-bold w-100" id="btnGuardarCompra" onclick="guardarCompra()">
+                    <i class="fa-solid fa-floppy-disk me-2"></i> Confirmar Ingreso
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let modoActual = 'existente';
+let itemsCompra = [];
+
+function setModoItem(modo, btn) {
+    modoActual = modo;
+    document.querySelectorAll('#compraModoTabs .nav-link').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+
+    document.getElementById('panel_existente').classList.toggle('d-none', modo !== 'existente');
+    document.getElementById('panel_nuevo_accesorio').classList.toggle('d-none', modo !== 'nuevo_accesorio');
+    const esEquipo = (modo === 'nuevo_celular' || modo === 'nuevo_tecnologia');
+    document.getElementById('panel_nuevo_equipo').classList.toggle('d-none', !esEquipo);
+    if (modo === 'nuevo_celular') {
+        document.getElementById('eq_tipo_disp').value = 'Celular';
+        aplicarPredeterminadoEquipo('APPLE', 'iPhone 15', '128GB');
+    } else if (modo === 'nuevo_tecnologia') {
+        document.getElementById('eq_tipo_disp').value = 'Computador';
+        aplicarPredeterminadoEquipo('APPLE', 'MacBook Air M5', '256GB');
+    }
+}
+
+const CATALOGO_EQUIPOS_COMPRAS = {
+    "APPLE": {
+        "iPhone 11": { tipo: "Celular", colores: ["Negro (Black)", "Blanco (White)", "Verde (Green - tono menta pastel)", "Amarillo (Yellow)", "Morado / Malva (Purple)", "Rojo ((PRODUCT)RED)"] },
+        "iPhone 11 Pro": { tipo: "Celular", colores: ["Gris espacial (Space Gray)", "Plata (Silver)", "Oro (Gold)", "Verde noche (Midnight Green)"] },
+        "iPhone 11 Pro Max": { tipo: "Celular", colores: ["Gris espacial (Space Gray)", "Plata (Silver)", "Oro (Gold)", "Verde noche (Midnight Green)"] },
+        "iPhone 12": { tipo: "Celular", colores: ["Negro (Black)", "Blanco (White)", "Azul (Blue)", "Verde (Green)", "Morado (Purple - lanzado a mitad de ciclo)", "Rojo ((PRODUCT)RED)"] },
+        "iPhone 12 Pro": { tipo: "Celular", colores: ["Grafito (Graphite)", "Plata (Silver)", "Oro (Gold)", "Azul pacífico (Pacific Blue)"] },
+        "iPhone 12 Pro Max": { tipo: "Celular", colores: ["Grafito (Graphite)", "Plata (Silver)", "Oro (Gold)", "Azul pacífico (Pacific Blue)"] },
+        "iPhone 13": { tipo: "Celular", colores: ["Medianoche (Midnight)", "Blanco estelar (Starlight)", "Azul (Blue)", "Rosa (Pink)", "Verde (Green - lanzado a mitad de ciclo)", "Rojo ((PRODUCT)RED)"] },
+        "iPhone 13 Pro": { tipo: "Celular", colores: ["Grafito (Graphite)", "Plata (Silver)", "Oro (Gold)", "Azul Sierra (Sierra Blue)", "Verde alpino (Alpine Green - lanzado a mitad de ciclo)"] },
+        "iPhone 13 Pro Max": { tipo: "Celular", colores: ["Grafito (Graphite)", "Plata (Silver)", "Oro (Gold)", "Azul Sierra (Sierra Blue)", "Verde alpino (Alpine Green - lanzado a mitad de ciclo)"] },
+        "iPhone 14": { tipo: "Celular", colores: ["Medianoche (Midnight)", "Blanco estelar (Starlight)", "Azul (Blue)", "Morado (Purple)", "Amarillo (Yellow)", "Rojo ((PRODUCT)RED)"] },
+        "iPhone 14 Pro": { tipo: "Celular", colores: ["Negro espacial (Space Black)", "Plata (Silver)", "Oro (Gold)", "Morado oscuro (Deep Purple)"] },
+        "iPhone 14 Pro Max": { tipo: "Celular", colores: ["Negro espacial (Space Black)", "Plata (Silver)", "Oro (Gold)", "Morado oscuro (Deep Purple)"] },
+        "iPhone 15": { tipo: "Celular", colores: ["Negro (Black)", "Azul (Blue)", "Verde (Green)", "Amarillo (Yellow)", "Rosa (Pink)"] },
+        "iPhone 15 Pro": { tipo: "Celular", colores: ["Titanio negro (Black Titanium)", "Titanio blanco (White Titanium)", "Titanio azul (Blue Titanium)", "Titanio natural (Natural Titanium)"] },
+        "iPhone 15 Pro Max": { tipo: "Celular", colores: ["Titanio negro (Black Titanium)", "Titanio blanco (White Titanium)", "Titanio azul (Blue Titanium)", "Titanio natural (Natural Titanium)"] },
+        "iPhone 16": { tipo: "Celular", colores: ["Negro (Black)", "Blanco (White)", "Rosa (Pink)", "Verde azulado (Teal)", "Ultramarino (Ultramarine)"] },
+        "iPhone 16 Plus": { tipo: "Celular", colores: ["Negro (Black)", "Blanco (White)", "Rosa (Pink)", "Verde azulado (Teal)", "Ultramarino (Ultramarine)"] },
+        "iPhone 16 Pro": { tipo: "Celular", colores: ["Titanio negro (Black Titanium)", "Titanio blanco (White Titanium)", "Titanio natural (Natural Titanium)", "Titanio desierto (Desert Titanium)"] },
+        "iPhone 16 Pro Max": { tipo: "Celular", colores: ["Titanio negro (Black Titanium)", "Titanio blanco (White Titanium)", "Titanio natural (Natural Titanium)", "Titanio desierto (Desert Titanium)"] },
+        "iPhone 17": { tipo: "Celular", colores: ["Lavanda (Lavender)", "Verde salvia (Sage)", "Azul neblina (Mist Blue)", "Blanco (White)", "Negro (Black)"] },
+        "iPhone 17 Air": { tipo: "Celular", colores: ["Azul cielo (Sky Blue)", "Dorado claro (Light Gold)", "Blanco nube (Cloud White)", "Negro espacial (Space Black)"] },
+        "iPhone 17 Pro": { tipo: "Celular", colores: ["Naranja cósmico (Cosmic Orange)", "Azul oscuro (Dark Blue)", "Plata (Silver)"] },
+        "iPhone 17 Pro Max": { tipo: "Celular", colores: ["Naranja cósmico (Cosmic Orange)", "Azul oscuro (Dark Blue)", "Plata (Silver)"] },
+        "iPhone 18 Pro": { tipo: "Celular", colores: ["Negro (Black)", "Plata (Silver)", "Glaciar (Glacier)", "Borgoña (Burgundy)"] },
+        "iPhone 18 Pro Max": { tipo: "Celular", colores: ["Negro (Black)", "Plata (Silver)", "Glaciar (Glacier)", "Borgoña (Burgundy)"] },
+        "iPhone 18 Duo": { tipo: "Celular", colores: ["Blanco estelar (Starlight)", "Cielo nocturno (Night Sky - azul oscuro)"] },
+        "MacBook Air M5": { tipo: "Computador", colores: ["Azul cielo (Sky Blue)", "Medianoche (Midnight)", "Blanco estelar (Starlight)", "Plata (Silver)"] },
+        "MacBook Neo": { tipo: "Computador", colores: ["Plata (Silver)", "Rosa nube (Cloud Pink)", "Cítrico (Citrus)", "Índigo (Indigo)"] },
+        "MacBook Pro M5": { tipo: "Computador", colores: ["Negro espacial (Space Black)", "Plata (Silver)"] },
+        "AirPods Pro 3": { tipo: "Audífonos", colores: ["Blanco (White)"] },
+        "AirPods Serie 4": { tipo: "Audífonos", colores: ["Blanco (White)"] },
+        "AirPods Serie 5": { tipo: "Audífonos", colores: ["Blanco (White)"] },
+        "Apple Watch Serie 11 42mm": { tipo: "Smartwatch", colores: ["Aluminio Negro azabache (Jet Black)", "Aluminio Oro rosa (Rose Gold)", "Aluminio Plata (Silver)", "Aluminio Gris espacial (Space Grey)", "Titanio Natural (Natural)", "Titanio Oro (Gold)", "Titanio Pizarra (Slate)"] },
+        "Apple Watch Serie 11 46mm": { tipo: "Smartwatch", colores: ["Aluminio Negro azabache (Jet Black)", "Aluminio Oro rosa (Rose Gold)", "Aluminio Plata (Silver)", "Aluminio Gris espacial (Space Grey)", "Titanio Natural (Natural)", "Titanio Oro (Gold)", "Titanio Pizarra (Slate)"] },
+        "Apple Watch Ultra 3 49mm": { tipo: "Smartwatch", colores: ["Titanio natural (Natural Titanium)", "Titanio negro (Black Titanium)"] }
+    },
+    "SAMSUNG": {
+        "Galaxy S25 Ultra": { tipo: "Celular", colores: ["Titanio Negro (Titanium Black)", "Titanio Gris (Titanium Gray)", "Titanio Plata Azul (Titanium Silverblue)", "Titanio Blanco Plata (Titanium Whitesilver)", "Titanio Negro Intenso (Titanium Jetblack)", "Titanio Verde Jade (Titanium Jadegreen)", "Titanio Oro Rosa (Titanium Pinkgold)"] },
+        "Galaxy S26 Ultra": { tipo: "Celular", colores: ["Violeta Cobalto (Cobalt Violet)", "Azul Cielo (Sky Blue)", "Negro (Black)", "Blanco (White)", "Gris (Gray)", "Oro Rosa (Pink Gold)"] }
+    },
+    "RAYBAN": {
+        "Skyler gen 2 shiny black clear": { tipo: "Gafas Inteligentes", colores: ["Shiny Black (Clear Lenses)"] },
+        "Wayfarer shiny black trs grey gen 3": { tipo: "Gafas Inteligentes", colores: ["Shiny Black (Transitions Grey)"] },
+        "Wayfarer transp black trs aquamarine gen 3": { tipo: "Gafas Inteligentes", colores: ["Transparent Black (Transitions Aquamarine)"] },
+        "Wayfarer mette black trs g green gen 3": { tipo: "Gafas Inteligentes", colores: ["Matte Black (Transitions G-15 Green)"] },
+        "Aviator transp umber trs jade transition gen 3": { tipo: "Gafas Inteligentes", colores: ["Transparent Umber (Transitions Jade)"] },
+        "HSTN clear transition grey": { tipo: "Gafas Inteligentes", colores: ["Clear Frame (Transitions Grey)"] },
+        "HSTN brown smoke prizm deep water polarized": { tipo: "Gafas Inteligentes", colores: ["Brown Smoke (Prizm Deep Water Polarized)"] },
+        "Skyler shiny black green gen 2": { tipo: "Gafas Inteligentes", colores: ["Shiny Black (Classic Green G-15)"] },
+        "Headliner shiny black green gen 2": { tipo: "Gafas Inteligentes", colores: ["Shiny Black (Classic Green G-15)"] },
+        "Wayfarer shiny black green gen 2": { tipo: "Gafas Inteligentes", colores: ["Shiny Black (Classic Green G-15)"] },
+        "Wayfarer mette black grey gen 3": { tipo: "Gafas Inteligentes", colores: ["Matte Black (Classic Grey)"] },
+        "HSTN warm grey prizm ruby": { tipo: "Gafas Inteligentes", colores: ["Warm Grey (Prizm Ruby)"] },
+        "HSTN black transition amethyst": { tipo: "Gafas Inteligentes", colores: ["Black Frame (Transitions Amethyst)"] },
+        "Aviator shiny black trs green transition gen 3": { tipo: "Gafas Inteligentes", colores: ["Shiny Black (Transitions Green)"] }
+    }
+};
+
+function actualizarBotonesMarcaCompras(marcaActiva) {
+    document.querySelectorAll('.btn-eq-marca-preset').forEach(btn => {
+        if (btn.getAttribute('data-brand') === marcaActiva) {
+            btn.classList.remove('btn-outline-dark');
+            btn.classList.add('btn-ssc-primary');
+        } else {
+            btn.classList.remove('btn-ssc-primary');
+            btn.classList.add('btn-outline-dark');
+        }
+    });
+}
+
+function popularModelosCompras(marca, modeloPre = null) {
+    const modSel = document.getElementById('eq_modelo_select');
+    const modCus = document.getElementById('eq_modelo_custom');
+    const colSel = document.getElementById('eq_color_select');
+    modSel.innerHTML = '<option value="">-- Seleccionar Referencia --</option>';
+    colSel.innerHTML = '<option value="">-- Elige primero el Modelo --</option>';
+
+    if (CATALOGO_EQUIPOS_COMPRAS[marca]) {
+        const modelos = CATALOGO_EQUIPOS_COMPRAS[marca];
+        let keys = Object.keys(modelos);
+        keys.forEach(m => {
+            const opt = document.createElement('option');
+            opt.value = m;
+            opt.textContent = m;
+            if (modeloPre && m.toLowerCase() === modeloPre.toLowerCase()) opt.selected = true;
+            modSel.appendChild(opt);
+        });
+        const optOtra = document.createElement('option');
+        optOtra.value = '__OTRA__';
+        optOtra.textContent = '-- Otra Referencia (Manual) --';
+        modSel.appendChild(optOtra);
+
+        if (!modSel.value && keys.length > 0) {
+            modSel.value = keys[0];
+        }
+        modCus.classList.add('d-none');
+        if (modSel.value && modSel.value !== '__OTRA__') {
+            popularColoresCompras(marca, modSel.value);
+        }
+    } else {
+        const optManual = document.createElement('option');
+        optManual.value = '__OTRA__';
+        optManual.textContent = '-- Ingrese Referencia Manualmente --';
+        optManual.selected = true;
+        modSel.appendChild(optManual);
+        modCus.classList.remove('d-none');
+        popularColoresGenericosCompras();
+    }
+}
+
+function popularColoresCompras(marca, modelo) {
+    const colSel = document.getElementById('eq_color_select');
+    const colCus = document.getElementById('eq_color_custom');
+    const tipoSel = document.getElementById('eq_tipo_disp');
+    colSel.innerHTML = '<option value="">-- Seleccionar Color --</option>';
+    const info = CATALOGO_EQUIPOS_COMPRAS[marca] && CATALOGO_EQUIPOS_COMPRAS[marca][modelo];
+    if (info) {
+        if (info.tipo && tipoSel) tipoSel.value = info.tipo;
+        info.colores.forEach((c, idx) => {
+            const opt = document.createElement('option');
+            opt.value = c;
+            opt.textContent = c;
+            if (idx === 0) opt.selected = true;
+            colSel.appendChild(opt);
+        });
+        const optOtro = document.createElement('option');
+        optOtro.value = '__OTRO__';
+        optOtro.textContent = '-- Otro Color (Manual) --';
+        colSel.appendChild(optOtro);
+        colCus.classList.add('d-none');
+    } else {
+        popularColoresGenericosCompras();
+    }
+}
+
+function popularColoresGenericosCompras() {
+    const colSel = document.getElementById('eq_color_select');
+    const colCus = document.getElementById('eq_color_custom');
+    colSel.innerHTML = '<option value="">-- Seleccionar Color --</option>';
+    ["Negro", "Blanco", "Plata", "Gris", "Azul", "Dorado", "Verde", "Titanio"].forEach((c, idx) => {
+        const opt = document.createElement('option');
+        opt.value = c;
+        opt.textContent = c;
+        if (idx === 0) opt.selected = true;
+        colSel.appendChild(opt);
+    });
+    const optOtro = document.createElement('option');
+    optOtro.value = '__OTRO__';
+    optOtro.textContent = '-- Otro Color (Manual) --';
+    colSel.appendChild(optOtro);
+    colCus.classList.add('d-none');
+}
+
+function aplicarPredeterminadoEquipo(marca, modeloPre, memoriaPre) {
+    const mSel = document.getElementById('eq_marca_select');
+    const mCus = document.getElementById('eq_marca_custom');
+    const memSel = document.getElementById('eq_memoria_select');
+    const memCus = document.getElementById('eq_memoria_custom');
+    if (mSel) {
+        mSel.value = marca;
+        if (mCus) mCus.classList.add('d-none');
+        actualizarBotonesMarcaCompras(marca);
+        popularModelosCompras(marca, modeloPre);
+    }
+    if (memSel && memoriaPre) {
+        memSel.value = memoriaPre;
+        if (memCus) memCus.classList.add('d-none');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const mSel = document.getElementById('eq_marca_select');
+    const mCus = document.getElementById('eq_marca_custom');
+    const modSel = document.getElementById('eq_modelo_select');
+    const modCus = document.getElementById('eq_modelo_custom');
+    const colSel = document.getElementById('eq_color_select');
+    const colCus = document.getElementById('eq_color_custom');
+    const memSel = document.getElementById('eq_memoria_select');
+    const memCus = document.getElementById('eq_memoria_custom');
+    const estSel = document.getElementById('eq_estado_select');
+    const estCus = document.getElementById('eq_estado_custom');
+
+    document.querySelectorAll('.btn-eq-marca-preset').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const b = this.getAttribute('data-brand');
+            mSel.value = b;
+            mCus.classList.add('d-none');
+            actualizarBotonesMarcaCompras(b);
+            popularModelosCompras(b);
+        });
+    });
+
+    if (mSel) {
+        mSel.addEventListener('change', function() {
+            if (this.value === '__OTRA__') {
+                mCus.classList.remove('d-none');
+                actualizarBotonesMarcaCompras('');
+                popularModelosCompras('__OTRA__');
+            } else {
+                mCus.classList.add('d-none');
+                actualizarBotonesMarcaCompras(this.value);
+                popularModelosCompras(this.value);
+            }
+        });
+    }
+    if (modSel) {
+        modSel.addEventListener('change', function() {
+            if (this.value === '__OTRA__') {
+                modCus.classList.remove('d-none');
+                popularColoresGenericosCompras();
+            } else {
+                modCus.classList.add('d-none');
+                popularColoresCompras(mSel.value, this.value);
+            }
+        });
+    }
+    if (colSel) {
+        colSel.addEventListener('change', function() {
+            colCus.classList.toggle('d-none', this.value !== '__OTRO__');
+        });
+    }
+    if (memSel) {
+        memSel.addEventListener('change', function() {
+            memCus.classList.toggle('d-none', this.value !== '__OTRA__');
+        });
+    }
+    if (estSel) {
+        estSel.addEventListener('change', function() {
+            estCus.classList.toggle('d-none', this.value !== '__OTRO__');
+        });
+    }
+
+    aplicarPredeterminadoEquipo('APPLE', 'iPhone 15', '128GB');
+});
+
+function onSelectAccesorioExistente() {
+    const sel = document.getElementById('ex_prod_id');
+    const opt = sel.options[sel.selectedIndex];
+    const varBox = document.getElementById('ex_var_box');
+    const varSel = document.getElementById('ex_var_id');
+    if (!opt || !opt.value) {
+        varBox.classList.add('d-none');
+        return;
+    }
+    const info = JSON.parse(opt.dataset.info || '{}');
+    document.getElementById('ex_costo').value = info.precio_costo || 0;
+    if (info.variantes && info.variantes.length > 0) {
+        varSel.innerHTML = '';
+        info.variantes.forEach(v => {
+            const o = document.createElement('option');
+            o.value = v.id;
+            o.textContent = `${v.nombre} (${v.stock})`;
+            varSel.appendChild(o);
+        });
+        varBox.classList.remove('d-none');
+    } else {
+        varSel.innerHTML = '';
+        varBox.classList.add('d-none');
+    }
+}
+
+function agregarItemCompra() {
+    let item = null;
+    if (modoActual === 'existente') {
+        const sel = document.getElementById('ex_prod_id');
+        if (!sel.value) { alert('Selecciona un accesorio.'); return; }
+        const info = JSON.parse(sel.options[sel.selectedIndex].dataset.info);
+        const varSel = document.getElementById('ex_var_id');
+        const cant = parseInt(document.getElementById('ex_cant').value || '1', 10);
+        const costo = parseFloat(document.getElementById('ex_costo').value || '0');
+        item = {
+            modo: 'existente',
+            product_id: parseInt(sel.value, 10),
+            variant_id: varSel.value ? parseInt(varSel.value, 10) : null,
+            label: info.nombre + (varSel.value ? ` [${varSel.options[varSel.selectedIndex].text}]` : ''),
+            cantidad: cant,
+            costo_unitario: costo
+        };
+    } else if (modoActual === 'nuevo_accesorio') {
+        const nombre = document.getElementById('na_nombre').value.trim();
+        if (!nombre) { alert('Ingresa el nombre del accesorio.'); return; }
+        const cant = parseInt(document.getElementById('na_cant').value || '1', 10);
+        const costo = parseFloat(document.getElementById('na_costo').value || '0');
+        item = {
+            modo: 'nuevo_accesorio',
+            sku: document.getElementById('na_sku').value.trim(),
+            nombre: nombre,
+            label: `${nombre} (Nuevo Accesorio)`,
+            cantidad: cant,
+            costo_unitario: costo,
+            precio_minimo: parseFloat(document.getElementById('na_min').value || '0'),
+            precio_sugerido: parseFloat(document.getElementById('na_sug').value || '0')
+        };
+        document.getElementById('na_nombre').value = '';
+        document.getElementById('na_sku').value = '';
+    } else {
+        const mSelVal = document.getElementById('eq_marca_select').value;
+        const marca = (mSelVal === '__OTRA__' ? document.getElementById('eq_marca_custom').value : mSelVal).trim();
+        const modSelVal = document.getElementById('eq_modelo_select').value;
+        const modelo = (modSelVal === '__OTRA__' ? document.getElementById('eq_modelo_custom').value : modSelVal).trim();
+        if (!marca || !modelo) { alert('Marca y referencia son obligatorias.'); return; }
+
+        const colSelVal = document.getElementById('eq_color_select').value;
+        const color = (colSelVal === '__OTRO__' ? document.getElementById('eq_color_custom').value : colSelVal).trim();
+        const memSelVal = document.getElementById('eq_memoria_select').value;
+        const memoria = (memSelVal === '__OTRA__' ? document.getElementById('eq_memoria_custom').value : memSelVal).trim();
+        const estSelVal = document.getElementById('eq_estado_select').value;
+        const estadoEquipo = (estSelVal === '__OTRO__' ? document.getElementById('eq_estado_custom').value : estSelVal).trim() || 'Nuevo';
+
+        const costo = parseFloat(document.getElementById('eq_costo').value || '0');
+        const imei = document.getElementById('eq_imei').value.trim();
+        const tipoDisp = document.getElementById('eq_tipo_disp').value;
+        item = {
+            modo: modoActual,
+            tipo_dispositivo: tipoDisp,
+            marca: marca,
+            modelo: modelo,
+            color: color,
+            memoria: memoria,
+            bateria: document.getElementById('eq_bateria').value.trim(),
+            estado_equipo: estadoEquipo,
+            imei: imei,
+            imei2: document.getElementById('eq_imei2').value.trim(),
+            label: `${tipoDisp} ${marca} ${modelo}${memoria ? ' ' + memoria : ''}${color ? ' · ' + color : ''}${imei ? ' (' + imei + ')' : ''}`,
+            cantidad: 1,
+            costo_unitario: costo,
+            precio_minimo: parseFloat(document.getElementById('eq_min').value || '0'),
+            precio_sugerido: parseFloat(document.getElementById('eq_sug').value || '0')
+        };
+        document.getElementById('eq_imei').value = '';
+        document.getElementById('eq_imei2').value = '';
+    }
+    itemsCompra.push(item);
+    renderItemsCompra();
+}
+
+function renderItemsCompra() {
+    const cont = document.getElementById('listaItemsCompra');
+    let total = 0;
+    if (itemsCompra.length === 0) {
+        cont.innerHTML = '<div class="text-muted small text-center py-4">Aún no has agregado productos.</div>';
+        document.getElementById('totalCompraLabel').textContent = '$0';
+        return;
+    }
+    cont.innerHTML = '';
+    itemsCompra.forEach((it, i) => {
+        const sub = it.cantidad * it.costo_unitario;
+        total += sub;
+        cont.innerHTML += `
+            <div class="p-2.5 rounded-3 border d-flex justify-content-between align-items-center">
+                <div class="pe-2">
+                    <div class="fw-bold small">${it.label}</div>
+                    <div class="text-muted font-mono-data" style="font-size: 0.75rem;">${it.cantidad} x $${Math.round(it.costo_unitario).toLocaleString('es-CO')} = <strong>$${Math.round(sub).toLocaleString('es-CO')}</strong></div>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-danger rounded-circle" onclick="itemsCompra.splice(${i},1); renderItemsCompra();"><i class="fa-solid fa-trash"></i></button>
+            </div>
+        `;
+    });
+    document.getElementById('totalCompraLabel').textContent = '$' + Math.round(total).toLocaleString('es-CO');
+}
+
+async function guardarCompra() {
+    if (itemsCompra.length === 0) { alert('Agrega al menos un ítem a la compra.'); return; }
+    const btn = document.getElementById('btnGuardarCompra');
+    btn.disabled = true;
+    try {
+        const res = await fetch('/compras/nueva', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({
+                sede_destino: document.getElementById('compra_sede').value,
+                provider_id: document.getElementById('compra_provider').value || null,
+                proveedor_nombre: document.getElementById('compra_prov_nombre').value.trim(),
+                numero_factura: document.getElementById('compra_factura').value.trim(),
+                metodo_pago: document.getElementById('compra_metodo_pago').value,
+                registrar_cxp: document.getElementById('compra_cxp').checked,
+                observaciones: document.getElementById('compra_obs').value.trim(),
+                items: itemsCompra
+            })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+            window.location.href = `/compras/${data.compra_id}`;
+        } else {
+            alert(data.error || 'No se pudo guardar la compra.');
+        }
+    } catch (e) {
+        alert('Error de conexión al guardar la compra.');
+    } finally {
+        btn.disabled = false;
+    }
+}
+</script>
+{% endblock %}

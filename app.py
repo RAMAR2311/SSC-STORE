@@ -1,7 +1,7 @@
 import os
 from dotenv import load_dotenv
 load_dotenv()  # Carga variables desde .env (incluye OPENAI_API_KEY)
-from flask import Flask, redirect, url_for
+from flask import Flask, redirect, url_for, send_from_directory, make_response, request, session, jsonify
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from flask_login import LoginManager, current_user
@@ -114,6 +114,54 @@ def create_app():
     from routes.legal import legal_bp
     app.register_blueprint(legal_bp, url_prefix='/legal')
 
+    # Registro de Blueprint Traslados entre Sedes
+    from routes.traslados import traslados_bp
+    app.register_blueprint(traslados_bp, url_prefix='/traslados')
+
+    # Registro de Blueprint Compras
+    from routes.compras import compras_bp
+    app.register_blueprint(compras_bp, url_prefix='/compras')
+
+    # Registro de Blueprint Pérdidas (Ventas bajo costo - Solo Admin)
+    from routes.perdidas import perdidas_bp
+    app.register_blueprint(perdidas_bp, url_prefix='/perdidas')
+
+    # Registro de Blueprint Combos de Regalos (Obsequios con Accesorios)
+    from routes.combos import combos_bp
+    app.register_blueprint(combos_bp, url_prefix='/combos')
+
+    @app.context_processor
+    def inject_sedes_y_traslados():
+        from models import obtener_sedes_sistema, SEDE_BODEGA, Traslado, FacturaBodega, obtener_hora_bogota
+        sedes = obtener_sedes_sistema()
+        pendientes = 0
+        vencidas_count = 0
+        try:
+            if current_user.is_authenticated:
+                if current_user.rol == 'admin':
+                    pendientes = Traslado.query.filter_by(estado='PENDIENTE').count()
+                elif current_user.rol == 'vendedor':
+                    pendientes = Traslado.query.filter_by(
+                        estado='PENDIENTE',
+                        sede_destino=current_user.sucursal or 'LOCAL 136'
+                    ).count()
+                if current_user.rol in ('admin', 'vendedor', 'bodega', 'vendedor_bodega'):
+                    hoy_b = obtener_hora_bogota().date()
+                    vencidas_count = FacturaBodega.query.filter(
+                        FacturaBodega.modalidad == 'credito',
+                        FacturaBodega.estado != 'Pagado',
+                        FacturaBodega.fecha_vencimiento.isnot(None),
+                        FacturaBodega.fecha_vencimiento <= hoy_b
+                    ).count()
+        except Exception:
+            pass
+        return {
+            'sedes_sistema': sedes,
+            'SEDE_BODEGA': SEDE_BODEGA,
+            'traslados_pendientes_count': pendientes,
+            'facturas_vencidas_count': vencidas_count
+        }
+
     @app.context_processor
     def inject_legal_agreement():
         # Toggle para activar o pausar el bloqueo por falta de firma
@@ -134,7 +182,7 @@ def create_app():
     @app.context_processor
     def inject_pago_servidor():
         """
-        Lógica de control y vigencia de servidor Zenic para RED COVER COMUNICACIONES S.A.S.
+        Lógica de control y vigencia de servidor Zenic para SSC STORE.
         Modalidad: Anualidad Prepagada (2026-07-30 al 2027-07-30). Corte día 30.
         """
         from datetime import datetime, date, timedelta
@@ -215,6 +263,11 @@ def create_app():
             'servidor_dia_corte': dia_corte
         }
 
+    @app.template_filter('metodo_pago_label')
+    def metodo_pago_label_filter(value):
+        from models import format_metodo_pago
+        return format_metodo_pago(value)
+
     @app.template_filter('cop')
     def cop_filter(value):
         if value is None:
@@ -224,6 +277,39 @@ def create_app():
             return "{:,.0f}".format(float(value))
         except (ValueError, TypeError):
             return value
+
+    @app.before_request
+    def verificar_apertura_caja_vendedor():
+        if not current_user.is_authenticated:
+            return None
+        if current_user.rol != 'vendedor':
+            return None
+
+        endpoint = request.endpoint or ''
+        rutas_permitidas = (
+            'static',
+            'service_worker',
+            'auth_bp.login',
+            'auth_bp.logout',
+            'arqueo_bp.apertura_caja',
+            'legal_bp.ver_acuerdo',
+            'legal_bp.estado_acuerdo',
+        )
+        if endpoint in rutas_permitidas or endpoint.startswith('static'):
+            return None
+
+        if session.get('requiere_apertura_caja'):
+            if request.is_json or '/api/' in request.path:
+                return jsonify({'error': 'Debes registrar la apertura de caja al iniciar sesión.'}), 403
+            return redirect(url_for('arqueo_bp.apertura_caja'))
+        return None
+
+    @app.route('/sw.js')
+    def service_worker():
+        response = make_response(send_from_directory(app.static_folder, 'sw.js'))
+        response.headers['Content-Type'] = 'application/javascript'
+        response.headers['Service-Worker-Allowed'] = '/'
+        return response
 
     @app.route('/')
     def index():
@@ -265,7 +351,17 @@ def create_app():
             "ALTER TABLE soporte_tecnico ADD COLUMN asesor_nombre VARCHAR(120);",
             "ALTER TABLE soporte_tecnico ADD COLUMN tipo_arreglo VARCHAR(120);",
             "ALTER TABLE soporte_tecnico ADD COLUMN fecha_entrega_estimada DATE;",
-            "ALTER TABLE soporte_tecnico ADD COLUMN diagnostico TEXT;"
+            "ALTER TABLE soporte_tecnico ADD COLUMN diagnostico TEXT;",
+            "ALTER TABLE products ADD COLUMN sede VARCHAR(100) NOT NULL DEFAULT 'BODEGA PRINCIPAL';",
+            "CREATE INDEX IF NOT EXISTS ix_products_sede ON products (sede);",
+            "ALTER TABLE facturas_bodega ADD COLUMN observacion TEXT;",
+            "ALTER TABLE facturas_bodega ADD COLUMN sucursal VARCHAR(100);",
+            "ALTER TABLE facturas_bodega_detalles ALTER COLUMN producto_id DROP NOT NULL;",
+            "ALTER TABLE facturas_bodega_detalles ADD COLUMN nombre_manual VARCHAR(200);",
+            "ALTER TABLE retomas ALTER COLUMN sale_id DROP NOT NULL;",
+            "ALTER TABLE facturas_bodega ADD COLUMN fecha_vencimiento DATE;",
+            "ALTER TABLE facturas_bodega ADD COLUMN notificacion_vencimiento_vista BOOLEAN DEFAULT FALSE;",
+            "CREATE INDEX IF NOT EXISTS ix_facturas_bodega_fecha_vencimiento ON facturas_bodega (fecha_vencimiento);"
         ]
         for q in queries:
             try:
@@ -275,10 +371,17 @@ def create_app():
                 db.session.rollback()
 
         try:
-            from models import CambioCelular, Tecnico, SoporteTecnico
+            from models import CambioCelular, Tecnico, SoporteTecnico, AperturaCaja, Traslado, Compra, CompraDetalle, PerdidaVenta, ComboRegalo, ComboRegaloItem
             CambioCelular.__table__.create(db.engine, checkfirst=True)
             Tecnico.__table__.create(db.engine, checkfirst=True)
             SoporteTecnico.__table__.create(db.engine, checkfirst=True)
+            AperturaCaja.__table__.create(db.engine, checkfirst=True)
+            Traslado.__table__.create(db.engine, checkfirst=True)
+            Compra.__table__.create(db.engine, checkfirst=True)
+            CompraDetalle.__table__.create(db.engine, checkfirst=True)
+            PerdidaVenta.__table__.create(db.engine, checkfirst=True)
+            ComboRegalo.__table__.create(db.engine, checkfirst=True)
+            ComboRegaloItem.__table__.create(db.engine, checkfirst=True)
         except Exception:
             db.session.rollback()
 

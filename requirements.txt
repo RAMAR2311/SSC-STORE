@@ -21,3 +21,5 @@ WTForms==3.2.1
 psycopg2-binary
 openai>=1.0.0
 gunicorn>=21.2.0
+pandas==2.3.3
+openpyxl==3.1.5

@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Aperturas y Cierres de Caja - SSC STORE{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0 px-md-2 py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <span class="badge rounded-pill px-3 py-1 mb-1" style="background: var(--brand-active-bg); color: var(--brand-text-accent); font-size: 0.75rem; font-weight: 700;">
+                CONTROL DE TURNOS
+            </span>
+            <h2 class="fw-bolder m-0 text-brand-black" style="font-size: 1.7rem;">
+                <i class="fa-solid fa-door-open me-2" style="color: var(--brand-text-accent);"></i>Aperturas y Cierres de Caja
+            </h2>
+            <p class="text-muted small mb-0 mt-1">Auditoría de hora exacta de apertura, hora de cierre por arqueo y base inicial por vendedor.</p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge rounded-pill px-3 py-2 fw-bold" style="background: var(--brand-active-bg); color: var(--brand-text-accent); border: 1px solid var(--brand-primary);">
+                <i class="fa-solid fa-circle-dot me-1"></i> Cajas Abiertas Ahora: <span class="font-mono-data">{{ abiertas_count }}</span>
+            </span>
+        </div>
+    </div>
+
+    <div class="card card-custom p-3 mb-4">
+        <form method="GET" action="{{ url_for('arqueo_bp.aperturas') }}" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label fw-bold small text-uppercase">Desde</label>
+                <input type="date" name="fecha_inicio" value="{{ fecha_inicio }}" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-bold small text-uppercase">Hasta</label>
+                <input type="date" name="fecha_fin" value="{{ fecha_fin }}" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-bold small text-uppercase">Estado</label>
+                <select name="estado" class="form-select form-select-sm">
+                    <option value="">Todos</option>
+                    <option value="ABIERTA" {% if estado_filtro == 'ABIERTA' %}selected{% endif %}>Abierta</option>
+                    <option value="CERRADA" {% if estado_filtro == 'CERRADA' %}selected{% endif %}>Cerrada</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-ssc-primary btn-sm rounded-pill px-4 fw-bold flex-grow-1">
+                    <i class="fa-solid fa-filter me-1"></i> Filtrar
+                </button>
+                <a href="{{ url_for('arqueo_bp.aperturas') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Limpiar</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="table-container-card">
+        <div class="table-responsive">
+            <table class="table table-custom mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>Vendedor</th>
+                        <th>Sucursal</th>
+                        <th class="text-end">Base Inicial</th>
+                        <th>Hora Apertura</th>
+                        <th>Hora Cierre (Arqueo)</th>
+                        <th class="text-center">Estado</th>
+                        <th>Observaciones</th>
+                        <th class="text-center">Arqueo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in registros %}
+                    <tr>
+                        <td class="fw-bold">{{ r.vendedor.nombre if r.vendedor else 'Vendedor' }}</td>
+                        <td><span class="badge-dark-code">{{ r.sucursal }}</span></td>
+                        <td class="text-end font-mono-data" style="color: var(--brand-text-accent);">${{ r.base_inicial|cop }}</td>
+                        <td class="font-mono-data small">{{ r.fecha_apertura.strftime('%d/%m/%Y %I:%M %p') }}</td>
+                        <td class="font-mono-data small">
+                            {% if r.fecha_cierre %}
+                                {{ r.fecha_cierre.strftime('%d/%m/%Y %I:%M %p') }}
+                            {% else %}
+                                <span class="text-muted">En curso...</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            {% if r.estado == 'ABIERTA' %}
+                                <span class="badge-soft-amber"><span class="status-dot status-dot-amber"></span> Abierta</span>
+                            {% else %}
+                                <span class="badge-soft-green"><span class="status-dot status-dot-green"></span> Cerrada</span>
+                            {% endif %}
+                        </td>
+                        <td class="small text-muted">{{ r.observaciones or '—' }}</td>
+                        <td class="text-center">
+                            {% if r.arqueo %}
+                                <a href="{{ url_for('arqueo_bp.reporte', fecha_inicio=r.arqueo.fecha_arqueo.strftime('%Y-%m-%d'), fecha_fin=r.arqueo.fecha_arqueo.strftime('%Y-%m-%d')) }}" class="btn btn-sm btn-action-dark">
+                                    <i class="fa-solid fa-file-invoice-dollar"></i> #{{ r.arqueo.id }}
+                                </a>
+                            {% else %}
+                                <span class="text-muted small">Pendiente</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center py-5 text-muted">No hay aperturas de caja registradas todavía.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

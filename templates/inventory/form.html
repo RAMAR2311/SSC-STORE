@@ -13,13 +13,21 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                 
                 <div class="row g-4">
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <label class="form-label fw-bold text-brand-black">SKU / Código Maestro</label>
                         <input type="text" class="form-control bg-light border-0" name="sku" required placeholder="Ej: FUNDA-XXX" value="{{ producto.sku if producto else '' }}">
                     </div>
-                    <div class="col-md-8">
+                    <div class="col-md-5">
                         <label class="form-label fw-bold text-brand-black">Nombre del Producto Maestro</label>
                         <input type="text" class="form-control bg-light border-0" name="nombre" required placeholder="Acme Case Pro" value="{{ producto.nombre if producto else '' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold text-brand-black">Sede / Ubicación</label>
+                        <select name="sede" class="form-select bg-light border-0 fw-semibold">
+                            {% for s in sedes_sistema %}
+                            <option value="{{ s }}" {% if producto and producto.sede == s %}selected{% elif not producto and s == SEDE_BODEGA %}selected{% endif %}>{{ s }}</option>
+                            {% endfor %}
+                        </select>
                     </div>
                     
                     <div class="col-md-12">

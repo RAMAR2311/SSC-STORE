@@ -1,13 +1,21 @@
 {% extends "base.html" %}
 
 {% block content %}
+{% set is_tec = (tipo_modulo == 'tecnologia') %}
+{% set inv_endpoint = 'celulares_bp.inventario_tecnologia' if is_tec else 'celulares_bp.inventario' %}
 <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
     <div>
         <div class="d-flex align-items-center gap-2 mb-1">
-            <h2 class="fw-bolder text-dark mb-0" style="letter-spacing: -0.6px; font-weight: 850;">Inventario de Celulares</h2>
-            <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill px-2.5 py-1 small fw-bold">Dispositivos</span>
+            <h2 class="fw-bolder text-dark mb-0" style="letter-spacing: -0.6px; font-weight: 850;">
+                {% if is_tec %}Inventario de Tecnología{% else %}Inventario de Celulares{% endif %}
+            </h2>
+            <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill px-2.5 py-1 small fw-bold">
+                {% if is_tec %}Tecnología{% else %}Dispositivos{% endif %}
+            </span>
         </div>
-        <p class="text-muted small mb-0">Control integral de stock, costos, márgenes e IMEIs en tiempo real</p>
+        <p class="text-muted small mb-0">
+            {% if is_tec %}Control integral de computadores, tablets, relojes, audio y tecnología en tiempo real{% else %}Control integral de stock, costos, márgenes e IMEIs en tiempo real{% endif %}
+        </p>
     </div>
     <div class="d-flex gap-2 align-items-center flex-wrap">
         <button type="button" class="btn btn-inv-excel" data-bs-toggle="modal" data-bs-target="#modalExportarExcel">
@@ -19,8 +27,8 @@
         <button type="button" class="btn btn-outline-dark rounded-pill px-3 py-2 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalPrecioMasivoReferencia" onclick="actualizarPreviewPrecioMasivo()">
             <i class="fa-solid fa-tags text-danger me-1.5"></i> Precio Masivo
         </button>
-        <a href="{{ url_for('celulares_bp.nuevo_celular') }}" class="btn btn-inv-primary">
-            <i class="fa-solid fa-plus me-1.5"></i> Ingresar Celular
+        <a href="{{ url_for('celulares_bp.nuevo_celular', tipo=tipo_modulo or 'celulares') }}" class="btn btn-inv-primary">
+            <i class="fa-solid fa-plus me-1.5"></i> {% if is_tec %}Ingresar Tecnología{% else %}Ingresar Celular{% endif %}
         </a>
     </div>
 </div>
@@ -39,6 +47,7 @@
                 <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form action="{{ url_for('celulares_bp.exportar_excel') }}" method="GET" target="_blank">
+                <input type="hidden" name="tipo" value="{{ tipo_modulo or 'celulares' }}">
                 <div class="modal-body p-4 text-start">
                     <p class="mb-3 text-muted small">Genera un reporte detallado con toda la información técnica, financiera, clientes y seriales de los dispositivos.</p>
                     
@@ -90,6 +99,7 @@
             </div>
             <form action="{{ url_for('celulares_bp.importar_excel') }}" method="POST" enctype="multipart/form-data">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="tipo_modulo" value="{{ tipo_modulo or 'celulares' }}">
                 <div class="modal-body p-4 text-center">
                     <p class="mb-4 text-muted small">Carga tu plantilla con los dispositivos móviles. El sistema validará marcas, modelos, IMEIs y costos automáticamente.</p>
                     
@@ -112,7 +122,7 @@
 </div>
 
 <style>
-    /* Estilos SaaS Corporativo Prémium - Inventario RedCover */
+    /* Estilos SaaS Corporativo Prémium - Inventario SSC STORE */
     .btn-inv-primary {
         background-color: #0F172A;
         color: #ffffff;
@@ -156,7 +166,7 @@
         box-shadow: 0 6px 16px rgba(16, 185, 129, 0.15);
     }
 
-    /* KPI Cards Flotantes con Bordes Sutiles y Acento RedCover */
+    /* KPI Cards Flotantes con Bordes Sutiles y Acento SSC STORE */
     .saas-kpi-card {
         background: radial-gradient(circle at 10% 10%, #FFFFFF 0%, #FAF8F5 100%);
         border-radius: 20px;
@@ -392,7 +402,7 @@
         box-shadow: 0 6px 14px rgba(220, 38, 38, 0.3);
     }
 
-    /* Checkboxes estilizados con toque rojo RedCover */
+    /* Checkboxes estilizados con toque rojo SSC STORE */
     .form-check-input:checked {
         background-color: #D91616 !important;
         border-color: #D91616 !important;
@@ -502,14 +512,14 @@
 
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-3">
     <!-- Barra de Búsqueda y Filtro por Referencia Server-Side -->
-    <form method="GET" action="{{ url_for('celulares_bp.inventario') }}" id="searchForm" class="d-flex flex-wrap gap-2 flex-grow-1" style="max-width: 780px;">
+    <form method="GET" action="{{ url_for(inv_endpoint) }}" id="searchForm" class="d-flex flex-wrap gap-2 flex-grow-1" style="max-width: 780px;">
         <div class="saas-search-pill d-flex align-items-center" style="flex: 1 1 270px;">
             <i class="fa-solid fa-magnifying-glass text-muted ms-2 me-2"></i>
             <input type="text" id="searchInput" name="q" class="form-control ps-1"
                    placeholder="Buscar Marca, Modelo, IMEI, Proveedor..."
                    value="{{ q }}">
             {% if q %}
-            <a href="{{ url_for('celulares_bp.inventario', estado=estado, referencia=referencia) }}" class="btn btn-sm btn-link text-muted p-0 me-2" title="Limpiar"><i class="fa-solid fa-xmark"></i></a>
+            <a href="{{ url_for(inv_endpoint, estado=estado, referencia=referencia) }}" class="btn btn-sm btn-link text-muted p-0 me-2" title="Limpiar"><i class="fa-solid fa-xmark"></i></a>
             {% endif %}
         </div>
 
@@ -572,29 +582,35 @@
             </div>
         </div>
         {% if referencias_seleccionadas %}
-        <a href="{{ url_for('celulares_bp.inventario', estado=estado, q=q) }}" class="btn btn-outline-danger rounded-pill px-3 shadow-sm d-flex align-items-center" title="Quitar filtro de referencias">
+        <a href="{{ url_for(inv_endpoint, estado=estado, q=q) }}" class="btn btn-outline-danger rounded-pill px-3 shadow-sm d-flex align-items-center" title="Quitar filtro de referencias">
             <i class="fa-solid fa-xmark"></i>
         </a>
         {% endif %}
         
         <input type="hidden" name="estado" id="estadoInput" value="{{ estado }}">
+        <select name="sede" class="form-select rounded-pill fw-semibold shadow-sm" style="flex: 0 1 200px;" onchange="document.getElementById('searchForm').submit();">
+            <option value="">Todas las sedes</option>
+            {% for s in sedes_sistema %}
+            <option value="{{ s }}" {% if sede_filtro == s %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+        </select>
     </form>
     
     <!-- Pestañas de Estado con Segmented Control Moderno -->
     <div class="saas-segmented-control">
-        <a href="{{ url_for('celulares_bp.inventario', estado='activos', q=q, referencias=referencias_seleccionadas) }}" 
+        <a href="{{ url_for(inv_endpoint, estado='activos', q=q, referencias=referencias_seleccionadas) }}" 
            class="saas-segment-btn {% if estado == 'activos' %}active-dark{% endif %}">
             <i class="fa-solid fa-boxes-stacked me-1.5"></i> Activos
         </a>
-        <a href="{{ url_for('celulares_bp.inventario', estado='maneo', q=q, referencias=referencias_seleccionadas) }}" 
+        <a href="{{ url_for(inv_endpoint, estado='maneo', q=q, referencias=referencias_seleccionadas) }}" 
            class="saas-segment-btn {% if estado == 'maneo' %}active-warning{% endif %}">
             <i class="fa-solid fa-handshake me-1.5"></i> En Maneo ({{ celulares_en_maneo }})
         </a>
-        <a href="{{ url_for('celulares_bp.inventario', estado='soporte', q=q, referencias=referencias_seleccionadas) }}" 
+        <a href="{{ url_for(inv_endpoint, estado='soporte', q=q, referencias=referencias_seleccionadas) }}" 
            class="saas-segment-btn {% if estado == 'soporte' %}active-dark{% endif %}">
             <i class="fa-solid fa-screwdriver-wrench me-1.5"></i> En Soporte ({{ celulares_en_soporte }})
         </a>
-        <a href="{{ url_for('celulares_bp.inventario', estado='vendidos', q=q, referencias=referencias_seleccionadas) }}" 
+        <a href="{{ url_for(inv_endpoint, estado='vendidos', q=q, referencias=referencias_seleccionadas) }}" 
            class="saas-segment-btn {% if estado == 'vendidos' %}active-dark{% endif %}">
             <i class="fa-solid fa-check me-1.5"></i> Vendidos
         </a>
@@ -638,6 +654,7 @@
                     <th style="min-width: 130px;">IMEI 2</th>
                     <th style="min-width: 115px;">PROVEEDOR</th>
                     <th style="width: 95px;">INVENTARIO</th>
+                    <th style="width: 130px;">SEDE</th>
                     {% if estado == 'vendidos' %}
                         <th class="text-info" style="width: 110px;">FECHA VENTA</th>
                     {% elif estado == 'maneo' %}
@@ -675,6 +692,9 @@
                     <td class="text-truncate text-secondary fw-medium" style="max-width: 140px; font-size: 0.95rem;" title="{{ c.proveedor or '-' }}">{{ c.proveedor or '-' }}</td>
                     <td class="text-truncate" style="max-width: 100px;">
                         <span class="badge bg-light text-dark border rounded-pill px-2.5 py-1.5 fw-bold" style="font-size: 0.82rem;">{{ c.inventario or '-' }}</span>
+                    </td>
+                    <td>
+                        <span class="badge-dark-code">{{ c.sede or SEDE_BODEGA }}</span>
                     </td>
                     <td>
                         {% if estado == 'vendidos' and c.detalles_venta %}
@@ -834,6 +854,7 @@
             </div>
             <form action="{{ url_for('celulares_bp.precio_masivo_referencia') }}" method="POST" id="formPrecioMasivoRef">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="tipo_modulo" value="{{ tipo_modulo or 'celulares' }}">
                 <div class="modal-body p-4 text-start">
                     <div class="mb-3">
                         <label for="selectRefPrecioMasivo" class="form-label fw-bold small text-muted text-uppercase">1. Seleccionar Referencia Activa (Modelo) <span class="text-danger">*</span></label>
@@ -927,14 +948,14 @@
     <ul class="pagination justify-content-center flex-wrap gap-1 mb-0">
         <li class="page-item {% if not paginacion.has_prev %}disabled{% endif %}">
             <a class="page-link rounded-pill px-3 shadow-sm"
-               href="{% if paginacion.has_prev %}{{ url_for('celulares_bp.inventario', page=paginacion.prev_num, q=q, estado=estado, referencias=referencias_seleccionadas) }}{% else %}#{% endif %}"
+               href="{% if paginacion.has_prev %}{{ url_for(inv_endpoint, page=paginacion.prev_num, q=q, estado=estado, referencias=referencias_seleccionadas) }}{% else %}#{% endif %}"
                aria-label="Anterior"><i class="fa-solid fa-chevron-left"></i></a>
         </li>
         {% for p_num in paginacion.iter_pages(left_edge=1, left_current=2, right_current=2, right_edge=1) %}
             {% if p_num %}
                 <li class="page-item {% if p_num == paginacion.page %}active{% endif %}">
                     <a class="page-link rounded-pill px-3 shadow-sm"
-                       href="{{ url_for('celulares_bp.inventario', page=p_num, q=q, estado=estado, referencias=referencias_seleccionadas) }}">{{ p_num }}</a>
+                       href="{{ url_for(inv_endpoint, page=p_num, q=q, estado=estado, referencias=referencias_seleccionadas) }}">{{ p_num }}</a>
                 </li>
             {% else %}
                 <li class="page-item disabled"><span class="page-link rounded-pill px-3">…</span></li>
@@ -942,7 +963,7 @@
         {% endfor %}
         <li class="page-item {% if not paginacion.has_next %}disabled{% endif %}">
             <a class="page-link rounded-pill px-3 shadow-sm"
-               href="{% if paginacion.has_next %}{{ url_for('celulares_bp.inventario', page=paginacion.next_num, q=q, estado=estado, referencias=referencias_seleccionadas) }}{% else %}#{% endif %}"
+               href="{% if paginacion.has_next %}{{ url_for(inv_endpoint, page=paginacion.next_num, q=q, estado=estado, referencias=referencias_seleccionadas) }}{% else %}#{% endif %}"
                aria-label="Siguiente"><i class="fa-solid fa-chevron-right"></i></a>
         </li>
     </ul>

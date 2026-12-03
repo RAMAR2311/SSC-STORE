@@ -217,13 +217,10 @@
                         <div class="mb-3">
                             <label class="form-label fw-bold">Medio de Pago</label>
                             <select name="metodo_pago" class="form-select bg-light border-0" required>
-                                <option value="addi">🛍️ Addi</option>
-                                <option value="sitecredito">💳 Sitecredito</option>
-                                <option value="bancolombia">🏦 Bancolombia</option>
-                                <option value="davivienda">🏦 Davivienda</option>
-                                <option value="efectivo">💵 Efectivo Físico</option>
-                                <option value="tarjeta_credito">💳 Tarjeta Crédito</option>
-                                <option value="transferencia">🏦 Otra Transferencia</option>
+                                <option value="efectivo" selected>💵 Efectivo</option>
+                                <option value="qr">📲 QR</option>
+                                <option value="datafono">💳 Datáfono</option>
+                                <option value="cash24_7">⚡ Cash24/7</option>
                             </select>
                         </div>
                         
@@ -343,13 +340,10 @@
                     <div class="mb-3">
                         <label class="form-label fw-bold">Medio de Pago</label>
                         <select name="metodo_pago" class="form-select bg-light border-0" required>
-                            <option value="addi">🛍️ Addi</option>
-                            <option value="sitecredito">💳 Sitecredito</option>
-                            <option value="bancolombia">🏦 Bancolombia</option>
-                            <option value="davivienda">🏦 Davivienda</option>
-                            <option value="efectivo">💵 Efectivo Físico</option>
-                            <option value="tarjeta_credito">💳 Tarjeta Crédito</option>
-                            <option value="transferencia">🏦 Otra Transferencia</option>
+                            <option value="efectivo" selected>💵 Efectivo</option>
+                            <option value="qr">📲 QR</option>
+                            <option value="datafono">💳 Datáfono</option>
+                            <option value="cash24_7">⚡ Cash24/7</option>
                         </select>
                     </div>
                     
@@ -395,13 +389,13 @@
                     <div class="mb-3">
                         <label class="form-label fw-bold">Medio de Pago</label>
                         <select name="metodo_pago" class="form-select bg-light border-0" required>
-                            <option value="addi" {% if abono.metodo_pago == 'addi' %}selected{% endif %}>🛍️ Addi</option>
-                            <option value="sitecredito" {% if abono.metodo_pago == 'sitecredito' %}selected{% endif %}>💳 Sitecredito</option>
-                            <option value="bancolombia" {% if abono.metodo_pago == 'bancolombia' %}selected{% endif %}>🏦 Bancolombia</option>
-                            <option value="davivienda" {% if abono.metodo_pago == 'davivienda' %}selected{% endif %}>🏦 Davivienda</option>
-                            <option value="efectivo" {% if abono.metodo_pago == 'efectivo' %}selected{% endif %}>💵 Efectivo Físico</option>
-                            <option value="tarjeta_credito" {% if abono.metodo_pago == 'tarjeta_credito' %}selected{% endif %}>💳 Tarjeta Crédito</option>
-                            <option value="transferencia" {% if abono.metodo_pago == 'transferencia' %}selected{% endif %}>🏦 Otra Transferencia</option>
+                            <option value="efectivo" {% if abono.metodo_pago == 'efectivo' %}selected{% endif %}>💵 Efectivo</option>
+                            <option value="qr" {% if abono.metodo_pago == 'qr' %}selected{% endif %}>📲 QR</option>
+                            <option value="datafono" {% if abono.metodo_pago == 'datafono' %}selected{% endif %}>💳 Datáfono</option>
+                            <option value="cash24_7" {% if abono.metodo_pago == 'cash24_7' %}selected{% endif %}>⚡ Cash24/7</option>
+                            {% if abono.metodo_pago not in ['efectivo', 'qr', 'datafono', 'cash24_7'] %}
+                            <option value="{{ abono.metodo_pago }}" selected>{{ abono.metodo_pago|metodo_pago_label }} (Histórico)</option>
+                            {% endif %}
                         </select>
                     </div>
                     

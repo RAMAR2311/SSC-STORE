@@ -1,210 +1,430 @@
 {% extends 'base.html' %}
 
-{% block title %}Clientes de Celulares - RedCover{% endblock %}
+{% block title %}Clientes y Cuentas - SSC STORE{% endblock %}
 
 {% block content %}
 <style>
-    /* Estilos SaaS Corporativo - Directorio Clientes */
     .saas-search-pill {
-        background: #ffffff;
+        background: var(--bg-surface);
         border-radius: 9999px;
-        border: 1.5px solid #E2E8F0;
-        padding: 0.28rem 0.6rem;
-        transition: all 0.25s ease;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+        border: 1.5px solid var(--border-color);
+        padding: 0.28rem 0.75rem;
+        transition: all 0.2s ease;
     }
     .saas-search-pill:focus-within {
-        border-color: #D91616;
-        box-shadow: 0 0 0 4px rgba(217, 22, 22, 0.12);
+        border-color: var(--brand-primary);
+        box-shadow: 0 0 0 3px var(--focus-ring);
     }
     .saas-search-pill input {
         border: none !important;
         outline: none !important;
         box-shadow: none !important;
-        font-size: 0.88rem;
+        background: transparent !important;
+        color: var(--text-primary) !important;
+        font-size: 0.9rem;
     }
-
+    .kpi-card-ssc {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        padding: 1.1rem 1.25rem;
+    }
     .saas-table-card {
-        background: #ffffff;
-        border-radius: 22px;
-        border: 1px solid rgba(226, 232, 240, 0.95);
-        box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.04);
+        background: var(--bg-surface);
+        border-radius: 18px;
+        border: 1px solid var(--border-color);
         overflow: hidden;
     }
-    .saas-table {
-        min-width: 950px;
-        width: 100%;
-        table-layout: auto;
-    }
-    @media (min-width: 1200px) {
-        .saas-table {
-            min-width: 100%;
-        }
-    }
     .saas-table thead th {
-        background: #0F172A;
-        color: #E2E8F0;
-        font-size: 0.73rem;
+        background: var(--bg-subtle);
+        color: var(--text-secondary);
+        font-size: 0.74rem;
         font-weight: 700;
-        letter-spacing: 0.6px;
+        letter-spacing: 0.06em;
         text-transform: uppercase;
-        padding: 1rem 0.95rem;
-        border-bottom: 2px solid rgba(217, 22, 22, 0.6);
+        padding: 0.9rem 1rem;
+        border-bottom: 2px solid var(--brand-primary);
         vertical-align: middle;
     }
     .saas-table tbody td {
-        padding: 1rem 0.95rem;
+        padding: 0.9rem 1rem;
         vertical-align: middle;
-        border-bottom: 1px solid #F1F5F9;
-        color: #334155;
-        transition: background-color 0.18s ease;
+        border-bottom: 1px solid var(--border-color);
+        color: var(--text-primary);
     }
-    .saas-table tbody tr:hover td {
-        background-color: #FAFCFF !important;
-    }
-
     .client-avatar {
-        width: 38px;
-        height: 38px;
+        width: 40px;
+        height: 40px;
         border-radius: 12px;
-        background: #F1F5F9;
-        color: #0F172A;
+        background: var(--brand-active-bg);
+        color: var(--brand-text-accent);
         display: inline-flex;
         align-items: center;
         justify-content: center;
         font-weight: 800;
-        font-size: 0.9rem;
-        border: 1px solid #E2E8F0;
+        font-size: 0.95rem;
+        border: 1px solid var(--brand-primary);
         flex-shrink: 0;
     }
-
-    .btn-detail-client {
-        background-color: #0F172A;
-        color: #ffffff;
-        border: 1px solid #0F172A;
-        border-radius: 9999px;
+    .nav-pills .nav-link.ssc-tab {
+        color: var(--text-secondary);
+        background: var(--bg-surface);
+        border: 1px solid var(--border-color);
         font-weight: 700;
-        font-size: 0.82rem;
-        padding: 0.45rem 1.15rem;
-        transition: all 0.2s ease;
-        text-decoration: none;
-        display: inline-flex;
-        align-items: center;
-        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+        font-size: 0.85rem;
     }
-    .btn-detail-client:hover {
-        background-color: #D91616;
-        border-color: #D91616;
-        color: #ffffff;
-        transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(217, 22, 22, 0.25);
+    .nav-pills .nav-link.ssc-tab.active {
+        background: var(--brand-primary);
+        color: var(--brand-on-primary);
+        border-color: var(--brand-primary);
     }
 </style>
 
 <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
     <div>
-        <div class="d-flex align-items-center gap-2 mb-1">
-            <h2 class="fw-bolder text-dark mb-0" style="letter-spacing: -0.6px; font-weight: 850;">
-                <i class="fa-solid fa-users text-danger me-2"></i>Directorio de Clientes
-            </h2>
-            <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill px-2.5 py-1 small fw-bold">Garantías & CRM</span>
-        </div>
-        <p class="text-muted small mb-0">Base de clientes compradores, garantías asociadas e historial de compras</p>
+        <span class="badge rounded-pill px-3 py-1 mb-1" style="background: var(--brand-active-bg); color: var(--brand-text-accent); font-size: 0.74rem; font-weight: 700;">
+            CARTERA Y CRM
+        </span>
+        <h2 class="fw-bolder text-brand-black mb-0" style="letter-spacing: -0.5px;">
+            <i class="fa-solid fa-users me-2" style="color: var(--brand-text-accent);"></i>Clientes y Cuentas
+        </h2>
+        <p class="text-muted small mb-0 mt-1">Gestiona cuentas de clientes, carga de facturas, abonos y compradores POS.</p>
     </div>
-    
-    <!-- Buscador de Clientes -->
-    <div class="saas-search-pill d-flex align-items-center" style="max-width: 400px; width: 100%;">
-        <i class="fa-solid fa-magnifying-glass text-muted ms-2 me-2"></i>
-        <input type="text" id="buscadorClientes" class="form-control ps-1" placeholder="Buscar por Nombre, Cédula o Celular...">
+
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <div class="saas-search-pill d-flex align-items-center" style="min-width: 260px;">
+            <i class="fa-solid fa-magnifying-glass text-muted me-2"></i>
+            <input type="text" id="buscadorClientes" class="form-control ps-1" placeholder="Buscar nombre, CC/NIT o teléfono...">
+        </div>
+        <button type="button" class="btn btn-ssc-primary rounded-pill px-4 py-2 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalNuevoCliente">
+            <i class="fa-solid fa-user-plus me-1"></i> Nuevo Cliente
+        </button>
     </div>
 </div>
 
-<div class="saas-table-card mb-4 position-relative">
-    <div class="table-responsive">
-        <table class="table saas-table table-sm mb-0 align-middle w-100" id="tablaClientes">
-            <thead class="text-nowrap">
-                <tr>
-                    <th class="ps-4" style="min-width: 200px;">CLIENTE</th>
-                    <th style="min-width: 170px;">CONTACTO</th>
-                    <th style="min-width: 180px;">CORREO ELECTRÓNICO</th>
-                    <th style="min-width: 160px;">DIRECCIÓN</th>
-                    <th class="text-center pe-4" style="width: 120px;">ACCIONES</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for cliente in clientes %}
-                <tr>
-                    <td class="ps-4">
-                        <div class="d-flex align-items-center gap-2.5">
-                            <div class="client-avatar">
-                                {{ (cliente.nombre or 'C')[0]|upper }}
-                            </div>
-                            <div>
-                                <div class="fw-bold text-dark fs-6">{{ cliente.nombre }}</div>
-                                <div class="small text-muted font-monospace"><i class="fa-regular fa-id-card me-1 text-danger"></i>CC: {{ cliente.documento }}</div>
-                            </div>
-                        </div>
-                    </td>
-                    <td>
-                        <div class="d-flex align-items-center">
-                            <span class="fw-semibold text-dark me-2"><i class="fa-solid fa-phone small text-muted me-1.5"></i>{{ cliente.telefono }}</span>
-                            {% if cliente.telefono %}
-                            <a href="https://wa.me/57{{ cliente.telefono|replace(' ', '') }}" target="_blank" class="btn btn-sm btn-outline-success rounded-pill py-0.5 px-2.5 fw-bold" style="font-size: 0.72rem;" title="Contactar por WhatsApp">
-                                <i class="fa-brands fa-whatsapp me-1"></i> WhatsApp
-                            </a>
-                            {% endif %}
-                        </div>
-                    </td>
-                    <td class="text-muted small">
-                        {% if cliente.email %}
-                            <i class="fa-regular fa-envelope text-muted me-1.5"></i>{{ cliente.email }}
+<!-- KPIs -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="kpi-card-ssc d-flex justify-content-between align-items-center">
+            <div>
+                <div class="text-muted small fw-bold text-uppercase">Clientes con Cuenta</div>
+                <div class="fs-3 fw-bolder font-mono-data mt-1">{{ clientes_cuenta|length }}</div>
+            </div>
+            <div class="rounded-3 p-3" style="background: var(--brand-active-bg); color: var(--brand-text-accent);">
+                <i class="fa-solid fa-address-book fs-4"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="kpi-card-ssc d-flex justify-content-between align-items-center">
+            <div>
+                <div class="text-muted small fw-bold text-uppercase">Cuentas con Saldo</div>
+                <div class="fs-3 fw-bolder font-mono-data mt-1 text-warning">{{ clientes_con_deuda }}</div>
+            </div>
+            <div class="rounded-3 p-3 bg-warning bg-opacity-10 text-warning">
+                <i class="fa-solid fa-file-invoice-dollar fs-4"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="kpi-card-ssc d-flex justify-content-between align-items-center" style="border-left: 4px solid var(--brand-primary);">
+            <div>
+                <div class="text-muted small fw-bold text-uppercase">Cartera Total por Cobrar</div>
+                <div class="fs-3 fw-bolder font-mono-data mt-1" style="color: var(--brand-text-accent);">${{ cartera_total|cop }}</div>
+            </div>
+            <div class="rounded-3 p-3" style="background: var(--brand-active-bg); color: var(--brand-text-accent);">
+                <i class="fa-solid fa-sack-dollar fs-4"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Pestañas -->
+<ul class="nav nav-pills gap-2 mb-3" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link ssc-tab rounded-pill px-4 active" id="tab-cuentas-btn" data-bs-toggle="pill" data-bs-target="#tab-cuentas" type="button" role="tab">
+            <i class="fa-solid fa-wallet me-1"></i> Cuentas de Clientes ({{ clientes_cuenta|length }})
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link ssc-tab rounded-pill px-4" id="tab-pos-btn" data-bs-toggle="pill" data-bs-target="#tab-pos" type="button" role="tab">
+            <i class="fa-solid fa-receipt me-1"></i> Compradores Celulares / POS ({{ compradores_pos|length }})
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content">
+    <!-- TAB 1: CLIENTES CON CUENTA -->
+    <div class="tab-pane fade show active" id="tab-cuentas" role="tabpanel">
+        <div class="saas-table-card mb-4">
+            <div class="table-responsive">
+                <table class="table saas-table mb-0 align-middle w-100" id="tablaClientesCuenta">
+                    <thead class="text-nowrap">
+                        <tr>
+                            <th class="ps-4">Cliente</th>
+                            <th>Contacto</th>
+                            <th class="text-end">Total Crédito</th>
+                            <th class="text-end">Total Abonado</th>
+                            <th class="text-end">Saldo Pendiente</th>
+                            <th class="text-center">Estado</th>
+                            <th class="text-center pe-4">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in clientes_cuenta %}
+                        <tr class="searchable-client-row">
+                            <td class="ps-4">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="client-avatar">{{ (c.nombre_o_razon_social or 'C')[0]|upper }}</div>
+                                    <div>
+                                        <div class="fw-bold">{{ c.nombre_o_razon_social }}</div>
+                                        <div class="small text-muted font-mono-data"><i class="fa-regular fa-id-card me-1"></i>{{ c.documento_o_nit }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold small"><i class="fa-solid fa-phone me-1 text-muted"></i>{{ c.telefono }}</div>
+                                {% if c.email %}
+                                <div class="small text-muted"><i class="fa-regular fa-envelope me-1"></i>{{ c.email }}</div>
+                                {% endif %}
+                            </td>
+                            <td class="text-end font-mono-data fw-semibold">${{ c.total_credito|cop }}</td>
+                            <td class="text-end font-mono-data fw-semibold text-primary">${{ c.total_abonado|cop }}</td>
+                            <td class="text-end font-mono-data fw-bolder {% if c.deuda_total > 0 %}text-danger{% elif c.deuda_total < 0 %}text-info{% else %}text-success{% endif %}">
+                                ${{ c.deuda_total|cop }}
+                            </td>
+                            <td class="text-center">
+                                {% if c.deuda_total > 0 %}
+                                    <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill px-3 py-1">Con Deuda</span>
+                                {% elif c.deuda_total < 0 %}
+                                    <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 rounded-pill px-3 py-1">Saldo a Favor</span>
+                                {% else %}
+                                    <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-3 py-1">Al Día</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center pe-4">
+                                <div class="d-flex justify-content-center align-items-center gap-2 flex-nowrap">
+                                    <a href="{{ url_for('celulares_bp.gestion_cuenta', cliente_id=c.id) }}" class="btn btn-sm btn-ssc-primary rounded-pill px-3 fw-bold text-nowrap">
+                                        <i class="fa-solid fa-file-invoice-dollar me-1"></i> Gestión de Cuenta
+                                    </a>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5"
+                                            title="Editar datos"
+                                            onclick="abrirModalEditarCliente({{ c.id }}, {{ c.nombre_o_razon_social|tojson }}, {{ c.documento_o_nit|tojson }}, {{ c.telefono|tojson }}, {{ (c.email or '')|tojson }}, {{ (c.direccion or '')|tojson }})">
+                                        <i class="fa-solid fa-pen"></i>
+                                    </button>
+                                    {% if current_user.rol == 'admin' %}
+                                    <form method="POST" action="{{ url_for('celulares_bp.eliminar_cliente', cliente_id=c.id) }}" class="d-inline"
+                                          onsubmit="return confirm('¿Eliminar al cliente {{ c.nombre_o_razon_social }} y su historial?');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2.5"
+                                                {% if c.deuda_total > 0 %}disabled title="No se puede eliminar con deuda pendiente"{% else %}title="Eliminar cliente"{% endif %}>
+                                            <i class="fa-solid fa-trash"></i>
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
                         {% else %}
-                            <span class="text-muted opacity-50">—</span>
-                        {% endif %}
-                    </td>
-                    <td class="text-muted small">
-                        {% if cliente.direccion %}
-                            <i class="fa-solid fa-location-dot text-danger opacity-75 me-1.5"></i>{{ cliente.direccion }}
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <i class="fa-solid fa-users-slash fs-2 mb-2 opacity-50 d-block"></i>
+                                <p class="mb-2 fw-semibold">No hay clientes con cuenta registrados aún.</p>
+                                <button type="button" class="btn btn-sm btn-ssc-primary rounded-pill px-3 fw-bold" data-bs-toggle="modal" data-bs-target="#modalNuevoCliente">
+                                    <i class="fa-solid fa-user-plus me-1"></i> Crear Primer Cliente
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: COMPRADORES HISTÓRICOS POS -->
+    <div class="tab-pane fade" id="tab-pos" role="tabpanel">
+        <div class="saas-table-card mb-4">
+            <div class="table-responsive">
+                <table class="table saas-table mb-0 align-middle w-100" id="tablaClientesPos">
+                    <thead class="text-nowrap">
+                        <tr>
+                            <th class="ps-4">Cliente</th>
+                            <th>Contacto</th>
+                            <th>Correo / Dirección</th>
+                            <th class="text-center pe-4">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sc in compradores_pos %}
+                        <tr class="searchable-client-row">
+                            <td class="ps-4">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="client-avatar">{{ (sc.nombre or 'C')[0]|upper }}</div>
+                                    <div>
+                                        <div class="fw-bold">{{ sc.nombre }}</div>
+                                        <div class="small text-muted font-mono-data"><i class="fa-regular fa-id-card me-1"></i>CC: {{ sc.documento }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold small"><i class="fa-solid fa-phone me-1 text-muted"></i>{{ sc.telefono }}</div>
+                                {% if sc.telefono %}
+                                <a href="https://wa.me/57{{ sc.telefono|replace(' ', '') }}" target="_blank" class="btn btn-sm btn-outline-success rounded-pill py-0 px-2 mt-1 fw-bold" style="font-size: 0.7rem;">
+                                    <i class="fa-brands fa-whatsapp me-1"></i> WhatsApp
+                                </a>
+                                {% endif %}
+                            </td>
+                            <td class="small text-muted">
+                                <div>{{ sc.email or '—' }}</div>
+                                <div>{{ sc.direccion or '' }}</div>
+                            </td>
+                            <td class="text-center pe-4">
+                                <div class="d-flex justify-content-center gap-2">
+                                    <a href="{{ url_for('celulares_bp.detalle_cliente', documento=sc.documento) }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold">
+                                        <i class="fa-solid fa-eye me-1"></i> Ver Ficha
+                                    </a>
+                                    {% if docs_cuentas.get(sc.documento) %}
+                                    <a href="{{ url_for('celulares_bp.gestion_cuenta', cliente_id=docs_cuentas[sc.documento]) }}" class="btn btn-sm btn-ssc-primary rounded-pill px-3 fw-bold">
+                                        <i class="fa-solid fa-file-invoice-dollar me-1"></i> Gestión de Cuenta
+                                    </a>
+                                    {% else %}
+                                    <form method="POST" action="{{ url_for('celulares_bp.crear_cliente') }}" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="nombre" value="{{ sc.nombre }}">
+                                        <input type="hidden" name="documento" value="{{ sc.documento }}">
+                                        <input type="hidden" name="telefono" value="{{ sc.telefono }}">
+                                        <input type="hidden" name="email" value="{{ sc.email or '' }}">
+                                        <input type="hidden" name="direccion" value="{{ sc.direccion or '' }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-warning rounded-pill px-3 fw-bold">
+                                            <i class="fa-solid fa-wallet me-1"></i> Abrir Cuenta
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
                         {% else %}
-                            <span class="text-muted opacity-50">—</span>
-                        {% endif %}
-                    </td>
-                    <td class="text-center pe-4">
-                        <a href="{{ url_for('celulares_bp.detalle_cliente', documento=cliente.documento) }}"
-                           class="btn-detail-client"
-                           title="Ver historial completo">
-                            <i class="fa-solid fa-eye me-1.5 text-danger"></i> Ver Ficha
-                        </a>
-                    </td>
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="5" class="text-center py-5 text-muted">
-                        <i class="fa-solid fa-users-slash fs-2 mb-2 opacity-50 d-block"></i>
-                        <p class="mb-0 fw-semibold">No hay clientes registrados aún.</p>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                        <tr>
+                            <td colspan="4" class="text-center py-5 text-muted">No hay compradores POS registrados aún.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Nuevo Cliente -->
+<div class="modal fade" id="modalNuevoCliente" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header border-0" style="background: var(--brand-primary); color: #121212;">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-user-plus me-2"></i>Registrar Nuevo Cliente</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('celulares_bp.crear_cliente') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body p-4 d-flex flex-column gap-3">
+                    <div>
+                        <label class="form-label small fw-bold text-uppercase">Nombre o Razón Social <span class="text-danger">*</span></label>
+                        <input type="text" name="nombre" class="form-control" placeholder="Ej: Carlos Pérez / Inversiones SAS" required>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-uppercase">Cédula / NIT <span class="text-danger">*</span></label>
+                            <input type="text" name="documento" class="form-control font-mono-data" placeholder="Ej: 1098765432" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-uppercase">Teléfono <span class="text-danger">*</span></label>
+                            <input type="text" name="telefono" class="form-control font-mono-data" placeholder="Ej: 3001234567" required>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="form-label small fw-bold text-uppercase">Correo Electrónico</label>
+                        <input type="email" name="email" class="form-control" placeholder="Opcional">
+                    </div>
+                    <div>
+                        <label class="form-label small fw-bold text-uppercase">Dirección</label>
+                        <input type="text" name="direccion" class="form-control" placeholder="Opcional">
+                    </div>
+                </div>
+                <div class="modal-footer border-0 px-4 pb-4">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-ssc-primary rounded-pill px-4 fw-bold">
+                        <i class="fa-solid fa-check me-1"></i> Guardar Cliente
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Editar Cliente -->
+<div class="modal fade" id="modalEditarCliente" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header border-0" style="background: var(--bg-subtle);">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-pen me-2" style="color: var(--brand-text-accent);"></i>Editar Datos del Cliente</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" id="formEditarCliente">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body p-4 d-flex flex-column gap-3">
+                    <div>
+                        <label class="form-label small fw-bold text-uppercase">Nombre o Razón Social <span class="text-danger">*</span></label>
+                        <input type="text" name="nombre" id="edit_cli_nombre" class="form-control" required>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-uppercase">Cédula / NIT <span class="text-danger">*</span></label>
+                            <input type="text" name="documento" id="edit_cli_doc" class="form-control font-mono-data" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-uppercase">Teléfono <span class="text-danger">*</span></label>
+                            <input type="text" name="telefono" id="edit_cli_tel" class="form-control font-mono-data" required>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="form-label small fw-bold text-uppercase">Correo Electrónico</label>
+                        <input type="email" name="email" id="edit_cli_email" class="form-control">
+                    </div>
+                    <div>
+                        <label class="form-label small fw-bold text-uppercase">Dirección</label>
+                        <input type="text" name="direccion" id="edit_cli_dir" class="form-control">
+                    </div>
+                </div>
+                <div class="modal-footer border-0 px-4 pb-4">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-ssc-primary rounded-pill px-4 fw-bold">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const input = document.getElementById('buscadorClientes');
-        const rows = document.querySelectorAll('#tablaClientes tbody tr');
-
+document.addEventListener('DOMContentLoaded', function() {
+    const input = document.getElementById('buscadorClientes');
+    if (input) {
         input.addEventListener('keyup', function(e) {
             const term = e.target.value.toLowerCase();
-            rows.forEach(row => {
-                if(row.innerText.toLowerCase().includes(term)){
-                    row.style.display = '';
-                } else {
-                    row.style.display = 'none';
-                }
+            document.querySelectorAll('.searchable-client-row').forEach(row => {
+                row.style.display = row.innerText.toLowerCase().includes(term) ? '' : 'none';
             });
         });
-    });
+    }
+});
+
+function abrirModalEditarCliente(id, nombre, doc, tel, email, dir) {
+    document.getElementById('formEditarCliente').action = `/celulares/clientes/${id}/editar`;
+    document.getElementById('edit_cli_nombre').value = nombre || '';
+    document.getElementById('edit_cli_doc').value = doc || '';
+    document.getElementById('edit_cli_tel').value = tel || '';
+    document.getElementById('edit_cli_email').value = email || '';
+    document.getElementById('edit_cli_dir').value = dir || '';
+    new bootstrap.Modal(document.getElementById('modalEditarCliente')).show();
+}
 </script>
 {% endblock %}

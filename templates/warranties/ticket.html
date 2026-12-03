@@ -68,12 +68,24 @@
             html, body {
                 height: auto !important;
                 overflow: visible !important;
+                background: #FFFFFF !important;
+                background-color: #FFFFFF !important;
+                color: #000000 !important;
                 page-break-inside: avoid !important;
                 break-inside: avoid !important;
             }
             * {
+                background: transparent !important;
+                background-color: transparent !important;
+                background-image: none !important;
+                color: #000000 !important;
+                box-shadow: none !important;
                 page-break-inside: avoid !important;
                 break-inside: avoid !important;
+            }
+            .bg-dark {
+                background-color: #000000 !important;
+                color: #FFFFFF !important;
             }
             .d-print-none {
                 display: none !important;
@@ -84,9 +96,9 @@
 <body onload="window.print()">
 
     <div class="ticket-header text-center border-bottom">
-        <img src="{{ url_for('static', filename='img/logo_ticket.png') }}?v=2" alt="Logo RC" style="max-height: 45px; width: auto; margin-bottom: 2px;">
-        <h2 class="fw-bold" style="margin-bottom: 1px; line-height: 1.1;">RedCover</h2>
-        <p class="small fw-bold" style="margin-top: 0; margin-bottom: 4px;">NIT: 1013679035-0</p>
+        <img src="{{ url_for('static', filename='img/logo_ticket.png') }}?v=3" alt="Logo SSC STORE" style="max-height: 45px; width: auto; margin-bottom: 4px;">
+        <h2 class="fw-bold" style="margin-bottom: 2px; line-height: 1.1;">SSC STORE</h2>
+        <p class="small fw-bold" style="margin-top: 0; margin-bottom: 4px; letter-spacing: 0.12em;">TODO EN UN SOLO LUGAR</p>
         <p class="small" style="margin-bottom: 4px;">SOPORTE TÉCNICO Y GARANTÍAS</p>
     </div>
 
@@ -168,7 +180,7 @@
         {% if not phone.startswith('57') and phone|length == 10 %}
             {% set phone = '57' ~ phone %}
         {% endif %}
-        {% set mensaje = "Hola " ~ warranty.sale.cliente.nombre ~ "! Aquí tienes tu ticket de ingreso de garantía en RedCover: " ~ request.url %}
+        {% set mensaje = "Hola " ~ warranty.sale.cliente.nombre ~ "! Aquí tienes tu ticket de ingreso de garantía en SSC STORE: " ~ request.url %}
         <div class="d-print-none text-center">
             <a href="https://wa.me/{{ phone }}?text={{ mensaje|urlencode }}" 
                target="_blank" 
