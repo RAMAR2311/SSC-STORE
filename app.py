@@ -16,7 +16,7 @@ def create_app():
     # Configuración mediante variables de entorno (con fallback inteligente a SQLite si Postgres no está activo)
     app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'dev-key-super-secreta')
     
-    raw_db_url = os.environ.get('DATABASE_URL') or os.environ.get('SQLALCHEMY_DATABASE_URI') or 'postgresql://postgres:admin123@localhost:5432/RC'
+    raw_db_url = os.environ.get('DATABASE_URL') or os.environ.get('SQLALCHEMY_DATABASE_URI') or 'postgresql://postgres:admin123@localhost:5432/SSC-STORE'
     
     # Verificar si PostgreSQL está disponible
     if raw_db_url and raw_db_url.startswith('postgresql'):
@@ -322,16 +322,16 @@ if __name__ == '__main__':
         os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
         
         # Verificamos e instanciamos al Administrador si no existe
-        if not User.query.filter_by(email='admin@redcover.com').first():
+        if not User.query.filter_by(email='admin@sscstore.com').first():
             master_admin = User(
                 nombre='Administrador Principal',
-                email='admin@redcover.com',
+                email='admin@sscstore.com',
                 password_hash=generate_password_hash('Admin123'),
                 rol='admin' # Rol dictaminado por los requerimientos
             )
             db.session.add(master_admin)
             db.session.commit()
-            print("[INFO] Usuario maestro 'admin@redcover.com' fue creado automáticamente.")
+            print("[INFO] Usuario maestro 'admin@sscstore.com' fue creado automáticamente.")
             
     port = int(os.environ.get('PORT', 5001))
     print(f"\n[INFO] Servidor iniciado correctamente en puerto {port}.")
