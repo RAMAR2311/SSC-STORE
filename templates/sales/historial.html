@@ -4,10 +4,10 @@
 <style>
     /* Estilos SaaS Corporativo - Historial de Operaciones con Relieve y Volumen */
     .saas-kpi-mini {
-        background: #FFFFFF;
+        background: var(--bg-surface);
         border-radius: 20px;
-        border: 1.5px solid #CBD5E1;
-        box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 4px 10px -2px rgba(15, 23, 42, 0.04);
+        border: 1.5px solid var(--border-color);
+        box-shadow: var(--shadow-soft);
         padding: 1.25rem 1.2rem;
         transition: all 0.28s cubic-bezier(0.165, 0.84, 0.44, 1);
         position: relative;
@@ -29,23 +29,23 @@
     }
 
     .btn-hist-excel {
-        background-color: #ffffff;
-        color: #0F172A;
-        border: 1px solid #E2E8F0;
+        background-color: var(--bg-surface);
+        color: var(--text-primary);
+        border: 1px solid var(--border-color);
         border-radius: 9999px;
         font-weight: 700;
         font-size: 0.88rem;
         padding: 0.62rem 1.35rem;
         transition: all 0.25s ease;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+        box-shadow: var(--shadow-soft);
         display: inline-flex;
         align-items: center;
         text-decoration: none;
     }
     .btn-hist-excel:hover {
-        background-color: #F8FAFC;
+        background-color: var(--bg-subtle);
         border-color: rgba(16, 185, 129, 0.5);
-        color: #0F172A;
+        color: var(--text-primary);
         transform: translateY(-2px);
         box-shadow: 0 6px 16px rgba(16, 185, 129, 0.15);
     }
@@ -72,10 +72,10 @@
     }
 
     .saas-table-card {
-        background: #ffffff;
+        background: var(--bg-surface);
         border-radius: 22px;
-        border: 1px solid rgba(226, 232, 240, 0.95);
-        box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.04);
+        border: 1px solid var(--border-color);
+        box-shadow: var(--shadow-soft);
         overflow: hidden;
     }
     .saas-table {
@@ -102,20 +102,20 @@
     .saas-table tbody td {
         padding: 0.95rem 0.85rem;
         vertical-align: middle;
-        border-bottom: 1px solid #F1F5F9;
-        color: #334155;
+        border-bottom: 1px solid var(--border-color);
+        color: var(--text-primary);
         transition: background-color 0.18s ease;
     }
     .saas-table tbody tr:hover td {
-        background-color: #FAFCFF !important;
+        background-color: var(--bg-subtle) !important;
     }
 
     .filter-card-saas {
-        background: #FFFFFF;
+        background: var(--bg-surface);
         border-radius: 20px;
-        border: 1px solid rgba(226, 232, 240, 0.95);
+        border: 1px solid var(--border-color);
         padding: 1.35rem;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.02);
+        box-shadow: var(--shadow-soft);
     }
 </style>
 

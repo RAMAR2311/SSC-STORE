@@ -108,15 +108,15 @@
         width: 58px;
         height: 58px;
         border-radius: 18px;
-        background: #F8FAFC;
-        border: 1.5px solid #E2E8F0;
+        background: var(--bg-subtle);
+        border: 1.5px solid var(--border-color);
         display: inline-flex;
         align-items: center;
         justify-content: center;
         font-size: 1.5rem;
         color: #DC2626;
         flex-shrink: 0;
-        box-shadow: 0 4px 10px rgba(15, 23, 42, 0.05);
+        box-shadow: var(--shadow-soft);
         transition: transform 0.3s ease;
     }
     .rc-showcase-card:hover .rc-icon-squircle {
@@ -140,22 +140,22 @@
         box-shadow: 0 4px 14px rgba(220, 38, 38, 0.3);
     }
     .rc-pill-badge-outline {
-        background: #F8FAFC;
-        color: #0F172A;
-        border: 1.5px solid #CBD5E1;
-        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+        background: var(--bg-subtle);
+        color: var(--text-primary);
+        border: 1.5px solid var(--border-color);
+        box-shadow: var(--shadow-soft);
     }
 
     /* Tipografía y Textos de Tarjeta */
     .rc-card-title {
-        color: #475569;
+        color: var(--text-secondary);
         font-size: 1.05rem;
         font-weight: 700;
         letter-spacing: -0.2px;
         margin-bottom: 0.35rem;
     }
     .rc-card-amount {
-        color: #0F172A;
+        color: var(--text-primary);
         font-weight: 850;
         font-size: 2.35rem;
         line-height: 1.15;
@@ -163,7 +163,7 @@
         margin-bottom: 0.65rem;
     }
     .rc-card-subtitle {
-        color: #64748B;
+        color: var(--text-secondary);
         font-size: 0.92rem;
         font-weight: 600;
         display: flex;
@@ -178,10 +178,10 @@
         justify-content: space-between;
         padding-top: 1rem;
         margin-top: 1rem;
-        border-top: 1px dashed rgba(226, 215, 205, 0.8);
+        border-top: 1px dashed var(--border-color);
         font-size: 0.88rem;
         font-weight: 700;
-        color: #475569;
+        color: var(--text-secondary);
     }
 
     /* Botón Principal de la Tarjeta tipo mockup (píldora oscura) */
@@ -211,10 +211,10 @@
         box-shadow: 0 10px 24px rgba(217, 22, 22, 0.35);
     }
     .rc-card-cta-btn-outline {
-        background: #FFFFFF;
-        color: #0E1726;
-        border: 1.5px solid #E2E8F0;
-        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.03);
+        background: var(--bg-surface);
+        color: var(--text-primary);
+        border: 1.5px solid var(--border-color);
+        box-shadow: var(--shadow-soft);
     }
     .rc-card-cta-btn-outline:hover {
         background: #D91616;
@@ -225,11 +225,11 @@
 
     /* Barra de Accesos Rápidos del Dashboard */
     .rc-quick-strip {
-        background: #FFFFFF;
+        background: var(--bg-surface);
         border-radius: 20px;
-        border: 1px solid rgba(226, 232, 240, 0.9);
+        border: 1px solid var(--border-color);
         padding: 0.85rem 1.5rem;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.02);
+        box-shadow: var(--shadow-soft);
     }
 </style>
 
@@ -439,7 +439,7 @@
 
     <!-- 3. Tarjeta: Alertas Críticas de Stock -->
     <div class="col-lg-4 col-md-6 col-12">
-        <div class="rc-showcase-card h-100" style="border-color: rgba(217, 22, 22, 0.45); background: radial-gradient(circle at 10% 10%, #FFFFFF 0%, #FEF5F5 100%);">
+        <div class="rc-showcase-card h-100" style="border-color: rgba(217, 22, 22, 0.45);">
             <div>
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <div class="d-flex align-items-center gap-2">

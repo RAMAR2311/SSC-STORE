@@ -309,7 +309,7 @@
                 {% endif %}
             </div>
             {% endif %}
-            <div><strong>Excedente Pagado:</strong> ${{ venta.monto_total|cop }}</div>
+            <div><strong>Excedente Pagado:</strong> ${{ [0, ((venta.monto_total or 0) - (venta.recargo_cash24_7 or 0))]|max|cop }}</div>
         </div>
         {% endif %}
         {% set ns = namespace(subtotal=0, total_retomas=0) %}
@@ -344,7 +344,7 @@
             {% if venta.retomas_asociadas %}
                 <span>${{ [0, (ns.subtotal - ns.total_retomas)]|max|cop }}</span>
             {% else %}
-                <span>${{ (venta.monto_total)|cop }}</span>
+                <span>${{ [0, ((venta.monto_total or 0) - (venta.recargo_cash24_7 or 0))]|max|cop }}</span>
             {% endif %}
         </div>
         
@@ -352,10 +352,17 @@
         <!-- Desglose de pagos mixtos -->
         <div style="margin-top: 15px; padding-top: 10px; border-top: 1px dashed #ccc;">
             <p style="font-weight: 700; font-size: 0.9rem; margin-bottom: 8px; text-align: center;">DESGLOSE DE PAGOS:</p>
+            {% set ns_pago = namespace(recargo_pendiente=(venta.recargo_cash24_7 or 0)) %}
             {% for pago in venta.pagos %}
+            {% set monto_mostrar = pago.monto %}
+            {% if pago.metodo_pago == 'cash24_7' and ns_pago.recargo_pendiente > 0 %}
+                {% set descuento_oculto = [pago.monto, ns_pago.recargo_pendiente]|min %}
+                {% set monto_mostrar = pago.monto - descuento_oculto %}
+                {% set ns_pago.recargo_pendiente = ns_pago.recargo_pendiente - descuento_oculto %}
+            {% endif %}
             <div style="display: flex; justify-content: space-between; font-size: 0.85rem; padding: 3px 0;">
                 <span style="text-transform: capitalize;">{{ pago.metodo_pago|metodo_pago_label }}:</span>
-                <span style="font-weight: 700;">${{ (pago.monto)|cop }}</span>
+                <span style="font-weight: 700;">${{ (monto_mostrar)|cop }}</span>
             </div>
             {% endfor %}
         </div>

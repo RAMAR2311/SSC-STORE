@@ -188,6 +188,7 @@ class Sale(db.Model):
     vendedor_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     fecha_venta = db.Column(db.DateTime, default=obtener_hora_bogota)
     monto_total = db.Column(db.Numeric(10, 2), nullable=False, default=0.0)
+    recargo_cash24_7 = db.Column(db.Numeric(10, 2), nullable=False, default=0.0, server_default='0.00')
     metodo_pago = db.Column(db.String(50), nullable=False, default='efectivo')
     tipo_venta = db.Column(db.String(50), nullable=False, server_default='general') # 'general' o 'celulares'
     sucursal = db.Column(db.String(100), nullable=False, default='LOCAL 136')

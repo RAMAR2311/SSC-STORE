@@ -295,7 +295,7 @@
                     </div>
 
                     <!-- Caja de Diferencia Calculada en Tiempo Real -->
-                    <div id="diferencia_box" class="alert rounded-4 text-center py-3 mb-3 transition-all border-0 shadow-sm" style="background-color: #F8FAFC;">
+                    <div id="diferencia_box" class="alert rounded-4 text-center py-3 mb-3 transition-all border-0 shadow-sm" style="background-color: var(--bg-subtle);">
                         <span class="d-block fw-bold text-muted mb-1 extra-small text-uppercase" style="letter-spacing: 0.5px;">Diferencia de Caja</span>
                         <h3 id="diferencia_monto" class="fw-bolder m-0 text-dark" style="font-size: 1.85rem;">$0</h3>
                         <span id="diferencia_label" class="badge rounded-pill px-3 py-1 bg-secondary mt-2">Esperando entrada...</span>
@@ -378,9 +378,10 @@
 
             if (inputFisico.value === "") {
                 // Estado inicial
-                boxDiferencia.style.backgroundColor = "#F8FAFC";
+                boxDiferencia.style.backgroundColor = "var(--bg-subtle)";
                 montoDiferencia.className = "fw-bolder m-0 text-muted";
                 labelDiferencia.className = "badge rounded-pill px-3 py-1 bg-secondary mt-2";
+                labelDiferencia.style.backgroundColor = "";
                 labelDiferencia.innerText = "Esperando entrada física...";
                 return;
             }
@@ -390,21 +391,23 @@
                 boxDiferencia.style.backgroundColor = "rgba(34, 197, 94, 0.12)";
                 montoDiferencia.className = "fw-bolder m-0 text-success";
                 labelDiferencia.className = "badge rounded-pill px-3 py-1 bg-success mt-2";
+                labelDiferencia.style.backgroundColor = "";
                 labelDiferencia.innerText = "¡Caja Cuadrada Perfectamente!";
             } else if (diferencia < 0) {
                 // Faltante
                 boxDiferencia.style.backgroundColor = "rgba(239, 68, 68, 0.12)";
                 montoDiferencia.className = "fw-bolder m-0 text-danger";
                 labelDiferencia.className = "badge rounded-pill px-3 py-1 bg-danger mt-2";
+                labelDiferencia.style.backgroundColor = "";
                 labelDiferencia.innerText = "Faltante (Pérdida)";
                 obsDiferencia.classList.remove('d-none');
                 obsDiferencia.required = true;
             } else {
                 // Sobrante
                 boxDiferencia.style.backgroundColor = "rgba(245, 158, 11, 0.12)";
-                montoDiferencia.className = "fw-bolder m-0 text-dark";
-                labelDiferencia.className = "badge rounded-pill px-3 py-1 text-dark mt-2";
-                labelDiferencia.style.backgroundColor = "#FDE68A";
+                montoDiferencia.className = "fw-bolder m-0 text-warning";
+                labelDiferencia.className = "badge rounded-pill px-3 py-1 bg-warning mt-2";
+                labelDiferencia.style.backgroundColor = "";
                 labelDiferencia.innerText = "Sobrante de Caja";
                 obsDiferencia.classList.remove('d-none');
                 obsDiferencia.required = true;

@@ -26,43 +26,43 @@
     }
 
     .btn-inv-excel {
-        background-color: #ffffff;
-        color: #0F172A;
-        border: 1.5px solid #E2E8F0;
+        background-color: var(--bg-surface);
+        color: var(--text-primary);
+        border: 1.5px solid var(--border-color);
         border-radius: 9999px;
         font-weight: 700;
         font-size: 0.88rem;
         padding: 0.62rem 1.35rem;
         transition: all 0.25s ease;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+        box-shadow: var(--shadow-soft);
         display: inline-flex;
         align-items: center;
     }
     .btn-inv-excel:hover {
-        background-color: #F8FAFC;
+        background-color: var(--bg-subtle);
         border-color: rgba(16, 185, 129, 0.5);
-        color: #0F172A;
+        color: var(--text-primary);
         transform: translateY(-2px);
         box-shadow: 0 6px 16px rgba(16, 185, 129, 0.15);
     }
 
     /* Buscador SaaS Moderno */
     .saas-search-card {
-        background: #ffffff;
+        background: var(--bg-surface);
         border-radius: 18px;
         padding: 1rem 1.25rem;
-        border: 1px solid rgba(226, 232, 240, 0.95);
-        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.03);
+        border: 1px solid var(--border-color);
+        box-shadow: var(--shadow-soft);
     }
     .saas-search-pill-box {
-        background: #F8FAFC;
+        background: var(--bg-subtle);
         border-radius: 9999px;
-        border: 1.5px solid #E2E8F0;
+        border: 1.5px solid var(--border-color);
         padding: 0.25rem 0.6rem;
         transition: all 0.25s ease;
     }
     .saas-search-pill-box:focus-within {
-        background: #ffffff;
+        background: var(--bg-surface);
         border-color: #DC2626;
         box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.12);
     }
@@ -70,16 +70,17 @@
         border: none !important;
         background: transparent !important;
         box-shadow: none !important;
+        color: var(--text-primary) !important;
         font-size: 0.9rem;
         font-weight: 500;
     }
 
     /* Contenedor y Tabla SaaS */
     .saas-table-card {
-        background: #ffffff;
+        background: var(--bg-surface);
         border-radius: 22px;
-        border: 1px solid rgba(226, 232, 240, 0.95);
-        box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.04);
+        border: 1px solid var(--border-color);
+        box-shadow: var(--shadow-soft);
         overflow: hidden;
     }
     .saas-table {
@@ -106,19 +107,19 @@
     .saas-table tbody td {
         padding: 1rem 0.85rem;
         vertical-align: middle;
-        border-bottom: 1px solid #F1F5F9;
-        color: #334155;
+        border-bottom: 1px solid var(--border-color);
+        color: var(--text-primary);
         transition: background-color 0.18s ease;
     }
     .saas-table tbody tr:hover td {
-        background-color: #FAFCFF !important;
+        background-color: var(--bg-subtle) !important;
     }
 
     /* Badges de Stock Píldora */
     .stock-badge-low {
-        background: rgba(220, 38, 38, 0.08);
-        color: #DC2626;
-        border: 1px solid rgba(220, 38, 38, 0.25);
+        background: rgba(220, 38, 38, 0.12);
+        color: #EF4444;
+        border: 1px solid rgba(220, 38, 38, 0.3);
         font-weight: 700;
         border-radius: 9999px;
         padding: 0.35rem 0.85rem;
@@ -127,9 +128,9 @@
         align-items: center;
     }
     .stock-badge-normal {
-        background: #F8FAFC;
-        color: #1E293B;
-        border: 1px solid #E2E8F0;
+        background: var(--bg-subtle);
+        color: var(--text-primary);
+        border: 1px solid var(--border-color);
         font-weight: 700;
         border-radius: 9999px;
         padding: 0.35rem 0.85rem;
@@ -140,9 +141,9 @@
 
     /* Botón Variantes */
     .btn-variantes-pill {
-        background: #ffffff;
-        color: #0F172A;
-        border: 1.5px solid #E2E8F0;
+        background: var(--bg-surface);
+        color: var(--text-primary);
+        border: 1.5px solid var(--border-color);
         border-radius: 9999px;
         font-weight: 700;
         font-size: 0.78rem;
@@ -153,7 +154,7 @@
         text-decoration: none;
     }
     .btn-variantes-pill:hover {
-        background: #FEF2F2;
+        background: rgba(220, 38, 38, 0.12);
         border-color: #DC2626;
         color: #DC2626;
         transform: translateY(-1px);
@@ -167,12 +168,12 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        border: 1px solid #E2E8F0;
-        background: #ffffff;
-        color: #334155;
+        border: 1px solid var(--border-color);
+        background: var(--bg-surface);
+        color: var(--text-primary);
         transition: all 0.2s ease;
         text-decoration: none;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.03);
+        box-shadow: var(--shadow-soft);
     }
     .btn-table-action:hover {
         transform: translateY(-2px);
@@ -187,9 +188,9 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        border: 1px solid rgba(220, 38, 38, 0.2);
-        background: #FEF2F2;
-        color: #DC2626;
+        border: 1px solid rgba(220, 38, 38, 0.3);
+        background: rgba(220, 38, 38, 0.1);
+        color: #EF4444;
         transition: all 0.2s ease;
     }
     .btn-table-action-delete:hover {
@@ -204,11 +205,11 @@
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         font-size: 0.78rem;
         font-weight: 700;
-        color: #475569;
-        background: #F1F5F9;
+        color: var(--text-secondary);
+        background: var(--bg-subtle);
         padding: 0.22rem 0.55rem;
         border-radius: 6px;
-        border: 1px solid #E2E8F0;
+        border: 1px solid var(--border-color);
     }
 </style>
 

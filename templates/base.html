@@ -19,10 +19,16 @@
     <meta name="theme-color" content="#FFB300" id="metaThemeColor">
     <script>
         (function() {
-            const saved = localStorage.getItem('ssc_theme') || localStorage.getItem('rc_theme') || 'light';
-            if (!localStorage.getItem('ssc_theme')) {
-                localStorage.setItem('ssc_theme', saved);
+            const isLoginPage = {{ 'true' if request.endpoint in ['auth_bp.login', 'auth.login'] else 'false' }};
+            const storageKey = isLoginPage ? 'ssc_login_theme' : 'ssc_theme';
+            const defaultTheme = isLoginPage ? 'dark' : 'light';
+            const saved = isLoginPage
+                ? (localStorage.getItem('ssc_login_theme') || defaultTheme)
+                : (localStorage.getItem('ssc_theme') || localStorage.getItem('rc_theme') || defaultTheme);
+            if (!localStorage.getItem(storageKey)) {
+                localStorage.setItem(storageKey, saved);
             }
+            window.__sscThemeKey = storageKey;
             const isDark = saved === 'dark';
             document.documentElement.classList.toggle('dark', isDark);
             document.documentElement.setAttribute('data-bs-theme', saved);
@@ -923,6 +929,163 @@
             border-color: #2E2E32 !important;
         }
 
+        html.dark,
+        html[data-bs-theme="dark"] {
+            color-scheme: dark;
+        }
+
+        html[data-bs-theme="dark"] .btn-outline-secondary,
+        html.dark .btn-outline-secondary {
+            color: #D4D4D8 !important;
+            border-color: #3F3F46 !important;
+        }
+        html[data-bs-theme="dark"] .btn-outline-secondary:hover,
+        html.dark .btn-outline-secondary:hover {
+            background-color: #262629 !important;
+            color: #FFFFFF !important;
+            border-color: #52525B !important;
+        }
+
+        html[data-bs-theme="dark"] .text-black,
+        html.dark .text-black {
+            color: #F8FAFC !important;
+        }
+
+        /* Escudo global para estilos inline claros en módulos */
+        html[data-bs-theme="dark"] [style*="background: #fff"],
+        html[data-bs-theme="dark"] [style*="background:#fff"],
+        html[data-bs-theme="dark"] [style*="background: #FFF"],
+        html[data-bs-theme="dark"] [style*="background:#FFF"],
+        html[data-bs-theme="dark"] [style*="background-color: #fff"],
+        html[data-bs-theme="dark"] [style*="background-color:#fff"],
+        html[data-bs-theme="dark"] [style*="background-color: #FFF"],
+        html[data-bs-theme="dark"] [style*="background-color:#FFF"],
+        html[data-bs-theme="dark"] [style*="background: white"],
+        html[data-bs-theme="dark"] [style*="background-color: white"],
+        html.dark [style*="background: #fff"],
+        html.dark [style*="background: #FFF"],
+        html.dark [style*="background-color: #fff"],
+        html.dark [style*="background-color: #FFF"] {
+            background-color: #1C1C1E !important;
+            background-image: none !important;
+        }
+
+        html[data-bs-theme="dark"] [style*="background: #F8FAFC"],
+        html[data-bs-theme="dark"] [style*="background: #f8fafc"],
+        html[data-bs-theme="dark"] [style*="background-color: #F8FAFC"],
+        html[data-bs-theme="dark"] [style*="background-color: #f8fafc"],
+        html[data-bs-theme="dark"] [style*="background: #F1F5F9"],
+        html[data-bs-theme="dark"] [style*="background: #f1f5f9"],
+        html[data-bs-theme="dark"] [style*="background-color: #F1F5F9"],
+        html[data-bs-theme="dark"] [style*="background-color: #f1f5f9"],
+        html[data-bs-theme="dark"] [style*="background: #f8f9fa"],
+        html[data-bs-theme="dark"] [style*="background-color: #f8f9fa"],
+        html[data-bs-theme="dark"] [style*="background: rgba(15, 23, 42,"],
+        html[data-bs-theme="dark"] [style*="background: rgba(30, 41, 59,"],
+        html[data-bs-theme="dark"] [style*="linear-gradient(135deg, #f8f9fa"] {
+            background-color: #262629 !important;
+            background-image: none !important;
+        }
+
+        html[data-bs-theme="dark"] [style*="background: #FEF2F2"],
+        html[data-bs-theme="dark"] [style*="background: #fee2e2"],
+        html[data-bs-theme="dark"] [style*="background-color: #FFF5F5"] {
+            background-color: rgba(239, 68, 68, 0.16) !important;
+            border-color: rgba(239, 68, 68, 0.35) !important;
+        }
+        html[data-bs-theme="dark"] [style*="background: #FFFBEB"] {
+            background-color: rgba(245, 158, 11, 0.16) !important;
+            border-color: rgba(245, 158, 11, 0.35) !important;
+        }
+        html[data-bs-theme="dark"] [style*="background: #ECFDF5"] {
+            background-color: rgba(16, 185, 129, 0.16) !important;
+            border-color: rgba(16, 185, 129, 0.35) !important;
+        }
+
+        html[data-bs-theme="dark"] [style*="color: #0F172A"],
+        html[data-bs-theme="dark"] [style*="color: #0f172a"],
+        html[data-bs-theme="dark"] [style*="color: #1E293B"],
+        html[data-bs-theme="dark"] [style*="color: #1e293b"],
+        html[data-bs-theme="dark"] [style*="color: #334155"],
+        html[data-bs-theme="dark"] [style*="color: #111827"] {
+            color: #F8FAFC !important;
+        }
+
+        html[data-bs-theme="dark"] [style*="color: #475569"],
+        html[data-bs-theme="dark"] [style*="color: #64748B"],
+        html[data-bs-theme="dark"] [style*="color: #64748b"] {
+            color: #A1A1AA !important;
+        }
+
+        html[data-bs-theme="dark"] [style*="border-color: #E2E8F0"],
+        html[data-bs-theme="dark"] [style*="border-color: #e2e8f0"],
+        html[data-bs-theme="dark"] [style*="border-color: #CBD5E1"],
+        html[data-bs-theme="dark"] [style*="border-color: #cbd5e1"] {
+            border-color: #2E2E32 !important;
+        }
+
+        html[data-bs-theme="dark"] .nav-tabs {
+            border-bottom-color: #2E2E32 !important;
+        }
+        html[data-bs-theme="dark"] .nav-tabs .nav-link:not(.active) {
+            color: #A1A1AA !important;
+        }
+        html[data-bs-theme="dark"] .nav-tabs .nav-link.active {
+            background-color: #1C1C1E !important;
+            color: #FFD600 !important;
+            border-color: #2E2E32 #2E2E32 #1C1C1E !important;
+        }
+        html[data-bs-theme="dark"] .page-link {
+            background-color: #1C1C1E !important;
+            border-color: #2E2E32 !important;
+            color: #F8FAFC !important;
+        }
+        html[data-bs-theme="dark"] .page-item.active .page-link {
+            background-color: #FFB300 !important;
+            border-color: #FFB300 !important;
+            color: #121212 !important;
+        }
+
+        html[data-bs-theme="dark"] .text-black-50,
+        html.dark .text-black-50 {
+            color: rgba(248, 250, 252, 0.5) !important;
+        }
+
+        html[data-bs-theme="dark"] .table-light,
+        html[data-bs-theme="dark"] tr.table-light td,
+        html[data-bs-theme="dark"] tr.table-light th {
+            --bs-table-bg: #262629 !important;
+            --bs-table-color: #F8FAFC !important;
+            background-color: #262629 !important;
+            color: #F8FAFC !important;
+            border-color: #2E2E32 !important;
+        }
+
+        html[data-bs-theme="dark"] #saldo_restante_alert.saldo-cubierto {
+            background: rgba(16, 185, 129, 0.18) !important;
+            border: 1px solid rgba(16, 185, 129, 0.35) !important;
+        }
+        html[data-bs-theme="dark"] #saldo_restante_alert.saldo-excedido {
+            background: rgba(239, 68, 68, 0.18) !important;
+            border: 1px solid rgba(239, 68, 68, 0.35) !important;
+        }
+
+        html[data-bs-theme="dark"] .btn-action-icon {
+            background: #262629 !important;
+            color: #F8FAFC !important;
+            border-color: #2E2E32 !important;
+        }
+        html[data-bs-theme="dark"] .btn-action-icon-del {
+            background: rgba(239, 68, 68, 0.16) !important;
+            border-color: rgba(239, 68, 68, 0.35) !important;
+        }
+
+        html[data-bs-theme="dark"] [style*="background-color: #e9ecef"],
+        html[data-bs-theme="dark"] [style*="background: #e9ecef"],
+        html[data-bs-theme="dark"] [style*="background: #F3ECE5"] {
+            background-color: #262629 !important;
+        }
+
         /* Impresión estrictamente monocromática (inmune a Dark Mode) */
         @media print {
             html, body, html.dark, html.dark body,
@@ -1412,7 +1575,7 @@
             const isDark = next === 'dark';
             document.documentElement.classList.toggle('dark', isDark);
             document.documentElement.setAttribute('data-bs-theme', next);
-            localStorage.setItem('ssc_theme', next);
+            localStorage.setItem(window.__sscThemeKey || 'ssc_theme', next);
             syncThemeButton();
         }
 

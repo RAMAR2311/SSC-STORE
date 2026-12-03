@@ -361,7 +361,8 @@ def create_app():
             "ALTER TABLE retomas ALTER COLUMN sale_id DROP NOT NULL;",
             "ALTER TABLE facturas_bodega ADD COLUMN fecha_vencimiento DATE;",
             "ALTER TABLE facturas_bodega ADD COLUMN notificacion_vencimiento_vista BOOLEAN DEFAULT FALSE;",
-            "CREATE INDEX IF NOT EXISTS ix_facturas_bodega_fecha_vencimiento ON facturas_bodega (fecha_vencimiento);"
+            "CREATE INDEX IF NOT EXISTS ix_facturas_bodega_fecha_vencimiento ON facturas_bodega (fecha_vencimiento);",
+            "ALTER TABLE sales ADD COLUMN recargo_cash24_7 NUMERIC(10, 2) NOT NULL DEFAULT 0.00;"
         ]
         for q in queries:
             try:

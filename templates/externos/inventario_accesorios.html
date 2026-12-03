@@ -27,21 +27,21 @@
 
     /* Buscador SaaS Moderno */
     .saas-search-card {
-        background: #ffffff;
+        background: var(--bg-surface);
         border-radius: 18px;
         padding: 0.95rem 1.25rem;
-        border: 1px solid rgba(226, 232, 240, 0.95);
-        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.03);
+        border: 1px solid var(--border-color);
+        box-shadow: var(--shadow-soft);
     }
     .saas-search-pill-box {
-        background: #F8FAFC;
+        background: var(--bg-subtle);
         border-radius: 9999px;
-        border: 1.5px solid #E2E8F0;
+        border: 1.5px solid var(--border-color);
         padding: 0.25rem 0.6rem;
         transition: all 0.25s ease;
     }
     .saas-search-pill-box:focus-within {
-        background: #ffffff;
+        background: var(--bg-surface);
         border-color: #DC2626;
         box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.12);
     }
@@ -49,16 +49,17 @@
         border: none !important;
         background: transparent !important;
         box-shadow: none !important;
+        color: var(--text-primary) !important;
         font-size: 0.9rem;
         font-weight: 500;
     }
 
     /* Contenedor y Tabla SaaS */
     .saas-table-card {
-        background: #ffffff;
+        background: var(--bg-surface);
         border-radius: 22px;
-        border: 1px solid rgba(226, 232, 240, 0.95);
-        box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.04);
+        border: 1px solid var(--border-color);
+        box-shadow: var(--shadow-soft);
         overflow: hidden;
     }
     .saas-table {
@@ -85,12 +86,12 @@
     .saas-table tbody td {
         padding: 1rem 0.85rem;
         vertical-align: middle;
-        border-bottom: 1px solid #F1F5F9;
-        color: #334155;
+        border-bottom: 1px solid var(--border-color);
+        color: var(--text-primary);
         transition: background-color 0.18s ease;
     }
     .saas-table tbody tr:hover td {
-        background-color: #FAFCFF !important;
+        background-color: var(--bg-subtle) !important;
     }
 
     /* Botones de Acción Circulares */
@@ -101,12 +102,12 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        border: 1px solid #E2E8F0;
-        background: #ffffff;
-        color: #334155;
+        border: 1px solid var(--border-color);
+        background: var(--bg-surface);
+        color: var(--text-primary);
         transition: all 0.2s ease;
         text-decoration: none;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.03);
+        box-shadow: var(--shadow-soft);
     }
     .btn-table-action:hover {
         transform: translateY(-2px);
@@ -121,9 +122,9 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        border: 1px solid rgba(220, 38, 38, 0.2);
-        background: #FEF2F2;
-        color: #DC2626;
+        border: 1px solid rgba(220, 38, 38, 0.3);
+        background: rgba(220, 38, 38, 0.12);
+        color: #EF4444;
         transition: all 0.2s ease;
     }
     .btn-table-action-delete:hover {

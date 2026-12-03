@@ -146,32 +146,32 @@
     }
 
     .btn-inv-excel {
-        background-color: #ffffff;
-        color: #0F172A;
-        border: 1px solid #E2E8F0;
+        background-color: var(--bg-surface);
+        color: var(--text-primary);
+        border: 1px solid var(--border-color);
         border-radius: 9999px;
         font-weight: 700;
         font-size: 0.88rem;
         padding: 0.62rem 1.35rem;
         transition: all 0.25s cubic-bezier(0.165, 0.84, 0.44, 1);
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+        box-shadow: var(--shadow-soft);
         display: inline-flex;
         align-items: center;
     }
     .btn-inv-excel:hover {
-        background-color: #F8FAFC;
+        background-color: var(--bg-subtle);
         border-color: rgba(16, 185, 129, 0.5);
-        color: #0F172A;
+        color: var(--text-primary);
         transform: translateY(-2px);
         box-shadow: 0 6px 16px rgba(16, 185, 129, 0.15);
     }
 
     /* KPI Cards Flotantes con Bordes Sutiles y Acento SSC STORE */
     .saas-kpi-card {
-        background: radial-gradient(circle at 10% 10%, #FFFFFF 0%, #FAF8F5 100%);
+        background: var(--bg-surface);
         border-radius: 20px;
-        border: 1.5px solid rgba(226, 215, 205, 0.7);
-        box-shadow: 0 10px 26px -6px rgba(0, 0, 0, 0.03), 0 4px 12px rgba(217, 22, 22, 0.02);
+        border: 1.5px solid var(--border-color);
+        box-shadow: var(--shadow-soft);
         padding: 1.35rem 1.4rem;
         position: relative;
         overflow: hidden;
@@ -196,8 +196,8 @@
         width: 48px;
         height: 48px;
         border-radius: 14px;
-        background: #F3ECE5;
-        border: 1px solid rgba(220, 205, 190, 0.6);
+        background: var(--bg-subtle);
+        border: 1px solid var(--border-color);
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -211,12 +211,12 @@
 
     /* Barra de Búsqueda Estilo Pill */
     .saas-search-pill {
-        background: #ffffff;
+        background: var(--bg-surface);
         border-radius: 9999px;
-        border: 1.5px solid #E2E8F0;
+        border: 1.5px solid var(--border-color);
         padding: 0.28rem 0.6rem;
         transition: all 0.25s ease;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+        box-shadow: var(--shadow-soft);
     }
     .saas-search-pill:focus-within {
         border-color: #D91616;
@@ -226,27 +226,29 @@
         border: none !important;
         outline: none !important;
         box-shadow: none !important;
+        color: var(--text-primary) !important;
         font-size: 0.88rem;
     }
 
     /* Selector de Referencias */
     .btn-ref-selector {
-        background: #ffffff;
+        background: var(--bg-surface);
+        color: var(--text-primary);
         border-radius: 9999px;
-        border: 1.5px solid #E2E8F0;
+        border: 1.5px solid var(--border-color);
         padding: 0.55rem 1.15rem;
         font-size: 0.86rem;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+        box-shadow: var(--shadow-soft);
         transition: all 0.2s ease;
     }
     .btn-ref-selector:hover, .btn-ref-selector[aria-expanded="true"] {
         border-color: rgba(217, 22, 22, 0.45);
-        background-color: #FFFFFF;
+        background-color: var(--bg-subtle);
     }
 
     /* Segmented Control de Pestañas de Estado */
     .saas-segmented-control {
-        background: #EEF2F6;
+        background: var(--bg-subtle);
         padding: 0.32rem;
         border-radius: 9999px;
         display: inline-flex;
@@ -259,14 +261,14 @@
         padding: 0.48rem 1.15rem;
         font-size: 0.84rem;
         font-weight: 700;
-        color: #475569;
+        color: var(--text-secondary);
         text-decoration: none;
         transition: all 0.2s cubic-bezier(0.165, 0.84, 0.44, 1);
         display: inline-flex;
         align-items: center;
     }
     .saas-segment-btn:hover {
-        color: #0F172A;
+        color: var(--text-primary);
     }
     .saas-segment-btn.active-dark {
         background: #0F172A;
@@ -284,7 +286,7 @@
         width: 320px !important;
         min-width: 320px !important;
         border-radius: 18px !important;
-        border: 1.5px solid rgba(0, 0, 0, 0.08) !important;
+        border: 1.5px solid var(--border-color) !important;
         box-shadow: 0 18px 45px rgba(0,0,0,0.18) !important;
         z-index: 1080 !important;
         overflow: hidden;
@@ -294,15 +296,15 @@
         padding-left: 2rem !important;
     }
     .ref-item-check:hover {
-        background-color: #FFF5F5;
+        background-color: var(--bg-subtle);
     }
 
     /* Tabla SaaS Prémium con Alta Legibilidad y Tamaño Cómodo */
     .saas-table-card {
-        background: #ffffff;
+        background: var(--bg-surface);
         border-radius: 22px;
-        border: 1.5px solid #CBD5E1;
-        box-shadow: 0 12px 30px -8px rgba(15, 23, 42, 0.08);
+        border: 1.5px solid var(--border-color);
+        box-shadow: var(--shadow-soft);
         overflow: hidden;
     }
     .saas-table {
@@ -326,38 +328,38 @@
     .saas-table tbody td {
         padding: 1.25rem 1.05rem; /* Espaciado amplio y despejado */
         vertical-align: middle;
-        border-bottom: 1px solid #E2E8F0;
-        color: #1E293B;
+        border-bottom: 1px solid var(--border-color);
+        color: var(--text-primary);
         font-size: 1.02rem; /* Tamaño de texto de datos principal */
         transition: background-color 0.18s ease;
     }
     .saas-table tbody tr:hover td {
-        background-color: #F1F5F9 !important;
+        background-color: var(--bg-subtle) !important;
     }
     .saas-table tbody tr.table-primary td {
-        background-color: #FEF2F2 !important;
+        background-color: rgba(220, 38, 38, 0.12) !important;
     }
 
     /* Badges de especificación técnica más legibles y claros */
     .spec-pill {
-        background: #F1F5F9;
-        color: #0F172A;
+        background: var(--bg-subtle);
+        color: var(--text-primary);
         font-weight: 700;
         font-size: 0.92rem; /* Aumentado */
         padding: 0.4rem 0.8rem;
         border-radius: 8px;
-        border: 1px solid #CBD5E1;
+        border: 1px solid var(--border-color);
         display: inline-block;
     }
     .imei-badge {
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         font-size: 0.95rem; /* Aumentado para que los dígitos sean claros */
         font-weight: 600;
-        color: #1E293B;
-        background: #F8FAFC;
+        color: var(--text-primary);
+        background: var(--bg-subtle);
         padding: 0.35rem 0.7rem;
         border-radius: 8px;
-        border: 1.5px solid #CBD5E1;
+        border: 1.5px solid var(--border-color);
         letter-spacing: 0.02em;
         display: inline-block;
     }
@@ -370,12 +372,12 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        border: 1.5px solid #E2E8F0;
-        background: #ffffff;
-        color: #1E293B;
+        border: 1.5px solid var(--border-color);
+        background: var(--bg-surface);
+        color: var(--text-primary);
         transition: all 0.2s ease;
         text-decoration: none;
-        box-shadow: 0 2px 5px rgba(0,0,0,0.04);
+        box-shadow: var(--shadow-soft);
     }
     .btn-table-action:hover {
         transform: translateY(-2px);
@@ -390,9 +392,9 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        border: 1.5px solid #FECACA;
-        background: #FEF2F2;
-        color: #DC2626;
+        border: 1.5px solid rgba(220, 38, 38, 0.35);
+        background: rgba(220, 38, 38, 0.12);
+        color: #EF4444;
         transition: all 0.2s ease;
     }
     .btn-table-action-delete:hover {

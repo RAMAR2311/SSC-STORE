@@ -335,7 +335,15 @@ def procesar_venta():
 
         monto_total = max(Decimal('0.00'), monto_total - monto_retomas_total)
 
+        # Recargo interno por pago con Cash24/7 (+$80,000 COP en caja, oculto en factura)
+        recargo_cash24_7 = Decimal('0.00')
+        usa_cash24_7 = any(p.get('metodo_pago') == 'cash24_7' for p in pagos_data)
+        if usa_cash24_7 and monto_total > 0:
+            recargo_cash24_7 = Decimal('80000.00')
+            monto_total += recargo_cash24_7
+
         nueva_venta.monto_total = monto_total
+        nueva_venta.recargo_cash24_7 = recargo_cash24_7
 
         # Registrar los pagos mixtos en la tabla sale_payments
         total_pagos = Decimal('0.00')
