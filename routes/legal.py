@@ -15,7 +15,7 @@ ZENIC_CORP_DATA = {
     'representante_legal': 'Jhon Danny Gualdron Aparicio',
     'representante_id': '1004910859 de Bogotá',
     'domicilio': 'Bogotá D.C., Colombia',
-    'version_acuerdo': 'v2026.1'
+    'version_acuerdo': 'v2026.2'
 }
 
 def obtener_ip_cliente():
@@ -61,7 +61,7 @@ def confirmar_pago_servidor(token):
     try:
         data = s.loads(token, salt='pago-servidor-zenic', max_age=86400 * 7) # Validez 7 días
         periodo = data.get('periodo')
-        monto = data.get('monto', 180000.0)
+        monto = data.get('monto', 100000.0)
         
         # Validar si ya existe pago registrado para el periodo
         existente = ServerPayment.query.filter_by(periodo_mes=periodo, estado='PAGADO').first()
@@ -92,7 +92,7 @@ def confirmar_pago_servidor(token):
 def firmar_acuerdo():
     """Procesa y almacena la firma digital inmutable del DPA ante la SIC."""
     # Verificar si ya existe una firma vigente
-    acuerdo_existente = ZenicDataAgreementAudit.query.filter_by(terms_version='v2026.1').first()
+    acuerdo_existente = ZenicDataAgreementAudit.query.filter_by(terms_version='v2026.2').first()
     if acuerdo_existente:
         flash('El Acuerdo de Transmisión de Datos ya fue firmado y certificado previamente.', 'info')
         return redirect(url_for('legal_bp.ver_acuerdo'))
@@ -167,7 +167,7 @@ def firmar_acuerdo():
 @login_required
 def estado_acuerdo():
     """Endpoint JSON para que el frontend o apps consulten el estado de firma."""
-    acuerdo = ZenicDataAgreementAudit.query.filter_by(terms_version='v2026.1').first()
+    acuerdo = ZenicDataAgreementAudit.query.filter_by(terms_version='v2026.2').first()
     if acuerdo:
         return jsonify({
             'firmado': True,

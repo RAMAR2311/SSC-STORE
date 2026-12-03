@@ -171,7 +171,7 @@ def create_app():
         acuerdo = None
         try:
             from models import ZenicDataAgreementAudit
-            acuerdo = ZenicDataAgreementAudit.query.filter_by(terms_version='v2026.1').first()
+            acuerdo = ZenicDataAgreementAudit.query.filter_by(terms_version='v2026.2').first()
         except Exception:
             pass
         return {
@@ -204,53 +204,44 @@ def create_app():
         secret_key = app.config.get('SECRET_KEY', 'zenic_server_sec_2026')
         s = URLSafeTimedSerializer(secret_key)
         periodo_actual = hoy.strftime("%Y-%m")
-        token_pago = s.dumps({'periodo': periodo_actual, 'monto': 180000.0}, salt='pago-servidor-zenic')
+        token_pago = s.dumps({'periodo': periodo_actual, 'monto': 100000.0}, salt='pago-servidor-zenic')
 
         es_anualidad_activa = False
         estado = 'pagado'
         dias_restantes = 0
-        mensaje_estado = 'Plan Anual Corporativo Activo (Paz y Salvo)'
+        mensaje_estado = f'Plan Mensual {periodo_actual} Al Día ($100.000/mes)'
 
-        if hoy <= (f_fin - timedelta(days=8)):
-            # Si hoy <= 2027-07-22: Paz y salvo anual total
-            es_anualidad_activa = True
+        # Evaluar pago mensual registrado en ServerPayment ($100.000 COP / mes)
+        ultimo_pago = None
+        try:
+            ultimo_pago = ServerPayment.query.filter_by(periodo_mes=periodo_actual, estado='PAGADO').first()
+            if not ultimo_pago and periodo_actual == '2026-12':
+                ultimo_pago = ServerPayment(
+                    periodo_mes=periodo_actual,
+                    monto=100000.00,
+                    referencia=f'PLAN-MENSUAL-{periodo_actual}',
+                    metodo='Plan Mensual',
+                    estado='PAGADO',
+                    fecha_pago=now_bogota
+                )
+                db.session.add(ultimo_pago)
+                db.session.commit()
+        except Exception:
+            db.session.rollback()
+
+        if ultimo_pago:
             estado = 'pagado'
-            dias_restantes = (f_fin - hoy).days
-            mensaje_estado = 'Plan Anual Corporativo Activo (Paz y Salvo)'
-        elif (f_fin - timedelta(days=7)) <= hoy < f_fin:
-            # Entre 2027-07-23 y 2027-07-29: Preventivo por vencer
-            es_anualidad_activa = True
-            estado = 'preventivo'
-            dias_restantes = (f_fin - hoy).days
-            mensaje_estado = f'Por Vencer Anualidad en {dias_restantes} días'
-        elif hoy == f_fin:
-            # El 2027-07-30: Vence hoy
-            es_anualidad_activa = True
-            estado = 'hoy'
-            dias_restantes = 0
-            mensaje_estado = '¡La Anualidad Vence Hoy!'
+            es_anualidad_activa = False
+            mensaje_estado = f'Plan Mensual {periodo_actual} Al Día ($100.000/mes)'
         else:
-            # Posterior a 2027-07-30: Evaluar si ya tiene ServerPayment registrado
-            ultimo_pago = None
-            try:
-                ultimo_pago = ServerPayment.query.filter_by(periodo_mes=periodo_actual, estado='PAGADO').first()
-            except Exception:
-                pass
-
-            if ultimo_pago:
-                estado = 'pagado'
-                es_anualidad_activa = False
-                mensaje_estado = f'Mensualidad {periodo_actual} Al Día'
+            dia_actual = hoy.day
+            if dia_actual <= 5:
+                estado = 'gabela'
+                dias_gracia = 5 - dia_actual
+                mensaje_estado = f'Periodo de Gracia ({dias_gracia} días restantes)'
             else:
-                # Lógica de gabela de 5 días posterior al corte día 30
-                dia_actual = hoy.day
-                if dia_actual <= 5: # Primeros 5 días del mes de gracia
-                    estado = 'gabela'
-                    dias_gracia = 5 - dia_actual
-                    mensaje_estado = f'Periodo de Gracia ({dias_gracia} días restantes)'
-                else:
-                    estado = 'vencido'
-                    mensaje_estado = 'Servidor con Pago Pendiente'
+                estado = 'vencido'
+                mensaje_estado = 'Servidor con Pago Pendiente ($100.000/mes)'
 
         return {
             'servidor_estado': estado,

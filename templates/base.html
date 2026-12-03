@@ -1932,7 +1932,7 @@
                     <!-- Estado Mensual Regular -->
                     <div class="alert {% if servidor_estado == 'pagado' %}alert-success{% elif servidor_estado in ['preventivo', 'gabela'] %}alert-warning{% else %}alert-danger{% endif %} border-0 rounded-4 p-4 mb-4">
                         <h5 class="fw-bold mb-1">{{ servidor_mensaje }}</h5>
-                        <p class="small mb-0">Corte los días {{ servidor_dia_corte }} de cada mes.</p>
+                        <p class="small mb-0">Plan Mensual: <strong>$100.000 COP / mes</strong> &bull; Corte los días {{ servidor_dia_corte }} de cada mes.</p>
                     </div>
                     {% endif %}
 
