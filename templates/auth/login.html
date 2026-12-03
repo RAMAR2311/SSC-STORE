@@ -11,25 +11,44 @@
         display: none !important;
     }
 
+    main,
+    main.container,
+    main.container-fluid {
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+    }
+
     .ssc-login-shell {
-        min-height: 90vh;
+        min-height: 100vh;
+        width: 100%;
         display: flex;
         align-items: center;
         justify-content: center;
         position: relative;
-        padding: 1.5rem 0.5rem;
+        padding: 2rem 1.25rem;
+        background:
+            radial-gradient(circle at 18% 20%, rgba(255, 179, 0, 0.06) 0%, transparent 45%),
+            radial-gradient(circle at 82% 80%, rgba(255, 234, 0, 0.05) 0%, transparent 45%),
+            var(--bg-canvas);
     }
 
-    .ssc-login-card {
+    .ssc-login-master-card {
+        width: 100%;
+        max-width: 1060px;
         background-color: var(--bg-surface) !important;
         border: 1px solid var(--border-color) !important;
-        border-radius: 20px !important;
-        box-shadow: var(--shadow-soft) !important;
+        border-radius: 28px !important;
+        box-shadow: 0 24px 64px -16px rgba(18, 18, 18, 0.10), 0 6px 20px -4px rgba(18, 18, 18, 0.05) !important;
         overflow: hidden;
         position: relative;
     }
 
-    .ssc-login-card::before {
+    html.dark .ssc-login-master-card {
+        box-shadow: 0 30px 80px -15px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 214, 0, 0.08) !important;
+    }
+
+    .ssc-login-master-card::before {
         content: "";
         position: absolute;
         top: 0;
@@ -37,21 +56,116 @@
         right: 0;
         height: 4px;
         background: var(--brand-gradient);
+        z-index: 3;
+    }
+
+    .ssc-brand-stage {
+        position: relative;
+        background:
+            radial-gradient(circle at 50% 44%, rgba(255, 179, 0, 0.13) 0%, rgba(255, 179, 0, 0.03) 48%, transparent 74%),
+            var(--bg-surface);
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    @media (min-width: 992px) {
+        .ssc-brand-stage {
+            border-bottom: none;
+            border-right: 1px solid var(--border-color);
+            min-height: 540px;
+        }
+    }
+
+    .ssc-login-logo-hero {
+        max-height: 290px;
+        width: auto;
+        max-width: 88%;
+        object-fit: contain;
+        filter: drop-shadow(0 12px 24px rgba(18, 18, 18, 0.08));
+        transition: transform 0.35s ease;
+    }
+
+    .ssc-login-logo-hero:hover {
+        transform: scale(1.02);
+    }
+
+    html.dark .ssc-login-logo-hero {
+        filter: drop-shadow(0 14px 30px rgba(255, 179, 0, 0.14));
+    }
+
+    @media (max-width: 991.98px) {
+        .ssc-login-logo-hero {
+            max-height: 165px;
+        }
+    }
+
+    .ssc-feature-pill {
+        background: var(--bg-subtle);
+        border: 1px solid var(--border-color);
+        color: var(--text-secondary);
+        font-size: 0.74rem;
+        font-weight: 600;
+        padding: 0.38rem 0.85rem;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+
+    .ssc-feature-pill i {
+        color: var(--brand-text-accent);
+    }
+
+    .ssc-input-group {
+        position: relative;
+    }
+
+    .ssc-input-icon {
+        position: absolute;
+        left: 1rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-secondary);
+        pointer-events: none;
+        z-index: 4;
+        font-size: 0.95rem;
     }
 
     .ssc-login-input {
         background-color: var(--bg-subtle) !important;
-        border: 1px solid var(--border-color) !important;
+        border: 1.5px solid var(--border-color) !important;
         color: var(--text-primary) !important;
-        border-radius: 12px !important;
-        padding: 0.85rem 1rem !important;
+        border-radius: 14px !important;
+        padding: 0.9rem 1rem 0.9rem 2.75rem !important;
         font-family: 'Inter', sans-serif;
+        font-size: 0.95rem !important;
+        transition: all 0.2s ease;
+    }
+
+    .ssc-login-input.has-toggle {
+        padding-right: 3rem !important;
     }
 
     .ssc-login-input:focus {
         border-color: var(--brand-primary) !important;
-        box-shadow: 0 0 0 0.25rem var(--focus-ring) !important;
+        box-shadow: 0 0 0 0.24rem var(--focus-ring) !important;
         background-color: var(--bg-surface) !important;
+    }
+
+    .ssc-pass-toggle {
+        position: absolute;
+        right: 0.75rem;
+        top: 50%;
+        transform: translateY(-50%);
+        border: none;
+        background: transparent;
+        color: var(--text-secondary);
+        padding: 0.35rem 0.5rem;
+        cursor: pointer;
+        z-index: 4;
+    }
+
+    .ssc-pass-toggle:hover {
+        color: var(--brand-text-accent);
     }
 
     .ssc-btn-login {
@@ -59,26 +173,28 @@
         color: #121212 !important;
         font-family: 'Montserrat', 'Inter', sans-serif;
         font-weight: 800;
-        letter-spacing: 0.03em;
+        font-size: 0.98rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
         border: none !important;
-        border-radius: 12px !important;
-        padding: 0.9rem 1.5rem;
+        border-radius: 14px !important;
+        padding: 0.98rem 1.5rem;
         transition: all 0.2s ease;
-        box-shadow: 0 4px 14px rgba(255, 179, 0, 0.28);
+        box-shadow: 0 8px 20px rgba(255, 179, 0, 0.30);
     }
 
     .ssc-btn-login:hover,
     .ssc-btn-login:focus {
         background: var(--brand-primary-hover) !important;
         color: #121212 !important;
-        transform: translateY(-1px);
-        box-shadow: 0 6px 20px rgba(255, 234, 0, 0.35);
+        transform: translateY(-2px);
+        box-shadow: 0 12px 26px rgba(255, 234, 0, 0.38);
     }
 
     .ssc-login-theme-btn {
         position: fixed;
-        top: 1.25rem;
-        right: 1.25rem;
+        top: 1.35rem;
+        right: 1.35rem;
         z-index: 50;
         background: var(--bg-surface);
         color: var(--text-primary);
@@ -93,42 +209,88 @@
 </button>
 
 <div class="ssc-login-shell">
-    <div class="row w-100 align-items-center justify-content-center g-5" style="max-width: 1080px;">
-        <!-- Columna Izquierda: Formulario de Acceso -->
-        <div class="col-12 col-md-6 col-lg-5 order-2 order-md-1">
-            <div class="ssc-login-card p-4 p-sm-5">
-                <div class="text-center mb-4 pt-2">
-                    <h2 class="font-brand-display mb-1" style="font-size: 1.75rem; color: var(--text-primary);">SSC STORE</h2>
-                    <p class="font-brand-subtitle mb-3" style="font-size: 0.68rem; color: var(--brand-text-accent);">TODO EN UN SOLO LUGAR</p>
-                    <p class="small mb-0" style="color: var(--text-secondary);">Introduce tus credenciales operativas</p>
+    <div class="ssc-login-master-card">
+        <div class="row g-0 align-items-stretch">
+            <!-- Panel Izquierdo: Exhibición de Marca y Logo Grande -->
+            <div class="col-12 col-lg-7 ssc-brand-stage d-flex flex-column justify-content-center align-items-center text-center p-4 p-md-5">
+                <div class="mb-3 mb-lg-4 w-100 d-flex justify-content-center">
+                    <img src="{{ url_for('static', filename='img/logo_light.png') }}" alt="SSC STORE - Todo en un solo lugar" class="ssc-login-logo-hero brand-logo-light">
+                    <img src="{{ url_for('static', filename='img/logo_dark.png') }}" alt="SSC STORE - Todo en un solo lugar" class="ssc-login-logo-hero brand-logo-dark">
+                </div>
+
+                <div class="d-flex align-items-center justify-content-center gap-3 mb-3 w-75">
+                    <span style="height: 1px; flex: 1; background: var(--border-color);"></span>
+                    <span class="font-brand-subtitle" style="font-size: 0.72rem; color: var(--brand-text-accent); letter-spacing: 0.22em;">TODO EN UN SOLO LUGAR</span>
+                    <span style="height: 1px; flex: 1; background: var(--border-color);"></span>
+                </div>
+
+                <div class="d-none d-sm-flex flex-wrap justify-content-center gap-2 mt-1">
+                    <span class="ssc-feature-pill"><i class="fa-solid fa-cash-register"></i> POS Multisede</span>
+                    <span class="ssc-feature-pill"><i class="fa-solid fa-boxes-stacked"></i> Inventarios &amp; Traslados</span>
+                    <span class="ssc-feature-pill"><i class="fa-solid fa-shield-halved"></i> Cuentas &amp; Arqueo</span>
+                </div>
+            </div>
+
+            <!-- Panel Derecho: Formulario de Acceso -->
+            <div class="col-12 col-lg-5 d-flex flex-column justify-content-center p-4 p-sm-5">
+                <div class="mb-4">
+                    <span class="badge rounded-pill px-3 py-1 mb-2" style="background: var(--brand-active-bg); color: var(--brand-text-accent); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em;">
+                        ACCESO OPERATIVO
+                    </span>
+                    <h1 class="font-brand-display mb-1" style="font-size: 1.85rem; color: var(--text-primary);">SSC STORE</h1>
+                    <p class="small mb-0" style="color: var(--text-secondary);">Ingresa tus credenciales para iniciar tu jornada comercial.</p>
                 </div>
 
                 <form method="POST" action="/auth/login">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
                     <div class="mb-3">
-                        <label class="form-label fw-semibold small" style="color: var(--text-primary);">Correo Electrónico</label>
-                        <input type="email" class="form-control form-control-lg ssc-login-input" name="email" required placeholder="admin@sscstore.com">
+                        <label class="form-label fw-semibold small text-uppercase" style="color: var(--text-secondary); font-size: 0.72rem; letter-spacing: 0.05em;">Correo Electrónico</label>
+                        <div class="ssc-input-group">
+                            <i class="fa-regular fa-envelope ssc-input-icon"></i>
+                            <input type="email" class="form-control ssc-login-input" name="email" required autofocus placeholder="usuario@sscstore.com">
+                        </div>
                     </div>
 
                     <div class="mb-4">
-                        <label class="form-label fw-semibold small" style="color: var(--text-primary);">Contraseña</label>
-                        <input type="password" class="form-control form-control-lg ssc-login-input" name="password" required placeholder="••••••••">
+                        <label class="form-label fw-semibold small text-uppercase" style="color: var(--text-secondary); font-size: 0.72rem; letter-spacing: 0.05em;">Contraseña</label>
+                        <div class="ssc-input-group">
+                            <i class="fa-solid fa-lock ssc-input-icon"></i>
+                            <input type="password" id="loginPasswordInput" class="form-control ssc-login-input has-toggle" name="password" required placeholder="••••••••">
+                            <button type="button" class="ssc-pass-toggle" onclick="toggleLoginPass()" aria-label="Mostrar u ocultar contraseña">
+                                <i class="fa-regular fa-eye" id="loginPassEye"></i>
+                            </button>
+                        </div>
                     </div>
 
                     <div class="d-grid pt-1">
-                        <button type="submit" class="btn btn-lg ssc-btn-login">
+                        <button type="submit" class="btn ssc-btn-login">
                             Iniciar Sesión <i class="fa-solid fa-arrow-right ms-2"></i>
                         </button>
                     </div>
                 </form>
-            </div>
-        </div>
 
-        <!-- Columna Derecha: Logo Dinámico SSC STORE -->
-        <div class="col-10 col-md-6 col-lg-6 d-flex flex-column justify-content-center align-items-center text-center order-1 order-md-2">
-            <img src="{{ url_for('static', filename='img/logo_light.png') }}" alt="SSC STORE - Todo en un solo lugar" class="img-fluid brand-logo-light" style="max-height: 240px;">
-            <img src="{{ url_for('static', filename='img/logo_dark.png') }}" alt="SSC STORE - Todo en un solo lugar" class="img-fluid brand-logo-dark" style="max-height: 240px;">
+                <div class="mt-4 pt-3 border-top d-flex justify-content-between align-items-center small" style="border-color: var(--border-color) !important; color: var(--text-secondary); font-size: 0.75rem;">
+                    <span><i class="fa-solid fa-lock me-1" style="color: var(--brand-text-accent);"></i> Sesión cifrada</span>
+                    <span class="font-mono-data fw-bold">SSC STORE POS</span>
+                </div>
+            </div>
         </div>
     </div>
 </div>
+
+<script>
+function toggleLoginPass() {
+    const inp = document.getElementById('loginPasswordInput');
+    const eye = document.getElementById('loginPassEye');
+    if (!inp) return;
+    if (inp.type === 'password') {
+        inp.type = 'text';
+        if (eye) eye.className = 'fa-regular fa-eye-slash';
+    } else {
+        inp.type = 'password';
+        if (eye) eye.className = 'fa-regular fa-eye';
+    }
+}
+</script>
 {% endblock %}
