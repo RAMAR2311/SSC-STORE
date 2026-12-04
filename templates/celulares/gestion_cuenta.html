@@ -202,7 +202,8 @@
                         <th>Método de Pago</th>
                         <th class="text-end">Monto</th>
                         <th>Observación</th>
-                        <th class="pe-4">Registrado por</th>
+                        <th>Registrado por</th>
+                        <th class="text-end pe-4">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -219,11 +220,27 @@
                         <td><span class="badge bg-secondary bg-opacity-10 text-body rounded-pill px-3">{{ a.metodo_pago|metodo_pago_label }}</span></td>
                         <td class="text-end font-mono-data fw-bold text-success">+${{ a.monto|cop }}</td>
                         <td class="small text-muted">{{ a.observacion or '—' }}</td>
-                        <td class="small pe-4">{{ a.usuario.nombre if a.usuario else 'Sistema' }}</td>
+                        <td class="small">{{ a.usuario.nombre if a.usuario else 'Sistema' }}</td>
+                        <td class="text-end pe-4">
+                            <div class="d-inline-flex gap-1">
+                                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2"
+                                        title="Editar Abono"
+                                        onclick="abrirEditarAbono({{ a.id }}, {{ a.monto|float }}, {{ (a.metodo_pago or 'efectivo')|tojson }}, {{ (a.fecha_abono.strftime('%Y-%m-%d') if a.fecha_abono else '')|tojson }}, {{ (a.observacion or '')|tojson }})">
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
+                                <form method="POST" action="{{ url_for('celulares_bp.eliminar_abono_cliente', abono_id=a.id) }}" class="d-inline"
+                                      onsubmit="return confirm('¿Eliminar este abono de ${{ a.monto|cop }}? El saldo de la cuenta se recalculará automáticamente.');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2" title="Eliminar Abono">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="6" class="text-center py-4 text-muted">No hay abonos registrados en esta cuenta.</td>
+                        <td colspan="7" class="text-center py-4 text-muted">No hay abonos registrados en esta cuenta.</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -568,6 +585,59 @@ function recalcularInvFactura() {
         total += (c * p);
     });
     document.getElementById('totalInvFacturaLabel').textContent = '$' + Math.round(total).toLocaleString('es-CO');
+}
+
+<!-- Modal Editar Abono -->
+<div class="modal fade" id="modalEditarAbono" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header border-0 px-4 py-3" style="background: var(--bg-subtle);">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-pen-to-square me-2 text-primary"></i>Editar Abono</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" id="formEditarAbono" action="">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body p-4 d-flex flex-column gap-3">
+                    <div>
+                        <label class="form-label small fw-bold text-uppercase">Monto ($)</label>
+                        <input type="number" name="monto_abono" id="editAbonoMonto" class="form-control form-control-lg font-mono-data fw-bold" required min="1" step="any">
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-uppercase">Método de Pago</label>
+                            <select name="metodo_pago" id="editAbonoMetodo" class="form-select">
+                                <option value="efectivo">💵 Efectivo</option>
+                                <option value="qr">📲 QR</option>
+                                <option value="datafono">💳 Datáfono</option>
+                                <option value="cash24_7">⚡ Cash24/7</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-uppercase">Fecha</label>
+                            <input type="date" name="fecha_abono" id="editAbonoFecha" class="form-control">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="form-label small fw-bold text-uppercase">Observación</label>
+                        <input type="text" name="observacion" id="editAbonoObs" class="form-control" placeholder="Nota o referencia">
+                    </div>
+                </div>
+                <div class="modal-footer border-0 px-4 pb-4">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-ssc-primary rounded-pill px-4 fw-bold">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+function abrirEditarAbono(abonoId, monto, metodo, fecha, obs) {
+    document.getElementById('formEditarAbono').action = `/celulares/abonos/${abonoId}/editar`;
+    document.getElementById('editAbonoMonto').value = Math.round(monto);
+    document.getElementById('editAbonoMetodo').value = metodo || 'efectivo';
+    document.getElementById('editAbonoFecha').value = fecha || '';
+    document.getElementById('editAbonoObs').value = obs || '';
+    new bootstrap.Modal(document.getElementById('modalEditarAbono')).show();
 }
 
 function abrirAbonoFactura(facturaId, numFactura, saldo) {

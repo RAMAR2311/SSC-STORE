@@ -1198,6 +1198,97 @@ def registrar_abono_cliente(cliente_id):
     return redirect(url_for('celulares_bp.gestion_cuenta', cliente_id=cliente.id))
 
 
+@celulares_bp.route('/abonos/<int:abono_id>/editar', methods=['POST'])
+@login_required
+def editar_abono_cliente(abono_id):
+    abono = AbonoBodega.query.get_or_404(abono_id)
+    cliente_id = abono.cliente_id
+
+    monto_str = (request.form.get('monto_abono') or '0').replace('.', '').replace(',', '').strip()
+    try:
+        monto_nuevo = Decimal(monto_str or '0')
+    except Exception:
+        monto_nuevo = abono.monto
+
+    metodo_pago = (request.form.get('metodo_pago') or abono.metodo_pago or 'efectivo').strip()
+    observacion = (request.form.get('observacion') or '').strip()
+    fecha_str = (request.form.get('fecha_abono') or '').strip()
+
+    if monto_nuevo <= 0:
+        flash('El monto del abono debe ser mayor a $0.', 'danger')
+        return redirect(url_for('celulares_bp.gestion_cuenta', cliente_id=cliente_id))
+
+    if abono.factura:
+        otros_abonos = sum(a.monto for a in abono.factura.abonos if a.id != abono.id)
+        max_permitido = Decimal(abono.factura.monto_total or 0) - Decimal(otros_abonos or 0)
+        if monto_nuevo > max_permitido:
+            flash(f'El monto supera el saldo pendiente de la factura (${float(max_permitido):,.0f}).', 'danger')
+            return redirect(url_for('celulares_bp.gestion_cuenta', cliente_id=cliente_id))
+
+    try:
+        abono.monto = monto_nuevo
+        abono.metodo_pago = metodo_pago
+        abono.observacion = observacion
+
+        if fecha_str:
+            try:
+                nueva_fecha = datetime.strptime(fecha_str, '%Y-%m-%d')
+                if abono.fecha_abono:
+                    abono.fecha_abono = abono.fecha_abono.replace(
+                        year=nueva_fecha.year, month=nueva_fecha.month, day=nueva_fecha.day
+                    )
+                else:
+                    abono.fecha_abono = nueva_fecha
+            except ValueError:
+                pass
+
+        db.session.commit()
+
+        if abono.factura:
+            if abono.factura.saldo_pendiente <= 0:
+                abono.factura.estado = 'Pagado'
+            elif abono.factura.saldo_pendiente < abono.factura.monto_total:
+                abono.factura.estado = 'Parcial'
+            else:
+                abono.factura.estado = 'Pendiente'
+            db.session.commit()
+
+        flash('Abono actualizado correctamente.', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error al actualizar el abono: {str(e)}', 'danger')
+
+    return redirect(url_for('celulares_bp.gestion_cuenta', cliente_id=cliente_id))
+
+
+@celulares_bp.route('/abonos/<int:abono_id>/eliminar', methods=['POST'])
+@login_required
+def eliminar_abono_cliente(abono_id):
+    abono = AbonoBodega.query.get_or_404(abono_id)
+    cliente_id = abono.cliente_id
+    factura = abono.factura
+
+    try:
+        db.session.delete(abono)
+        db.session.commit()
+
+        if factura:
+            if factura.saldo_pendiente <= 0:
+                factura.estado = 'Pagado'
+            elif factura.saldo_pendiente < factura.monto_total:
+                factura.estado = 'Parcial'
+            else:
+                factura.estado = 'Pendiente'
+            db.session.commit()
+
+        flash('Abono eliminado correctamente.', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error al eliminar el abono: {str(e)}', 'danger')
+
+    return redirect(url_for('celulares_bp.gestion_cuenta', cliente_id=cliente_id))
+
+
 @celulares_bp.route('/clientes/facturas/<int:factura_id>/eliminar', methods=['POST'])
 @login_required
 @admin_required

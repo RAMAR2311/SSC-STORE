@@ -4,7 +4,7 @@ from decimal import Decimal
 from datetime import datetime
 from decorators import admin_required
 from models import (
-    db, Product, Retoma, Warranty, Tecnico, SoporteTecnico, Asesor,
+    db, Product, Retoma, Warranty, Tecnico, SoporteTecnico, ServicioSoporte, Asesor,
     StockAdjustment, obtener_hora_bogota
 )
 
@@ -33,6 +33,8 @@ def index():
     tecnicos = Tecnico.query.order_by(Tecnico.nombre.asc()).all()
     tecnicos_activos = [t for t in tecnicos if t.activo]
     asesores_activos = Asesor.query.filter_by(activo=True).order_by(Asesor.nombre.asc()).all()
+    servicios = ServicioSoporte.query.order_by(ServicioSoporte.activo.desc(), ServicioSoporte.nombre.asc()).all()
+    servicios_activos = [sv for sv in servicios if sv.activo]
 
     return render_template(
         'soporte/index.html',
@@ -40,7 +42,9 @@ def index():
         historial=historial,
         tecnicos=tecnicos,
         tecnicos_activos=tecnicos_activos,
-        asesores_activos=asesores_activos
+        asesores_activos=asesores_activos,
+        servicios=servicios,
+        servicios_activos=servicios_activos
     )
 
 
@@ -499,7 +503,7 @@ def actualizar_soporte(id):
         if estado == 'LISTO':
             _finalizar_y_devolver_orden(orden, sumar_al_costo=sumar_al_costo)
             db.session.commit()
-            flash(f'Servicio técnico #{orden.id} marcado como Listo / Entregado y enviado al Inventario.', 'success')
+            flash(f'Servicio técnico #{orden.id} marcado como Listo y finalizado correctamente.', 'success')
         else:
             if estado in ('EN_SOPORTE', 'EN_REPARACION', 'NO_REPARABLE'):
                 orden.estado = estado
@@ -571,5 +575,206 @@ def eliminar_soporte(id):
     except Exception as e:
         db.session.rollback()
         flash(f'Error al eliminar orden de soporte: {str(e)}', 'danger')
+
+    return redirect(url_for('soporte_bp.index'))
+
+
+@soporte_bp.route('/externo/crear', methods=['POST'])
+@login_required
+def nuevo_externo():
+    """Registra en Soporte Técnico un celular o equipo de tecnología que no está en inventario."""
+    if not _acceso_soporte():
+        flash('Acceso denegado.', 'danger')
+        return redirect(url_for('index'))
+
+    tipo_equipo = request.form.get('tipo_equipo', 'celulares').strip().lower()
+    if tipo_equipo not in ('celulares', 'tecnologia'):
+        tipo_equipo = 'celulares'
+
+    equipo_nombre = request.form.get('equipo_nombre', '').strip()
+    imei = request.form.get('imei', '').strip() or None
+    cliente_nombre = request.form.get('cliente_nombre', '').strip() or None
+    cliente_telefono = request.form.get('cliente_telefono', '').strip() or None
+    servicio_id_str = request.form.get('servicio_id', '').strip()
+    tipo_arreglo = request.form.get('tipo_arreglo', '').strip()
+    falla_reportada = request.form.get('falla_reportada', '').strip()
+    tecnico_id_str = request.form.get('tecnico_id', '').strip()
+    tecnico_manual = request.form.get('tecnico_manual', '').strip()
+    fecha_entrega_str = request.form.get('fecha_entrega_estimada', '').strip()
+    costo_raw = request.form.get('costo_reparacion', '0').replace(',', '').replace('.', '').strip()
+
+    if not equipo_nombre:
+        flash('Debes ingresar el nombre o modelo del celular/equipo de tecnología.', 'danger')
+        return redirect(url_for('soporte_bp.index'))
+
+    if not falla_reportada:
+        flash('Debes describir la falla o el trabajo a realizar.', 'danger')
+        return redirect(url_for('soporte_bp.index'))
+
+    servicio_obj = None
+    if servicio_id_str and servicio_id_str.isdigit():
+        servicio_obj = ServicioSoporte.query.get(int(servicio_id_str))
+        if servicio_obj and not tipo_arreglo:
+            tipo_arreglo = servicio_obj.nombre
+
+    if not tipo_arreglo:
+        tipo_arreglo = 'Diagnóstico / Reparación Externa'
+
+    try:
+        costo_val = Decimal(costo_raw) if costo_raw else Decimal('0')
+        if costo_val < 0:
+            costo_val = Decimal('0')
+    except Exception:
+        costo_val = Decimal('0')
+
+    if costo_val == 0 and servicio_obj and servicio_obj.precio:
+        costo_val = Decimal(str(servicio_obj.precio))
+
+    fecha_entrega_val = None
+    if fecha_entrega_str:
+        try:
+            fecha_entrega_val = datetime.strptime(fecha_entrega_str, '%Y-%m-%d').date()
+        except Exception:
+            fecha_entrega_val = None
+
+    tecnico_obj = None
+    tecnico_nombre = ''
+    if tecnico_id_str and tecnico_id_str != '__OTRO__' and tecnico_id_str.isdigit():
+        tecnico_obj = Tecnico.query.get(int(tecnico_id_str))
+        if tecnico_obj:
+            tecnico_nombre = tecnico_obj.nombre
+    if not tecnico_nombre and tecnico_manual:
+        tecnico_nombre = tecnico_manual
+    if not tecnico_nombre:
+        flash('Debes seleccionar o escribir el nombre del técnico encargado.', 'danger')
+        return redirect(url_for('soporte_bp.index'))
+
+    try:
+        orden = SoporteTecnico(
+            origen='externo',
+            tipo_equipo=tipo_equipo,
+            equipo_nombre=equipo_nombre,
+            imei=imei,
+            cliente_nombre=cliente_nombre,
+            cliente_telefono=cliente_telefono,
+            servicio_id=servicio_obj.id if servicio_obj else None,
+            tipo_arreglo=tipo_arreglo,
+            tecnico_id=tecnico_obj.id if tecnico_obj else None,
+            tecnico_nombre=tecnico_nombre,
+            falla_reportada=falla_reportada,
+            costo_reparacion=costo_val,
+            fecha_entrega_estimada=fecha_entrega_val,
+            estado='EN_SOPORTE',
+            usuario_id=current_user.id
+        )
+        db.session.add(orden)
+        db.session.commit()
+        flash(f'Equipo externo "{equipo_nombre}" registrado en Soporte Técnico (#{orden.id}).', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error al registrar equipo externo: {str(e)}', 'danger')
+
+    return redirect(url_for('soporte_bp.index'))
+
+
+@soporte_bp.route('/servicios/nuevo', methods=['POST'])
+@login_required
+def nuevo_servicio():
+    """Crea un servicio de soporte técnico facturable desde Caja Registradora."""
+    if not _acceso_soporte():
+        flash('Acceso denegado.', 'danger')
+        return redirect(url_for('index'))
+
+    nombre = request.form.get('nombre', '').strip()
+    categoria = request.form.get('categoria', 'Servicio Técnico').strip() or 'Servicio Técnico'
+    descripcion = request.form.get('descripcion', '').strip() or None
+    precio_raw = request.form.get('precio', '0').replace(',', '').replace('.', '').strip()
+    costo_raw = request.form.get('costo', '0').replace(',', '').replace('.', '').strip()
+
+    if not nombre:
+        flash('El nombre del servicio es obligatorio.', 'danger')
+        return redirect(url_for('soporte_bp.index'))
+
+    try:
+        precio_val = Decimal(precio_raw) if precio_raw else Decimal('0')
+        costo_val = Decimal(costo_raw) if costo_raw else Decimal('0')
+        if precio_val < 0:
+            precio_val = Decimal('0')
+        if costo_val < 0:
+            costo_val = Decimal('0')
+    except Exception:
+        flash('Precio o costo inválido.', 'danger')
+        return redirect(url_for('soporte_bp.index'))
+
+    try:
+        sv = ServicioSoporte(
+            nombre=nombre,
+            categoria=categoria,
+            precio=precio_val,
+            costo=costo_val,
+            descripcion=descripcion,
+            activo=True
+        )
+        db.session.add(sv)
+        db.session.commit()
+        flash(f'Servicio "{nombre}" (${float(precio_val):,.0f}) creado y disponible en Caja Registradora.', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error al crear servicio: {str(e)}', 'danger')
+
+    return redirect(url_for('soporte_bp.index'))
+
+
+@soporte_bp.route('/servicios/<int:id>/editar', methods=['POST'])
+@login_required
+def editar_servicio(id):
+    if not _acceso_soporte():
+        flash('Acceso denegado.', 'danger')
+        return redirect(url_for('index'))
+
+    sv = ServicioSoporte.query.get_or_404(id)
+    nombre = request.form.get('nombre', '').strip()
+    categoria = request.form.get('categoria', sv.categoria or 'Servicio Técnico').strip() or 'Servicio Técnico'
+    descripcion = request.form.get('descripcion', '').strip() or None
+    precio_raw = request.form.get('precio', '0').replace(',', '').replace('.', '').strip()
+    costo_raw = request.form.get('costo', '0').replace(',', '').replace('.', '').strip()
+    activo = request.form.get('activo', 'on') == 'on'
+
+    if not nombre:
+        flash('El nombre del servicio es obligatorio.', 'danger')
+        return redirect(url_for('soporte_bp.index'))
+
+    try:
+        sv.nombre = nombre
+        sv.categoria = categoria
+        sv.descripcion = descripcion
+        sv.precio = max(Decimal('0'), Decimal(precio_raw or '0'))
+        sv.costo = max(Decimal('0'), Decimal(costo_raw or '0'))
+        sv.activo = activo
+        db.session.commit()
+        flash(f'Servicio "{nombre}" actualizado correctamente.', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error al actualizar servicio: {str(e)}', 'danger')
+
+    return redirect(url_for('soporte_bp.index'))
+
+
+@soporte_bp.route('/servicios/<int:id>/eliminar', methods=['POST'])
+@login_required
+def eliminar_servicio(id):
+    if not _acceso_soporte():
+        flash('Acceso denegado.', 'danger')
+        return redirect(url_for('index'))
+
+    sv = ServicioSoporte.query.get_or_404(id)
+    try:
+        SoporteTecnico.query.filter_by(servicio_id=sv.id).update({'servicio_id': None})
+        db.session.delete(sv)
+        db.session.commit()
+        flash(f'Servicio "{sv.nombre}" eliminado.', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error al eliminar servicio: {str(e)}', 'danger')
 
     return redirect(url_for('soporte_bp.index'))

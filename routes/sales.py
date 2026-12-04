@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify, flash, redirect, render_template, abort, url_for, send_file, current_app
 from flask_login import login_required, current_user
-from models import db, Product, ProductVariant, Sale, SaleDetail, SalePayment, SaleClient, Expense, Retoma, obtener_hora_bogota, PriceApproval, Asesor, Provider, Vale, Cliente, FacturaBodega, FacturaBodegaDetalle, AbonoBodega, StockAdjustment, registrar_perdida_si_aplica, ComboRegalo, ComboRegaloItem
+from models import db, Product, ProductVariant, Sale, SaleDetail, SalePayment, SaleClient, Expense, Retoma, obtener_hora_bogota, PriceApproval, Asesor, Provider, Vale, Cliente, FacturaBodega, FacturaBodegaDetalle, AbonoBodega, StockAdjustment, registrar_perdida_si_aplica, ComboRegalo, ComboRegaloItem, ServicioSoporte, SoporteTecnico
 from decorators import admin_required
 from decimal import Decimal
 from datetime import datetime, timedelta
@@ -59,10 +59,11 @@ def procesar_venta():
         for item in items:
             es_manual = item.get('es_manual', False)
             es_combo = bool(item.get('es_combo', False))
+            es_servicio = bool(item.get('es_servicio', False))
             precio_venta_final = Decimal(str(item.get('precio_final', '0.00')))
             variant_id = item.get('variant_id')
 
-            if es_manual:
+            if es_manual or es_servicio:
                 tipo_item = 'general'
             elif es_combo:
                 combo_check = ComboRegalo.query.get(item.get('combo_id'))
@@ -128,6 +129,7 @@ def procesar_venta():
             precio_venta_final = Decimal(str(item.get('precio_final', '0.00')))
             es_manual = item.get('es_manual', False)
             es_combo = bool(item.get('es_combo', False))
+            es_servicio = bool(item.get('es_servicio', False))
             es_obsequio = item.get('es_obsequio', False)
 
             if cantidad_vendida <= 0:
@@ -186,6 +188,22 @@ def procesar_venta():
                         cantidad_vendida=cant_comp,
                         precio_venta_final=precio_det_u
                     ))
+                monto_total += (precio_venta_final * cantidad_vendida)
+
+            elif es_servicio:
+                serv_obj = ServicioSoporte.query.get(item.get('servicio_id')) if item.get('servicio_id') else None
+                nombre_serv = (item.get('nombre_manual') or (serv_obj.nombre if serv_obj else 'Servicio Técnico')).strip()
+                costo_serv = Decimal(str(item.get('precio_costo') if item.get('precio_costo') is not None else (serv_obj.costo if serv_obj else '0.00')))
+                detalle = SaleDetail(
+                    sale_id=nueva_venta.id,
+                    product_id=None,
+                    variant_id=None,
+                    cantidad_vendida=cantidad_vendida,
+                    precio_venta_final=precio_venta_final,
+                    nombre_manual=nombre_serv,
+                    precio_costo_manual=costo_serv
+                )
+                db.session.add(detalle)
                 monto_total += (precio_venta_final * cantidad_vendida)
 
             elif es_manual:
@@ -947,7 +965,34 @@ def caja_visual():
                 'resumen': resumen
             })
 
-    return render_template('sales/caja_visual.html', productos=productos, combos=combos, asesores=asesores, providers=providers, clientes=clientes, hoy=hoy_bogota.strftime('%Y-%m-%d'))
+    servicios_raw = ServicioSoporte.query.filter_by(activo=True).order_by(ServicioSoporte.nombre.asc()).all()
+    servicios = [
+        {
+            'id': sv.id,
+            'nombre': sv.nombre,
+            'categoria': sv.categoria or 'Servicio Técnico',
+            'precio': float(sv.precio or 0),
+            'costo': float(sv.costo or 0),
+            'descripcion': sv.descripcion or ''
+        }
+        for sv in servicios_raw
+    ]
+
+    soporte_precarga = None
+    soporte_id = request.args.get('soporte_id', type=int)
+    if soporte_id:
+        orden_sop = SoporteTecnico.query.get(soporte_id)
+        if orden_sop:
+            nombre_precarga = f"Servicio Soporte #{orden_sop.id}: {orden_sop.tipo_arreglo or 'Reparación'} ({orden_sop.equipo_nombre})"
+            costo_precarga = float(orden_sop.servicio.costo or 0) if orden_sop.servicio else 0.0
+            soporte_precarga = {
+                'servicio_id': orden_sop.servicio_id,
+                'nombre': nombre_precarga,
+                'precio': float(orden_sop.costo_reparacion or (orden_sop.servicio.precio if orden_sop.servicio else 0) or 0),
+                'costo': costo_precarga
+            }
+
+    return render_template('sales/caja_visual.html', productos=productos, combos=combos, servicios=servicios, soporte_precarga=soporte_precarga, asesores=asesores, providers=providers, clientes=clientes, hoy=hoy_bogota.strftime('%Y-%m-%d'))
 
 
 @sales_bp.route('/cargar_cliente', methods=['POST'])
@@ -1041,6 +1086,7 @@ def cargar_cliente():
             precio_venta_final = Decimal(str(item.get('precio_final', '0.00')))
             es_manual = bool(item.get('es_manual', False))
             es_combo = bool(item.get('es_combo', False))
+            es_servicio = bool(item.get('es_servicio', False))
             es_obsequio = bool(item.get('es_obsequio', False))
 
             if cantidad_vendida <= 0:
@@ -1097,6 +1143,18 @@ def cargar_cliente():
                         'precio_venta': precio_det_u
                     })
                 subtotal += (precio_venta_final * cantidad_vendida)
+
+            elif es_servicio:
+                serv_obj = ServicioSoporte.query.get(item.get('servicio_id')) if item.get('servicio_id') else None
+                nombre_serv = (item.get('nombre_manual') or item.get('nombre') or (serv_obj.nombre if serv_obj else 'Servicio Técnico')).strip()
+                subtotal += (precio_venta_final * cantidad_vendida)
+                detalles_para_crear.append({
+                    'producto_id': None,
+                    'variant_id': None,
+                    'nombre_manual': nombre_serv,
+                    'cantidad': cantidad_vendida,
+                    'precio_venta': precio_venta_final
+                })
 
             elif es_manual:
                 nombre_manual = (item.get('nombre_manual') or item.get('nombre') or 'Producto Externo').strip()

@@ -18,6 +18,12 @@
             <p class="text-muted small mb-0 mt-1">Control de equipos enviados desde Inventario, Retomas y Garantías con asignación de técnico.</p>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
+            <button type="button" class="btn btn-ssc-primary rounded-pill px-4 py-2 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalNuevoExternoSoporte">
+                <i class="fa-solid fa-plus me-1.5"></i>Ingresar Equipo Externo
+            </button>
+            <button type="button" class="btn btn-outline-primary rounded-pill px-4 py-2 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalServiciosSoporte">
+                <i class="fa-solid fa-screwdriver-wrench me-1.5"></i>Servicios Facturables ({{ servicios_activos|length }})
+            </button>
             {% if current_user.rol == 'admin' %}
             <button type="button" class="btn btn-outline-dark rounded-pill px-4 py-2 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalTecnicos">
                 <i class="fa-solid fa-user-gear me-1.5 text-danger"></i>Gestionar Técnicos ({{ tecnicos_activos|length }})
@@ -117,12 +123,21 @@
                                     <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2.5 py-1">Retoma #{{ s.retoma_id }}</span>
                                     {% elif s.origen == 'garantia' %}
                                     <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-1">Garantía #{{ s.warranty_id }}</span>
+                                    {% elif s.origen == 'externo' %}
+                                    <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill px-2.5 py-1">
+                                        Externo · {{ 'Tecnología' if s.tipo_equipo == 'tecnologia' else 'Celular' }}
+                                    </span>
                                     {% endif %}
                                 </td>
                                 <td>
                                     <div class="fw-bolder text-dark">{{ s.equipo_nombre }}</div>
                                     {% if s.imei %}
-                                    <span class="badge bg-light text-dark border font-monospace" style="font-size: 0.74rem;">IMEI: {{ s.imei }}</span>
+                                    <span class="badge bg-light text-dark border font-monospace" style="font-size: 0.74rem;">IMEI/Serial: {{ s.imei }}</span>
+                                    {% endif %}
+                                    {% if s.cliente_nombre %}
+                                    <div class="extra-small text-muted mt-1">
+                                        <i class="fa-solid fa-user me-1"></i>{{ s.cliente_nombre }}{% if s.cliente_telefono %} · {{ s.cliente_telefono }}{% endif %}
+                                    </div>
                                     {% endif %}
                                 </td>
                                 <td>
@@ -172,9 +187,12 @@
                                             onclick="abrirModalActualizar({{ s.id }}, '{{ s.equipo_nombre|e }}', '{{ s.origen|upper }}', '{{ (s.imei or 'N/A')|e }}', '{{ (s.falla_reportada or '')|e }}', '{{ sede_origen|e }}', '{{ s.estado }}', '{{ s.tecnico_id or '' }}', '{{ s.asesor_id or '' }}', {{ (s.costo_reparacion or 0)|int }}, '{{ (s.diagnostico or '')|e }}', '{{ (s.trabajo_realizado or '')|e }}')">
                                             <i class="fa-solid fa-wrench me-1"></i>Gestionar
                                         </button>
+                                        <a href="{{ url_for('sales_bp.caja_visual', soporte_id=s.id) }}" class="btn btn-sm btn-warning text-dark rounded-pill px-2.5 fw-bold shadow-sm" title="Facturar servicio en Caja Registradora">
+                                            <i class="fa-solid fa-cash-register me-1"></i>Facturar
+                                        </a>
                                         <button type="button" class="btn btn-sm btn-success rounded-pill px-3 fw-bold shadow-sm"
                                             onclick="abrirModalDevolver({{ s.id }}, '{{ s.origen }}', '{{ s.equipo_nombre|e }}', '{{ (s.trabajo_realizado or '')|e }}', {{ (s.costo_reparacion or 0)|int }})">
-                                            <i class="fa-solid fa-rotate-left me-1"></i>Devolver
+                                            <i class="fa-solid fa-rotate-left me-1"></i>{{ 'Entregar' if s.origen == 'externo' else 'Devolver' }}
                                         </button>
                                     </div>
                                 </td>
@@ -493,8 +511,13 @@
         document.getElementById('devCostoSoporte').value = Number(costo || 0).toLocaleString('es-CO');
         const info = document.getElementById('infoDevolverSoporte');
         const wrapSumar = document.getElementById('wrapSumarCostoSoporte');
-        info.innerText = `El equipo "${equipo}" se enviará al Inventario de Celulares (stock = 1) y la orden pasará al Historial.`;
-        wrapSumar.style.display = 'block';
+        if (origen === 'externo') {
+            info.innerText = `El equipo externo "${equipo}" se marcará como entregado / finalizado y pasará al Historial (sin modificar tu inventario).`;
+            wrapSumar.style.display = 'none';
+        } else {
+            info.innerText = `El equipo "${equipo}" se enviará al Inventario de Celulares (stock = 1) y la orden pasará al Historial.`;
+            wrapSumar.style.display = 'block';
+        }
         new bootstrap.Modal(document.getElementById('modalDevolverSoporte')).show();
     }
 
@@ -510,5 +533,256 @@
             inp.value = inp.value.replace(/\D/g, '') || '0';
         });
     }
+
+    function onServicioExternoChange(sel) {
+        const opt = sel.options[sel.selectedIndex];
+        if (!opt || !opt.value) return;
+        const nombre = opt.getAttribute('data-nombre') || '';
+        const precio = parseInt(opt.getAttribute('data-precio') || '0', 10);
+        const tipoInp = document.getElementById('extTipoArregloInput');
+        const costoInp = document.getElementById('extCostoInput');
+        if (tipoInp && nombre) tipoInp.value = nombre;
+        if (costoInp && precio > 0) costoInp.value = precio.toLocaleString('es-CO');
+    }
+
+    function editarServicioSoporte(id, nombre, categoria, precio, costo, descripcion) {
+        document.getElementById('formEditarServicio').action = `/soporte/servicios/${id}/editar`;
+        document.getElementById('editServNombre').value = nombre || '';
+        document.getElementById('editServCategoria').value = categoria || 'Servicio Técnico';
+        document.getElementById('editServPrecio').value = Number(precio || 0).toLocaleString('es-CO');
+        document.getElementById('editServCosto').value = Number(costo || 0).toLocaleString('es-CO');
+        document.getElementById('editServDescripcion').value = descripcion || '';
+        new bootstrap.Modal(document.getElementById('modalEditarServicio')).show();
+    }
 </script>
+
+<!-- Modal Ingresar Equipo Externo (Celular o Tecnología sin inventario) -->
+<div class="modal fade" id="modalNuevoExternoSoporte" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header border-0 px-4 py-3" style="background: #0F172A; color: #FFFFFF;">
+                <h5 class="modal-title fw-bold mb-0"><i class="fa-solid fa-screwdriver-wrench text-warning me-2"></i>Ingresar Celular / Tecnología Externa</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('soporte_bp.nuevo_externo') }}" onsubmit="limpiarCostoSoporte(this)">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body p-4 d-flex flex-column gap-3">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small text-uppercase">Tipo de Equipo *</label>
+                            <select name="tipo_equipo" class="form-select" required>
+                                <option value="celulares">📱 Celular</option>
+                                <option value="tecnologia">💻 Tecnología (PC / Tablet / Consola)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label fw-bold small text-uppercase">Equipo / Marca y Modelo *</label>
+                            <input type="text" name="equipo_nombre" class="form-control" required placeholder="Ej: iPhone 14 Pro Max / MacBook M2">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold small text-uppercase">IMEI / Serial</label>
+                            <input type="text" name="imei" class="form-control font-monospace" placeholder="Opcional">
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small text-uppercase">Cliente / Propietario</label>
+                            <input type="text" name="cliente_nombre" class="form-control" placeholder="Nombre del cliente (opcional)">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small text-uppercase">Teléfono Cliente</label>
+                            <input type="text" name="cliente_telefono" class="form-control" placeholder="WhatsApp o celular (opcional)">
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small text-uppercase">Servicio Catálogo (Opcional)</label>
+                            <select name="servicio_id" class="form-select" onchange="onServicioExternoChange(this)">
+                                <option value="">-- Personalizado / Elegir servicio --</option>
+                                {% for sv in servicios_activos %}
+                                <option value="{{ sv.id }}" data-nombre="{{ sv.nombre|e }}" data-precio="{{ (sv.precio or 0)|int }}">{{ sv.nombre }} (${{ sv.precio|cop }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small text-uppercase">Tipo de Arreglo</label>
+                            <input type="text" name="tipo_arreglo" id="extTipoArregloInput" class="form-control" placeholder="Ej: Cambio de pantalla, Mantenimiento...">
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-5">
+                            <label class="form-label fw-bold small text-uppercase">Técnico Encargado *</label>
+                            <select name="tecnico_id" class="form-select">
+                                {% if tecnicos_activos %}
+                                    {% for t in tecnicos_activos %}
+                                    <option value="{{ t.id }}">{{ t.nombre }}{% if t.especialidad %} ({{ t.especialidad }}){% endif %}</option>
+                                    {% endfor %}
+                                {% else %}
+                                    <option value="__OTRO__">-- Escribir técnico --</option>
+                                {% endif %}
+                            </select>
+                            {% if not tecnicos_activos %}
+                            <input type="text" name="tecnico_manual" class="form-control mt-2" required placeholder="Nombre del técnico">
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small text-uppercase">Valor / Costo ($)</label>
+                            <input type="text" name="costo_reparacion" id="extCostoInput" class="form-control font-mono-data fw-bold format-price-soporte" value="0">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold small text-uppercase">Entrega Est.</label>
+                            <input type="date" name="fecha_entrega_estimada" class="form-control">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="form-label fw-bold small text-uppercase">Falla Reportada / Detalle *</label>
+                        <textarea name="falla_reportada" class="form-control" rows="2" required placeholder="Describe la falla o trabajo a realizar..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 px-4 pb-4">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-ssc-primary rounded-pill px-4 fw-bold"><i class="fa-solid fa-check me-1"></i>Registrar en Soporte</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Gestión de Servicios Facturables en Caja Registradora -->
+<div class="modal fade" id="modalServiciosSoporte" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header border-0 px-4 py-3" style="background: #0F172A; color: #FFFFFF;">
+                <h5 class="modal-title fw-bold mb-0"><i class="fa-solid fa-tags text-warning me-2"></i>Servicios de Soporte (Facturables en Caja)</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form method="POST" action="{{ url_for('soporte_bp.nuevo_servicio') }}" class="p-3 rounded-4 border mb-4" style="background: var(--bg-subtle);" onsubmit="limpiarCostoSoporte(this)">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <h6 class="fw-bold mb-3"><i class="fa-solid fa-plus-circle text-danger me-1"></i>Crear Nuevo Servicio</h6>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold mb-1">Nombre del Servicio *</label>
+                            <input type="text" name="nombre" class="form-control form-control-sm" required placeholder="Ej: Cambio Pantalla iPhone 13">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold mb-1">Categoría</label>
+                            <select name="categoria" class="form-select form-select-sm">
+                                <option value="Celulares">Celulares</option>
+                                <option value="Tecnología">Tecnología</option>
+                                <option value="Servicio Técnico" selected>Servicio Técnico</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-bold mb-1">Precio Venta ($) *</label>
+                            <input type="text" name="precio" class="form-control form-control-sm font-mono-data fw-bold format-price-soporte" value="0" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-bold mb-1">Costo ($)</label>
+                            <input type="text" name="costo" class="form-control form-control-sm font-mono-data format-price-soporte" value="0">
+                        </div>
+                        <div class="col-md-1 d-grid">
+                            <button type="submit" class="btn btn-sm btn-ssc-primary fw-bold" title="Crear"><i class="fa-solid fa-plus"></i></button>
+                        </div>
+                        <div class="col-12">
+                            <input type="text" name="descripcion" class="form-control form-control-sm" placeholder="Descripción corta (opcional)">
+                        </div>
+                    </div>
+                </form>
+
+                <div class="table-responsive" style="max-height: 320px;">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead>
+                            <tr class="small text-uppercase text-muted">
+                                <th>Servicio</th>
+                                <th>Categoría</th>
+                                <th class="text-end">Precio Caja</th>
+                                <th class="text-end">Costo</th>
+                                <th class="text-end">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for sv in servicios %}
+                            <tr>
+                                <td>
+                                    <div class="fw-bold">{{ sv.nombre }}</div>
+                                    {% if sv.descripcion %}<small class="text-muted">{{ sv.descripcion }}</small>{% endif %}
+                                </td>
+                                <td><span class="badge bg-secondary-subtle text-dark rounded-pill">{{ sv.categoria }}</span></td>
+                                <td class="text-end fw-bold text-success font-mono-data">${{ sv.precio|cop }}</td>
+                                <td class="text-end text-muted font-mono-data">${{ sv.costo|cop }}</td>
+                                <td class="text-end text-nowrap">
+                                    <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2"
+                                        onclick="editarServicioSoporte({{ sv.id }}, {{ sv.nombre|tojson }}, {{ sv.categoria|tojson }}, {{ (sv.precio or 0)|int }}, {{ (sv.costo or 0)|int }}, {{ (sv.descripcion or '')|tojson }})">
+                                        <i class="fa-solid fa-pen"></i>
+                                    </button>
+                                    <form method="POST" action="{{ url_for('soporte_bp.eliminar_servicio', id=sv.id) }}" class="d-inline" onsubmit="return confirm('¿Eliminar servicio {{ sv.nombre|e }}?');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-xs btn-outline-danger rounded-pill px-2"><i class="fa-solid fa-trash"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted">No hay servicios creados aún.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Editar Servicio -->
+<div class="modal fade" id="modalEditarServicio" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header border-0 px-4 py-3" style="background: var(--bg-subtle);">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-pen-to-square me-2 text-primary"></i>Editar Servicio</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" id="formEditarServicio" action="" onsubmit="limpiarCostoSoporte(this)">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body p-4 d-flex flex-column gap-3">
+                    <div>
+                        <label class="form-label small fw-bold text-uppercase">Nombre del Servicio *</label>
+                        <input type="text" name="nombre" id="editServNombre" class="form-control" required>
+                    </div>
+                    <div>
+                        <label class="form-label small fw-bold text-uppercase">Categoría</label>
+                        <select name="categoria" id="editServCategoria" class="form-select">
+                            <option value="Celulares">Celulares</option>
+                            <option value="Tecnología">Tecnología</option>
+                            <option value="Servicio Técnico">Servicio Técnico</option>
+                        </select>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-bold text-uppercase">Precio Venta ($) *</label>
+                            <input type="text" name="precio" id="editServPrecio" class="form-control font-mono-data fw-bold format-price-soporte" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-bold text-uppercase">Costo ($)</label>
+                            <input type="text" name="costo" id="editServCosto" class="form-control font-mono-data format-price-soporte">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="form-label small fw-bold text-uppercase">Descripción</label>
+                        <input type="text" name="descripcion" id="editServDescripcion" class="form-control">
+                    </div>
+                </div>
+                <div class="modal-footer border-0 px-4 pb-4">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-ssc-primary rounded-pill px-4 fw-bold">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 {% endblock %}

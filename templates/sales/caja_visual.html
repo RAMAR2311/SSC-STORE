@@ -145,6 +145,7 @@
             <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold caja-cat-btn" data-cat="celulares" onclick="filtrarCategoriaCaja('celulares', this)"><i class="fa-solid fa-mobile-screen-button me-1"></i>Celulares</button>
             <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold caja-cat-btn" data-cat="tecnologia" onclick="filtrarCategoriaCaja('tecnologia', this)"><i class="fa-solid fa-laptop me-1"></i>Tecnología</button>
             <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold caja-cat-btn" data-cat="obsequios" onclick="filtrarCategoriaCaja('obsequios', this)"><i class="fa-solid fa-gift me-1"></i>Obsequios</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold caja-cat-btn" data-cat="servicios" onclick="filtrarCategoriaCaja('servicios', this)"><i class="fa-solid fa-screwdriver-wrench me-1"></i>Servicios</button>
         </div>
 
         <!-- Grilla de productos -->
@@ -218,7 +219,32 @@
             </div>
             {% endfor %}
 
-            {% if not productos and not combos %}
+            {% for sv in servicios %}
+            <div class="col-6 col-md-4 col-xl-3 product-card-container" data-tipo="servicios" data-name="{{ sv.nombre|lower }}" data-sku="serv-{{ sv.id }}" data-imei="" data-imei2="">
+                <div class="card h-100 border-0 shadow-sm cursor-pointer product-card"
+                     data-servicio='{{ sv|tojson|safe }}'
+                     onclick="handleServicioClick(this)">
+                    <div class="ratio ratio-1x1 rounded-top d-flex align-items-center justify-content-center" style="background: rgba(2, 132, 199, 0.1);">
+                        <div class="d-flex flex-column align-items-center justify-content-center h-100 p-2 text-center">
+                            <i class="fa-solid fa-screwdriver-wrench fa-3x mb-2 text-info"></i>
+                            <span class="badge rounded-pill px-2.5 py-1 fw-bold bg-info text-dark" style="font-size: 0.65rem;">SERVICIO TÉCNICO</span>
+                        </div>
+                    </div>
+                    <div class="card-body p-3 text-center d-flex flex-column justify-content-between">
+                        <div>
+                            <h6 class="card-title fw-bold text-dark text-truncate mb-1" title="{{ sv.nombre }}">{{ sv.nombre }}</h6>
+                            <small class="text-muted d-block mb-1 text-truncate" title="{{ sv.descripcion or sv.categoria }}" style="font-size: 0.72rem;">{{ sv.categoria }}{% if sv.descripcion %} · {{ sv.descripcion }}{% endif %}</small>
+                        </div>
+                        <div>
+                            <h5 class="fw-bolder mb-1 text-info">${{ sv.precio|cop }}</h5>
+                            <small class="text-muted"><i class="fa-solid fa-wrench text-info"></i> Facturable directo</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+
+            {% if not productos and not combos and not servicios %}
             <div class="col-12 text-center py-5">
                 <i class="fa-solid fa-box-open fa-3x text-muted mb-3"></i>
                 <h5 class="text-muted">No hay productos en accesorios ni combos disponibles.</h5>
@@ -285,19 +311,6 @@
                 <input type="date" id="fecha_venta_input" class="form-control form-control-sm border shadow-sm" value="{{ hoy }}">
             </div>
             {% endif %}
-
-            <!-- Selector de Asesor (Obligatorio) -->
-            <div class="mb-3">
-                <label class="form-label fw-bold text-dark small text-uppercase mb-2 d-flex align-items-center gap-1.5">
-                    <i class="fa-solid fa-user-tie text-danger"></i> Asesor de Venta
-                </label>
-                <select id="asesor-vendedor" class="form-select border shadow-sm" required style="cursor: pointer;">
-                    <option value="" disabled selected>-- Seleccionar Asesor --</option>
-                    {% for a in asesores %}
-                        <option value="{{ a.id }}">{{ a.nombre }}</option>
-                    {% endfor %}
-                </select>
-            </div>
 
             <!-- Método de Pago -->
             <div class="mb-3">
@@ -993,6 +1006,53 @@
         renderCart();
     }
 
+    function handleServicioClick(el) {
+        const sData = JSON.parse(el.dataset.servicio);
+        addServicioToCart({
+            servicio_id: sData.id,
+            nombre: sData.nombre,
+            precio: sData.precio || 0,
+            costo: sData.costo || 0
+        });
+    }
+
+    function addServicioToCart(sData) {
+        const idx = sData.servicio_id
+            ? carrito.findIndex(i => i.es_servicio && i.servicio_id === sData.servicio_id && i.nombre === sData.nombre)
+            : -1;
+        if (idx > -1) {
+            carrito[idx].cantidad++;
+        } else {
+            carrito.push({
+                product_id: null,
+                variant_id: null,
+                es_servicio: true,
+                servicio_id: sData.servicio_id || null,
+                nombre: sData.nombre,
+                nombre_manual: sData.nombre,
+                sku: sData.servicio_id ? `SERV-${sData.servicio_id}` : 'SERV-SOP',
+                precio_final: parseFloat(sData.precio) || 0,
+                precio_sugerido: parseFloat(sData.precio) || 0,
+                precio_costo: parseFloat(sData.costo) || 0,
+                cantidad: 1,
+                max_stock: 9999,
+                es_obsequio: false,
+                tipo_inventario: 'servicios',
+                imei: null,
+                imei2: null,
+                inventario: null
+            });
+        }
+        renderCart();
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const precarga = {{ (soporte_precarga if soporte_precarga is defined else none)|tojson|safe }};
+        if (precarga && precarga.nombre) {
+            addServicioToCart(precarga);
+        }
+    });
+
     function handleProductClick(el) {
         const pData = JSON.parse(el.dataset.product);
         const vData = JSON.parse(el.dataset.variants);
@@ -1128,6 +1188,8 @@
             totalItemsEl.innerText = '0 items';
             
             if (retomaRow) retomaRow.style.setProperty('display', 'none', 'important');
+            const cash247RowEmpty = document.getElementById('cash247_surcharge_row');
+            if (cash247RowEmpty) cash247RowEmpty.style.display = 'none';
             return;
         }
 
@@ -1259,7 +1321,10 @@
         if (cash247Row) {
             cash247Row.style.display = recargo > 0 ? 'flex' : 'none';
         }
-        totalAmountEl.innerText = formatoCOP(totalPagar);
+        const totalEl = document.getElementById('total_amount');
+        if (totalEl) {
+            totalEl.innerText = formatoCOP(totalPagar);
+        }
         if (document.getElementById('toggle_pago_mixto').checked) {
             actualizarSaldoRestante();
         }
@@ -2096,13 +2161,6 @@
 
 
     async function procesarPagoGlobal(datosCliente = null) {
-        const asesorSelect = document.getElementById('asesor-vendedor');
-        const asesorId = asesorSelect ? asesorSelect.value : null;
-
-        if (!asesorId) {
-            return alert('⚠️ Por favor, selecciona el asesor que realizó la venta antes de continuar.');
-        }
-
         const esMixto = document.getElementById('toggle_pago_mixto').checked;
         const granTotal = obtenerGranTotal();
         let pagosPayload = [];
@@ -2133,13 +2191,18 @@
         }
 
         const payload = {
-            asesor_id: parseInt(asesorId),
+            asesor_id: null,
             provider_id: null,
             items: carrito.map(item => ({
                 product_id: item.product_id,
                 variant_id: item.variant_id,
                 es_combo: item.es_combo || false,
                 combo_id: item.combo_id || null,
+                es_servicio: item.es_servicio || false,
+                servicio_id: item.servicio_id || null,
+                es_manual: item.es_manual || false,
+                nombre_manual: item.nombre_manual || null,
+                precio_costo: item.precio_costo || 0,
                 cantidad: item.cantidad,
                 precio_final: item.precio_final,
                 es_obsequio: item.es_obsequio

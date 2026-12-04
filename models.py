@@ -876,14 +876,18 @@ class SoporteTecnico(db.Model):
     __tablename__ = 'soporte_tecnico'
 
     id = db.Column(db.Integer, primary_key=True)
-    origen = db.Column(db.String(30), nullable=False, default='inventario')  # inventario, retoma, garantia
+    origen = db.Column(db.String(30), nullable=False, default='inventario')  # inventario, retoma, garantia, externo
+    tipo_equipo = db.Column(db.String(40), nullable=True)  # celulares, tecnologia
     product_id = db.Column(db.Integer, db.ForeignKey('products.id'), nullable=True)
     retoma_id = db.Column(db.Integer, db.ForeignKey('retomas.id'), nullable=True)
     warranty_id = db.Column(db.Integer, db.ForeignKey('warranties.id'), nullable=True)
+    servicio_id = db.Column(db.Integer, db.ForeignKey('servicios_soporte.id'), nullable=True)
     tecnico_id = db.Column(db.Integer, db.ForeignKey('tecnicos.id'), nullable=True)
     tecnico_nombre = db.Column(db.String(120), nullable=False)
     asesor_id = db.Column(db.Integer, db.ForeignKey('asesores.id'), nullable=True)
     asesor_nombre = db.Column(db.String(120), nullable=True)
+    cliente_nombre = db.Column(db.String(150), nullable=True)
+    cliente_telefono = db.Column(db.String(50), nullable=True)
     tipo_arreglo = db.Column(db.String(120), nullable=True)
     equipo_nombre = db.Column(db.String(200), nullable=False)
     imei = db.Column(db.String(60), nullable=True)
@@ -901,6 +905,7 @@ class SoporteTecnico(db.Model):
     producto = db.relationship('Product', foreign_keys=[product_id], backref=db.backref('soportes', lazy=True))
     retoma = db.relationship('Retoma', foreign_keys=[retoma_id], backref=db.backref('soportes', lazy=True))
     garantia = db.relationship('Warranty', foreign_keys=[warranty_id], backref=db.backref('soportes', lazy=True))
+    servicio = db.relationship('ServicioSoporte', foreign_keys=[servicio_id])
     tecnico = db.relationship('Tecnico', foreign_keys=[tecnico_id])
     asesor = db.relationship('Asesor', foreign_keys=[asesor_id])
     usuario = db.relationship('User', foreign_keys=[usuario_id])
@@ -908,6 +913,22 @@ class SoporteTecnico(db.Model):
 
     def __init__(self, **kwargs):
         super(SoporteTecnico, self).__init__(**kwargs)
+
+
+class ServicioSoporte(db.Model):
+    __tablename__ = 'servicios_soporte'
+
+    id = db.Column(db.Integer, primary_key=True)
+    nombre = db.Column(db.String(150), nullable=False)
+    categoria = db.Column(db.String(80), nullable=False, default='Servicio Técnico')
+    precio = db.Column(db.Numeric(10, 2), nullable=False, default=0.00)
+    costo = db.Column(db.Numeric(10, 2), nullable=False, default=0.00)
+    descripcion = db.Column(db.Text, nullable=True)
+    activo = db.Column(db.Boolean, default=True, nullable=False)
+    fecha_creacion = db.Column(db.DateTime, default=obtener_hora_bogota)
+
+    def __init__(self, **kwargs):
+        super(ServicioSoporte, self).__init__(**kwargs)
 
 
 class PerdidaVenta(db.Model):

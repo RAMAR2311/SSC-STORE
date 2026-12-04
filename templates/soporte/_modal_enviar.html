@@ -22,13 +22,7 @@
                     </div>
 
                     <div class="row g-2 mb-3">
-                        <div class="col-6">
-                            <label class="form-label fw-bold small text-secondary mb-1">Asesor Responsable <span class="text-danger">*</span></label>
-                            <select name="asesor_id" id="soporteAsesorSelect" class="form-select rounded-3 py-2" required>
-                                <option value="">-- Seleccionar Asesor --</option>
-                            </select>
-                        </div>
-                        <div class="col-6">
+                        <div class="col-12">
                             <label class="form-label fw-bold small text-secondary mb-1">Técnico Encargado <span class="text-danger">*</span></label>
                             <select name="tecnico_id" id="soporteTecnicoSelect" class="form-select rounded-3 py-2" onchange="onChangeTecnicoSoporte(this.value)">
                                 <option value="">-- Seleccionar Técnico --</option>
@@ -117,12 +111,10 @@
             specsEl.innerText = 'Se creará una orden individual en taller para cada equipo.';
         }
 
-        const asesorSelect = document.getElementById('soporteAsesorSelect');
         const select = document.getElementById('soporteTecnicoSelect');
         const wrapManual = document.getElementById('wrapSoporteTecnicoManual');
         const manual = document.getElementById('soporteTecnicoManual');
 
-        asesorSelect.innerHTML = '<option value="">Cargando asesores...</option>';
         select.innerHTML = '<option value="">Cargando técnicos...</option>';
         wrapManual.classList.add('d-none');
         manual.required = false;
@@ -133,20 +125,6 @@
         try {
             const res = await fetch('{{ url_for("soporte_bp.api_tecnicos") }}');
             const data = await res.json();
-
-            // Poblar Asesores
-            asesorSelect.innerHTML = '<option value="">-- Seleccionar Asesor --</option>';
-            if (data.success && data.asesores && data.asesores.length) {
-                data.asesores.forEach(a => {
-                    const opt = document.createElement('option');
-                    opt.value = a.id;
-                    opt.textContent = a.nombre;
-                    asesorSelect.appendChild(opt);
-                });
-                asesorSelect.required = true;
-            } else {
-                asesorSelect.required = false;
-            }
 
             // Poblar Técnicos
             select.innerHTML = '';
@@ -181,8 +159,6 @@
                 manual.required = true;
             }
         } catch (e) {
-            asesorSelect.innerHTML = '<option value="">-- Seleccionar Asesor --</option>';
-            asesorSelect.required = false;
             select.innerHTML = '<option value="__OTRO__" selected>-- Escribir Técnico --</option>';
             wrapManual.classList.remove('d-none');
             manual.required = true;

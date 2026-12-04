@@ -353,7 +353,11 @@ def create_app():
             "ALTER TABLE facturas_bodega ADD COLUMN fecha_vencimiento DATE;",
             "ALTER TABLE facturas_bodega ADD COLUMN notificacion_vencimiento_vista BOOLEAN DEFAULT FALSE;",
             "CREATE INDEX IF NOT EXISTS ix_facturas_bodega_fecha_vencimiento ON facturas_bodega (fecha_vencimiento);",
-            "ALTER TABLE sales ADD COLUMN recargo_cash24_7 NUMERIC(10, 2) NOT NULL DEFAULT 0.00;"
+            "ALTER TABLE sales ADD COLUMN recargo_cash24_7 NUMERIC(10, 2) NOT NULL DEFAULT 0.00;",
+            "ALTER TABLE soporte_tecnico ADD COLUMN tipo_equipo VARCHAR(40);",
+            "ALTER TABLE soporte_tecnico ADD COLUMN cliente_nombre VARCHAR(150);",
+            "ALTER TABLE soporte_tecnico ADD COLUMN cliente_telefono VARCHAR(50);",
+            "ALTER TABLE soporte_tecnico ADD COLUMN servicio_id INTEGER;"
         ]
         for q in queries:
             try:
@@ -363,7 +367,8 @@ def create_app():
                 db.session.rollback()
 
         try:
-            from models import CambioCelular, Tecnico, SoporteTecnico, AperturaCaja, Traslado, Compra, CompraDetalle, PerdidaVenta, ComboRegalo, ComboRegaloItem
+            from models import CambioCelular, Tecnico, SoporteTecnico, ServicioSoporte, AperturaCaja, Traslado, Compra, CompraDetalle, PerdidaVenta, ComboRegalo, ComboRegaloItem
+            ServicioSoporte.__table__.create(db.engine, checkfirst=True)
             CambioCelular.__table__.create(db.engine, checkfirst=True)
             Tecnico.__table__.create(db.engine, checkfirst=True)
             SoporteTecnico.__table__.create(db.engine, checkfirst=True)
