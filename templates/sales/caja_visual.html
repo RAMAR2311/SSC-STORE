@@ -122,14 +122,16 @@
 <div class="row h-100 g-4">
     <!-- Panel Izquierdo: Catálogo de Productos -->
     <div class="col-lg-8 d-flex flex-column h-100">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h2 class="fw-bold text-dark m-0"><i class="fa-solid fa-cash-register text-danger me-2"></i> Caja Registradora</h2>
-            <button class="btn btn-outline-success rounded-3 px-3 shadow-sm" type="button" data-bs-toggle="modal" data-bs-target="#modalProductoExterno" title="Ingresar Producto Externo">
-                <i class="fa-solid fa-mobile-screen-button me-1"></i> Externo
-            </button>
-            <button class="btn btn-outline-info rounded-3 px-3 shadow-sm ms-2" type="button" data-bs-toggle="modal" data-bs-target="#modalAccesorioExterno" title="Ingresar Accesorio Externo">
-                <i class="fa-solid fa-mobile-retro me-1"></i> Acc. Externo
-            </button>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+            <h2 class="fw-bold text-dark m-0"><i class="fa-solid fa-cash-register text-warning me-2"></i> Caja Registradora</h2>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <button class="btn rounded-pill px-3.5 py-2 fw-bold shadow-sm text-white d-inline-flex align-items-center gap-1.5" style="background: linear-gradient(135deg, #10B981 0%, #059669 100%); border: none; font-size: 0.85rem;" type="button" data-bs-toggle="modal" data-bs-target="#modalProductoExterno" title="Ingresar Producto Externo">
+                    <i class="fa-solid fa-mobile-screen-button"></i> Externo
+                </button>
+                <button class="btn rounded-pill px-3.5 py-2 fw-bold shadow-sm d-inline-flex align-items-center gap-1.5" style="background: linear-gradient(135deg, #FFB300 0%, #F59E0B 100%); color: #0F172A; border: none; font-size: 0.85rem;" type="button" data-bs-toggle="modal" data-bs-target="#modalAccesorioExterno" title="Ingresar Accesorio Externo">
+                    <i class="fa-solid fa-headphones-simple"></i> Acc. Externo
+                </button>
+            </div>
         </div>
 
         <!-- Buscador de productos + Filtro Rápido de Inventario -->
