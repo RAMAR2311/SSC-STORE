@@ -87,9 +87,39 @@ def detail(id):
     facturas = ProviderInvoice.query.filter_by(provider_id=id).order_by(ProviderInvoice.fecha_factura.desc()).all()
     pagos = ProviderPayment.query.filter_by(provider_id=id).order_by(ProviderPayment.fecha_pago.desc()).all()
     
-    from models import Product, SaleDetail
+    from models import Product, SaleDetail, Sale, SalePayment, Expense, User, obtener_sedes_sistema
     from sqlalchemy.orm import selectinload, joinedload
-    from sqlalchemy import or_
+    from sqlalchemy import or_, func
+
+    sedes_sistema = obtener_sedes_sistema()
+    metodos_lista = ['efectivo', 'qr', 'datafono', 'cash24_7']
+    saldos_por_sede = {s: {m: 0.0 for m in metodos_lista} for s in sedes_sistema}
+    try:
+        ventas_rows = db.session.query(
+            User.sucursal,
+            SalePayment.metodo_pago,
+            func.coalesce(func.sum(SalePayment.monto), 0)
+        ).join(Sale, SalePayment.sale_id == Sale.id).join(User, Sale.vendedor_id == User.id).group_by(
+            User.sucursal, SalePayment.metodo_pago
+        ).all()
+        for suc, met, total in ventas_rows:
+            s_key = (suc or 'LOCAL 136').strip()
+            m_key = (met or 'efectivo').strip().lower()
+            if s_key in saldos_por_sede and m_key in saldos_por_sede[s_key]:
+                saldos_por_sede[s_key][m_key] += float(total or 0)
+
+        gastos_rows = db.session.query(
+            Expense.sucursal,
+            Expense.metodo_pago,
+            func.coalesce(func.sum(Expense.monto), 0)
+        ).group_by(Expense.sucursal, Expense.metodo_pago).all()
+        for suc, met, total in gastos_rows:
+            s_key = (suc or 'LOCAL 136').strip()
+            m_key = (met or 'efectivo').strip().lower()
+            if s_key in saldos_por_sede and m_key in saldos_por_sede[s_key]:
+                saldos_por_sede[s_key][m_key] -= float(total or 0)
+    except Exception:
+        pass
     
     try:
         # Filtrar productos del proveedor excluyendo copias residuales con -EXT o estado 'Enviado'
@@ -143,11 +173,13 @@ def detail(id):
         current_app.logger.error(f"Error cargando celulares del proveedor: {err}", exc_info=True)
         celulares = []
 
-    return render_template('providers/detail.html', 
-                           proveedor=proveedor, 
-                           facturas=facturas, 
+    return render_template('providers/detail.html',
+                           proveedor=proveedor,
+                           facturas=facturas,
                            pagos=pagos,
-                           celulares=celulares)
+                           celulares=celulares,
+                           sedes_sistema=sedes_sistema,
+                           saldos_por_sede=saldos_por_sede)
 
 @providers_bp.route('/<int:id>/invoice', methods=['POST'])
 @login_required
@@ -216,17 +248,38 @@ def add_payment(id):
         return redirect(url_for('providers_bp.detail', id=id))
 
     observacion = request.form.get('observacion', '').strip()
-    
+    sucursal = (request.form.get('sucursal') or 'LOCAL 136').strip()
+    metodo_pago = (request.form.get('metodo_pago') or 'efectivo').strip().lower()
+    if metodo_pago not in ('efectivo', 'qr', 'datafono', 'cash24_7'):
+        metodo_pago = 'efectivo'
+
+    etiqueta_origen = f"{sucursal} · {metodo_pago.upper()}"
+    obs_final = f"[{etiqueta_origen}] {observacion}".strip() if observacion else f"[{etiqueta_origen}]"
+
     nuevo_pago = ProviderPayment(
         provider_id=id,
         monto_abonado=monto_abonado,
-        observacion=observacion
+        observacion=obs_final
     )
-    
+
+    from models import Expense, obtener_hora_bogota
+    from decimal import Decimal
+    nuevo_gasto = Expense(
+        usuario_id=current_user.id,
+        tipo_gasto='Gasto Diario',
+        categoria='Pago a Proveedor',
+        descripcion=f"Abono a proveedor: {proveedor.nombre}" + (f" - {observacion}" if observacion else ""),
+        monto=Decimal(str(monto_abonado)),
+        metodo_pago=metodo_pago,
+        sucursal=sucursal,
+        fecha_gasto=obtener_hora_bogota()
+    )
+
     db.session.add(nuevo_pago)
+    db.session.add(nuevo_gasto)
     db.session.commit()
-    
-    flash('Abono registrado correctamente.', 'success')
+
+    flash(f'Abono y gasto registrados correctamente desde {etiqueta_origen}.', 'success')
     return redirect(url_for('providers_bp.detail', id=id))
 
 @providers_bp.route('/eliminar/<int:id>', methods=['POST'])

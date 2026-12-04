@@ -1,6 +1,31 @@
 {% extends "base.html" %}
 
-{% block title %}Registrar Compra - SSC STORE{% endblock %}
+{% block title %}Registrar Compra - SSC STOREfunction filtrarAccesoriosCompra(texto) {
+    const sel = document.getElementById('ex_prod_id');
+    if (!sel) return;
+    const q = (texto || '').trim().toLowerCase();
+    let firstMatch = '';
+    let matches = 0;
+    Array.from(sel.options).forEach(opt => {
+        if (!opt.value) { opt.hidden = false; return; }
+        if (q.length < 2) {
+            opt.hidden = false;
+            return;
+        }
+        const ok = opt.textContent.toLowerCase().includes(q);
+        opt.hidden = !ok;
+        if (ok) {
+            matches += 1;
+            if (!firstMatch) firstMatch = opt.value;
+        }
+    });
+    if (q.length >= 2 && matches === 1 && firstMatch) {
+        sel.value = firstMatch;
+        if (typeof onSelectAccesorioExistente === 'function') onSelectAccesorioExistente();
+    }
+}
+
+{% endblock %}
 
 {% block content %}
 <div class="container-fluid px-0 px-md-2 py-3">
@@ -90,6 +115,10 @@
                 <div id="panel_existente" class="row g-3">
                     <div class="col-md-6">
                         <label class="form-label small fw-bold">Producto Existente (Accesorios)</label>
+                        <div class="input-group input-group-sm mb-1.5">
+                            <span class="input-group-text bg-light border-end-0 text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
+                            <input type="text" id="ex_prod_search" class="form-control bg-light border-start-0" placeholder="Buscar accesorio por nombre o SKU (2+ letras)..." oninput="filtrarAccesoriosCompra(this.value)">
+                        </div>
                         <select id="ex_prod_id" class="form-select" onchange="onSelectAccesorioExistente()">
                             <option value="">-- Seleccionar accesorio --</option>
                             {% for a in accesorios_json %}
@@ -693,4 +722,29 @@ async function guardarCompra() {
     }
 }
 </script>
+function filtrarAccesoriosCompra(texto) {
+    const sel = document.getElementById('ex_prod_id');
+    if (!sel) return;
+    const q = (texto || '').trim().toLowerCase();
+    let firstMatch = '';
+    let matches = 0;
+    Array.from(sel.options).forEach(opt => {
+        if (!opt.value) { opt.hidden = false; return; }
+        if (q.length < 2) {
+            opt.hidden = false;
+            return;
+        }
+        const ok = opt.textContent.toLowerCase().includes(q);
+        opt.hidden = !ok;
+        if (ok) {
+            matches += 1;
+            if (!firstMatch) firstMatch = opt.value;
+        }
+    });
+    if (q.length >= 2 && matches === 1 && firstMatch) {
+        sel.value = firstMatch;
+        if (typeof onSelectAccesorioExistente === 'function') onSelectAccesorioExistente();
+    }
+}
+
 {% endblock %}

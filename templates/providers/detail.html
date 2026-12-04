@@ -565,15 +565,38 @@
             <form action="{{ url_for('providers_bp.add_payment', id=proveedor.id) }}" method="POST">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="modal-body p-4">
-                    <div class="alert border-0 mb-4 py-2.5 px-3 small rounded-3 d-flex align-items-center gap-2" style="background: rgba(2, 132, 199, 0.08); color: #0369a1;">
+                    <div class="alert border-0 mb-3 py-2.5 px-3 small rounded-3 d-flex align-items-center gap-2" style="background: rgba(2, 132, 199, 0.08); color: #0369a1;">
                         <i class="fa-solid fa-circle-info"></i>
-                        <span>Al registrar este abono, la deuda del proveedor se descontará automáticamente en tiempo real.</span>
+                        <span>Al guardar, se descontará la deuda del proveedor y se generará el <strong>Gasto</strong> en el local y método seleccionados.</span>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold text-dark small">Local / Sede de Salida <span class="text-danger">*</span></label>
+                            <select name="sucursal" id="abono_sucursal" class="form-select bg-light fw-semibold" required onchange="actualizarSaldoAbono()">
+                                {% for s in sedes_sistema %}
+                                <option value="{{ s }}" {% if s == (current_user.sucursal or 'LOCAL 136') %}selected{% endif %}>{{ s }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold text-dark small">Método de Pago <span class="text-danger">*</span></label>
+                            <select name="metodo_pago" id="abono_metodo_pago" class="form-select bg-light fw-semibold" required onchange="actualizarSaldoAbono()">
+                                <option value="efectivo">Efectivo</option>
+                                <option value="qr">QR / Transferencia</option>
+                                <option value="datafono">Datáfono</option>
+                                <option value="cash24_7">Cash24/7</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="abono_saldo_box" class="p-2.5 rounded-3 border mb-3 d-flex justify-content-between align-items-center" style="background: var(--bg-subtle);">
+                        <span class="small fw-semibold text-muted"><i class="fa-solid fa-wallet text-warning me-1"></i> Saldo disponible:</span>
+                        <span id="abono_saldo_valor" class="fw-bolder font-mono-data text-success">$0</span>
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-bold text-dark small">Monto del Abono <span class="text-danger">*</span></label>
                         <div class="input-group">
                             <span class="input-group-text bg-light text-muted border-end-0 fw-bold">$</span>
-                            <input type="number" step="0.01" min="0" name="monto_abonado" class="form-control bg-light border-start-0 text-success fw-bold" placeholder="0.00" required>
+                            <input type="number" step="0.01" min="0" name="monto_abonado" id="abono_monto_input" class="form-control bg-light border-start-0 text-success fw-bold" placeholder="0.00" required oninput="actualizarSaldoAbono()">
                         </div>
                     </div>
                     <div class="mb-2">
@@ -589,4 +612,26 @@
         </div>
     </div>
 </div>
+<script>
+    const SALDOS_POR_SEDE = {{ (saldos_por_sede or {}) | tojson }};
+    function actualizarSaldoAbono() {
+        const sede = document.getElementById('abono_sucursal')?.value || 'LOCAL 136';
+        const metodo = document.getElementById('abono_metodo_pago')?.value || 'efectivo';
+        const saldo = (SALDOS_POR_SEDE[sede] && typeof SALDOS_POR_SEDE[sede][metodo] === 'number')
+            ? SALDOS_POR_SEDE[sede][metodo]
+            : 0;
+        const monto = parseFloat(document.getElementById('abono_monto_input')?.value || '0') || 0;
+        const el = document.getElementById('abono_saldo_valor');
+        if (!el) return;
+        el.textContent = '$' + Math.round(saldo).toLocaleString('es-CO');
+        if (saldo <= 0 || monto > saldo) {
+            el.classList.remove('text-success');
+            el.classList.add('text-danger');
+        } else {
+            el.classList.remove('text-danger');
+            el.classList.add('text-success');
+        }
+    }
+    document.getElementById('modalAbono')?.addEventListener('shown.bs.modal', actualizarSaldoAbono);
+</script>
 {% endblock %}
