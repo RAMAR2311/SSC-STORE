@@ -558,12 +558,33 @@ def api_buscar_producto(sku):
     })
 
 # Ruta para la Impresión del formato Térmico (Ticket)
+def _generar_token_recibo(sale_id):
+    from itsdangerous import URLSafeSerializer
+    s = URLSafeSerializer(current_app.config['SECRET_KEY'], salt='recibo-publico-ssc')
+    return s.dumps({'sale_id': int(sale_id)})
+
+
 @sales_bp.route('/recibo/<int:sale_id>', methods=['GET'])
 @login_required # Proteger confidencialidad del cajero
 def imprimir_ticket(sale_id):
     # Regla: Retorna 404 si alguien ingresa un ID falso
     venta = Sale.query.get_or_404(sale_id)
-    return render_template('sales/ticket.html', venta=venta)
+    token = _generar_token_recibo(venta.id)
+    public_url = url_for('sales_bp.recibo_publico', token=token, _external=True)
+    return render_template('sales/ticket.html', venta=venta, public_url=public_url, es_vista_publica=False)
+
+
+@sales_bp.route('/recibo/publico/<token>', methods=['GET'])
+def recibo_publico(token):
+    from itsdangerous import URLSafeSerializer, BadSignature
+    s = URLSafeSerializer(current_app.config['SECRET_KEY'], salt='recibo-publico-ssc')
+    try:
+        data = s.loads(token)
+        sale_id = int(data['sale_id'])
+    except (BadSignature, KeyError, TypeError, ValueError):
+        abort(404)
+    venta = Sale.query.get_or_404(sale_id)
+    return render_template('sales/ticket.html', venta=venta, public_url=request.url, es_vista_publica=True)
 
 # Endpoint Historial de Ventas (Administradores)
 @sales_bp.route('/historial', methods=['GET'])

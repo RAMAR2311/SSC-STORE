@@ -383,29 +383,43 @@
             <button class="btn-print" onclick="window.print()" style="flex: 1; margin-top: 20px;">
                 [ IMPRIMIR TICKET ]
             </button>
-            {% if venta.cliente and venta.cliente.telefono %}
-                {% set phone = venta.cliente.telefono|replace(' ', '')|replace('*', '')|replace('-', '')|replace('+', '') %}
-                {% if not phone.startswith('57') and phone|length == 10 %}
-                    {% set phone = '57' ~ phone %}
+            {% if not es_vista_publica %}
+                {% set link_wa_factura = public_url if public_url else request.url %}
+                {% set nombre_cli = venta.cliente.nombre if (venta.cliente and venta.cliente.nombre) else 'Cliente' %}
+                {% set mensaje = "Hola " ~ nombre_cli ~ "! Aquí tienes tu factura digital de SSC STORE: " ~ link_wa_factura %}
+                {% if venta.cliente and venta.cliente.telefono %}
+                    {% set phone = venta.cliente.telefono|replace(' ', '')|replace('*', '')|replace('-', '')|replace('+', '') %}
+                    {% if not phone.startswith('57') and phone|length == 10 %}
+                        {% set phone = '57' ~ phone %}
+                    {% endif %}
+                    <a href="https://wa.me/{{ phone }}?text={{ mensaje|urlencode }}"
+                       target="_blank"
+                       class="btn-print btn-wa"
+                       style="flex: 1; background-color: #25D366; border-color: #25D366; text-decoration: none; text-align: center; display: flex; align-items: center; justify-content: center; margin-top: 20px;">
+                        [ ENVIAR WHATSAPP ]
+                    </a>
+                {% else %}
+                    <a href="https://wa.me/?text={{ mensaje|urlencode }}"
+                       target="_blank"
+                       class="btn-print btn-wa"
+                       style="flex: 1; background-color: #25D366; border-color: #25D366; text-decoration: none; text-align: center; display: flex; align-items: center; justify-content: center; margin-top: 20px;">
+                        [ ENVIAR WHATSAPP ]
+                    </a>
                 {% endif %}
-                {% set mensaje = "Hola " ~ venta.cliente.nombre ~ "! Aquí tienes tu factura digital de SSC STORE: " ~ request.url %}
-                <a href="https://wa.me/{{ phone }}?text={{ mensaje|urlencode }}" 
-                   target="_blank" 
-                   class="btn-print btn-wa" 
-                   style="flex: 1; background-color: #25D366; border-color: #25D366; text-decoration: none; text-align: center; display: flex; align-items: center; justify-content: center; margin-top: 20px;">
-                    [ ENVIAR WHATSAPP ]
-                </a>
             {% endif %}
         </div>
+        {% if not es_vista_publica %}
         <a href="{{ url_for('sales_bp.caja_visual') }}" 
            class="btn-print" 
            style="background-color: #1A1A1A; color: #FFFFFF; text-decoration: none; text-align: center; display: block; margin-top: 5px; box-sizing: border-box;">
             [ VOLVER A LA CAJA ]
         </a>
+        {% endif %}
     </div>
 </div>
 
 <!-- Lógica de Auto-Impresión Reactiva -->
+{% if not es_vista_publica %}
 <script>
     // Evento silencioso que detona el pop-up de impresora nativo de Windows al renderizar
     window.onload = function() {
@@ -414,6 +428,7 @@
         }, 700); // 700ms de retraso para asegurar carga asíncrona de tipografías de Google
     };
 </script>
+{% endif %}
 
 </body>
 </html>
