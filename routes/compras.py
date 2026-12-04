@@ -8,7 +8,7 @@ from decorators import admin_required
 from models import (
     db, Compra, CompraDetalle, Product, ProductVariant,
     Provider, ProviderInvoice, StockAdjustment,
-    SEDE_BODEGA, obtener_sedes_sistema, obtener_hora_bogota
+    SEDE_BODEGA, obtener_sedes_sistema, obtener_hora_bogota, resolver_precio_maneo
 )
 
 compras_bp = Blueprint('compras_bp', __name__)
@@ -130,6 +130,7 @@ def nueva():
 
                 precio_min = Decimal(str(item.get('precio_minimo') or 0))
                 precio_sug = Decimal(str(item.get('precio_sugerido') or 0))
+                precio_maneo_val = Decimal(str(resolver_precio_maneo(item.get('precio_maneo'), costo_u)))
 
                 if modo == 'existente':
                     prod_id = int(item.get('product_id'))
@@ -166,6 +167,7 @@ def nueva():
                                 cantidad_stock=0,
                                 precio_costo=costo_u if costo_u > 0 else orig.precio_costo,
                                 precio_minimo=precio_min if precio_min > 0 else orig.precio_minimo,
+                                precio_maneo=precio_maneo_val if precio_maneo_val > 0 else orig.obtener_precio_maneo(),
                                 precio_sugerido=precio_sug if precio_sug > 0 else orig.precio_sugerido,
                                 imagen=orig.imagen,
                                 observacion=orig.observacion
@@ -187,6 +189,7 @@ def nueva():
                                 cantidad_stock=0,
                                 precio_costo=costo_u if costo_u > 0 else (var_orig.precio_costo if var_orig else destino_prod.precio_costo),
                                 precio_minimo=precio_min if precio_min > 0 else (var_orig.precio_minimo if var_orig else destino_prod.precio_minimo),
+                                precio_maneo=precio_maneo_val if precio_maneo_val > 0 else (orig.obtener_precio_maneo(var_orig) if var_orig else destino_prod.obtener_precio_maneo()),
                                 precio_sugerido=precio_sug if precio_sug > 0 else (var_orig.precio_sugerido if var_orig else destino_prod.precio_sugerido),
                             )
                             db.session.add(var_dest)
@@ -234,6 +237,7 @@ def nueva():
                         cantidad_stock=cantidad,
                         precio_costo=costo_u,
                         precio_minimo=precio_min if precio_min > 0 else costo_u,
+                        precio_maneo=precio_maneo_val if precio_maneo_val > 0 else costo_u,
                         precio_sugerido=precio_sug if precio_sug > 0 else costo_u,
                         proveedor=proveedor_nombre
                     )
@@ -282,6 +286,7 @@ def nueva():
                         cantidad_stock=1,
                         precio_costo=costo_u,
                         precio_minimo=precio_min if precio_min > 0 else costo_u,
+                        precio_maneo=precio_maneo_val if precio_maneo_val > 0 else costo_u,
                         precio_sugerido=precio_sug if precio_sug > 0 else costo_u,
                         marca=marca,
                         modelo_celular=modelo,

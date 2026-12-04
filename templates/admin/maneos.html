@@ -66,8 +66,8 @@
                     <input type="text" name="local_vecino" class="form-control bg-light border-0 py-2 fw-medium rounded-3" placeholder="Ej: Fundas Alex / Local 102" required>
                 </div>
                 <div class="col-lg-2 col-md-6">
-                    <label class="form-label text-dark fw-bold small mb-1">Valor / Precio Maneo ($)</label>
-                    <input type="text" name="precio_maneo" id="maneo_precio_input" class="form-control bg-light border-0 py-2 fw-bold text-success rounded-3 format-price-maneo" placeholder="Auto al buscar">
+                    <label class="form-label text-dark fw-bold small mb-1">Precio Maneo ($)</label>
+                    <input type="text" name="precio_maneo" id="maneo_precio_input" class="form-control bg-light border-0 py-2 fw-bold text-success rounded-3" placeholder="Auto al buscar" readonly>
                 </div>
                 <div class="col-lg-1 col-md-6" id="col_cantidad">
                     <label class="form-label text-dark fw-bold small mb-1">Cant. <span class="text-danger">*</span></label>
@@ -168,13 +168,9 @@
                             </div>
                         </td>
                         <td class="text-end text-nowrap">
-                            {% set val_maneo = m.precio_maneo if m.precio_maneo is not none else (m.variante.precio_sugerido if (m.variante and m.variante.precio_sugerido is not none) else m.producto.precio_sugerido) %}
+                            {% set val_maneo = m.precio_maneo if (m.precio_maneo is not none and m.precio_maneo|float > 0) else m.producto.obtener_precio_maneo(m.variante) %}
                             <div class="fw-bolder text-success" style="font-size: 0.95rem;">${{ val_maneo|cop }}</div>
-                            {% if m.precio_maneo is not none %}
-                            <small class="text-muted extra-small">Pactado</small>
-                            {% else %}
-                            <small class="text-muted extra-small">Sugerido</small>
-                            {% endif %}
+                            <small class="text-muted extra-small">Precio Maneo</small>
                         </td>
                         <td class="text-center">
                             <span class="badge rounded-pill px-3 py-1.5 fw-bolder border text-dark fs-6" style="background: #FFFFFF; border-color: #CBD5E1 !important; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
@@ -267,14 +263,11 @@
                             </div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label text-dark fw-bold small mb-1">Precio Unitario ($)</label>
+                            <label class="form-label text-dark fw-bold small mb-1">Precio Maneo Fijo ($)</label>
                             <div class="input-group">
                                 <span class="input-group-text border-0 bg-light text-success fw-bold">$</span>
-                                {% if m.variante and m.variante.precio_sugerido %}
-                                    <input type="number" step="1" id="precioFacturar{{ m.id }}" min="{{ "%.0f"|format((m.variante.precio_minimo or m.producto.precio_minimo)|float) }}" class="form-control bg-light border-0 py-2 fw-bold text-dark" name="precio_venta" value="{{ "%.0f"|format((m.precio_maneo if m.precio_maneo is not none else (m.variante.precio_sugerido or m.producto.precio_sugerido))|float) }}" required style="border-radius: 0 8px 8px 0;" oninput="actualizarTotalManeo({{ m.id }})">
-                                {% else %}
-                                    <input type="number" step="1" id="precioFacturar{{ m.id }}" min="{{ "%.0f"|format(m.producto.precio_minimo) }}" class="form-control bg-light border-0 py-2 fw-bold text-dark" name="precio_venta" value="{{ "%.0f"|format((m.precio_maneo if m.precio_maneo is not none else m.producto.precio_sugerido)|float) }}" required style="border-radius: 0 8px 8px 0;" oninput="actualizarTotalManeo({{ m.id }})">
-                                {% endif %}
+                                {% set val_maneo_modal = m.precio_maneo if (m.precio_maneo is not none and m.precio_maneo|float > 0) else m.producto.obtener_precio_maneo(m.variante) %}
+                                <input type="number" step="1" id="precioFacturar{{ m.id }}" class="form-control bg-light border-0 py-2 fw-bold text-dark" name="precio_venta" value="{{ "%.0f"|format(val_maneo_modal|float) }}" readonly style="border-radius: 0 8px 8px 0;">
                             </div>
                         </div>
                     </div>
@@ -410,8 +403,8 @@
             const producto = await response.json();
 
             const precioInput = document.getElementById('maneo_precio_input');
-            if (precioInput && producto.precio_sugerido !== undefined && producto.precio_sugerido !== null) {
-                precioInput.value = Math.round(Number(producto.precio_sugerido)).toLocaleString('es-CO');
+            if (precioInput && producto.precio_maneo !== undefined && producto.precio_maneo !== null) {
+                precioInput.value = Math.round(Number(producto.precio_maneo)).toLocaleString('es-CO');
             }
 
             // Preview visual
@@ -456,7 +449,7 @@
         variantSelect.innerHTML = '<option value="">— Selecciona una subcategoría —</option>';
         variantes.forEach(v => {
             const stockLabel = v.stock > 0 ? `(Stock: ${v.stock})` : '(Sin stock)';
-            variantSelect.innerHTML += `<option value="${v.id}" data-stock="${v.stock}" data-precio="${v.precio_sugerido || ''}">${v.nombre} ${stockLabel}</option>`;
+            variantSelect.innerHTML += `<option value="${v.id}" data-stock="${v.stock}" data-precio="${v.precio_maneo ?? ''}">${v.nombre} ${stockLabel}</option>`;
         });
         variantCol.style.display = 'block';
         variantHidden.value = '';

@@ -59,11 +59,15 @@
                 <h5 class="fw-bold mb-3 border-bottom pb-2">Precios</h5>
                 
                 <div class="row bg-light rounded-3 p-3 mx-0 border mb-4">
-                    <div class="col-md-6 mb-2 mb-md-0">
+                    <div class="col-md-4 mb-2 mb-md-0">
                         <label class="form-label text-danger fw-bold small text-uppercase">Costo ($)</label>
                         <input type="text" name="precio_costo" class="form-control format-price" value="{{ "%.0f"|format(celular.precio_costo|float) if celular and celular.precio_costo else '0' }}" required>
                     </div>
-                    <div class="col-md-6">
+                    <div class="col-md-4 mb-2 mb-md-0">
+                        <label class="form-label fw-bold small text-uppercase" style="color: #D97706;">Precio Maneo ($)</label>
+                        <input type="text" name="precio_maneo" class="form-control format-price fw-bold" style="color: #B45309;" value="{{ "%.0f"|format(celular.obtener_precio_maneo()|float) if celular else '0' }}" required>
+                    </div>
+                    <div class="col-md-4">
                         <label class="form-label text-success fw-bold small text-uppercase">Precio Sugerido ($)</label>
                         <input type="text" name="precio_sugerido" class="form-control format-price" value="{{ "%.0f"|format(celular.precio_sugerido|float) if celular and celular.precio_sugerido else '0' }}" required>
                     </div>

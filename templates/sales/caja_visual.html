@@ -156,7 +156,7 @@
             {% if p.variantes %}
                 {% set total_stock = p.variantes | sum(attribute='cantidad_stock') %}
                 {% for v in p.variantes %}
-                    {% set _ = vars_data.append({"id": v.id, "nombre": v.nombre_variante, "stock": v.cantidad_stock, "precio_sugerido": v.precio_sugerido or p.precio_sugerido or 0, "precio_costo": ((v.precio_costo if v.precio_costo is not None else p.precio_costo) or 0) if current_user.rol == 'admin' else 0}) %}
+                    {% set _ = vars_data.append({"id": v.id, "nombre": v.nombre_variante, "stock": v.cantidad_stock, "precio_sugerido": v.precio_sugerido or p.precio_sugerido or 0, "precio_costo": ((v.precio_costo if v.precio_costo is not none else p.precio_costo) or 0) if current_user.rol == 'admin' else 0}) %}
                 {% endfor %}
             {% endif %}
             <div class="col-6 col-md-4 col-xl-3 product-card-container" data-tipo="{{ p.tipo_inventario }}" data-name="{{ p.nombre|lower }}" data-sku="{{ p.sku|lower }}" data-imei="{{ p.imei|lower if p.imei else '' }}" data-imei2="{{ p.imei2|lower if p.imei2 else '' }}">
@@ -537,20 +537,42 @@
     </div>
 </div>
 
-<!-- Modal Datos del Cliente (Celulares) -->
+<!-- Modal Datos del Cliente (Obligatorio en toda facturación) -->
 <div class="modal fade" id="modalClienteCelular" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg">
-            <div class="modal-header text-white border-0" style="background-color: var(--brand-blue) !important;">
-                <h5 class="modal-title fw-bold"><i class="fa-solid fa-user-tag me-2"></i>Datos del Cliente</h5>
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header text-white border-0" style="background: #0F172A !important; border-bottom: 3px solid #FFB300 !important;">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-user-tag text-warning me-2"></i>Datos del Cliente</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-4">
-                <div class="alert alert-warning py-2 mb-4 border-0 small">
-                    <i class="fa-solid fa-triangle-exclamation me-1"></i> <strong>Venta de Celular Detectada:</strong> Es obligatorio registrar los datos del cliente para temas de garantía y soporte técnico.
+                <div class="alert alert-warning py-2 mb-3 border-0 small">
+                    <i class="fa-solid fa-address-book me-1"></i> <strong>Cliente Obligatorio:</strong> Ingresa Cédula, Nombre y Teléfono o elige uno ya guardado en el directorio (se guardará automáticamente para futuras ventas).
                 </div>
+
+                <!-- Buscador rápido en Directorio de Clientes -->
+                <div class="p-2.5 rounded-3 border bg-light mb-3">
+                    <label class="form-label fw-bold small text-uppercase text-muted mb-1" style="font-size: 0.72rem;">
+                        <i class="fa-solid fa-magnifying-glass me-1 text-warning"></i> Buscar Cliente Guardado (Opcional)
+                    </label>
+                    <input type="text" id="buscar_cliente_dir_pos" class="form-control form-control-sm mb-1.5" placeholder="Filtrar por nombre, cédula o teléfono...">
+                    <select id="select_cliente_dir_pos" class="form-select form-select-sm fw-semibold">
+                        <option value="">-- Seleccionar cliente existente --</option>
+                        {% for cli in clientes %}
+                        <option value="{{ cli.id }}"
+                                data-doc="{{ cli.documento_o_nit|e }}"
+                                data-nombre="{{ cli.nombre_o_razon_social|e }}"
+                                data-tel="{{ cli.telefono|e }}"
+                                data-email="{{ (cli.email or '')|e }}"
+                                data-dir="{{ (cli.direccion or '')|e }}">
+                            {{ cli.nombre_o_razon_social }} · CC {{ cli.documento_o_nit }} · Tel {{ cli.telefono }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
                 <div class="mb-3">
-                    <label class="form-label fw-bold">Cédula / Documento</label>
+                    <label class="form-label fw-bold">Cédula / Documento <span class="text-danger">*</span></label>
                     <div class="input-group">
                         <input type="text" id="cliente_documento" class="form-control bg-light" placeholder="Número de identificación" required>
                         <span class="input-group-text bg-light" id="cliente_lookup_spinner" style="display:none;">
@@ -563,11 +585,11 @@
                     <div id="cliente_lookup_msg" class="form-text"></div>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label fw-bold">Nombre Completo</label>
+                    <label class="form-label fw-bold">Nombre Completo <span class="text-danger">*</span></label>
                     <input type="text" id="cliente_nombre" class="form-control bg-light" placeholder="Ej: Juan Pérez" required>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label fw-bold">Teléfono / WhatsApp</label>
+                    <label class="form-label fw-bold">Teléfono / WhatsApp <span class="text-danger">*</span></label>
                     <input type="text" id="cliente_telefono" class="form-control bg-light" placeholder="Ej: 3001234567" required>
                 </div>
                 <div class="mb-3">
@@ -676,7 +698,7 @@
                         </div>
                     </div>
                     <div class="row mb-3 bg-light p-2 rounded">
-                        <div class="col-md-6 mb-2">
+                        <div class="col-md-4 mb-2">
                             <label class="form-label small fw-bold text-danger">Costo ($)</label>
                             <div class="input-group">
                                 <input type="password" name="precio_costo" class="form-control format-price-ext" required placeholder="0" autocomplete="off">
@@ -685,7 +707,11 @@
                                 </button>
                             </div>
                         </div>
-                        <div class="col-md-6 mb-2">
+                        <div class="col-md-4 mb-2">
+                            <label class="form-label small fw-bold" style="color: #D97706;">Precio Maneo ($)</label>
+                            <input type="text" name="precio_maneo" class="form-control format-price-ext" required placeholder="0">
+                        </div>
+                        <div class="col-md-4 mb-2">
                             <label class="form-label small fw-bold text-success">Precio Sugerido ($)</label>
                             <input type="text" name="precio_sugerido" class="form-control format-price-ext" required>
                         </div>
@@ -736,7 +762,7 @@
                         </div>
                     </div>
                     <div class="row mb-3 bg-light p-2 rounded">
-                        <div class="col-md-6 mb-2">
+                        <div class="col-md-4 mb-2">
                             <label class="form-label small fw-bold text-danger">Costo ($)</label>
                             <div class="input-group">
                                 <input type="password" name="precio_costo" class="form-control format-price-ext" required placeholder="0" autocomplete="off">
@@ -745,7 +771,11 @@
                                 </button>
                             </div>
                         </div>
-                        <div class="col-md-6 mb-2">
+                        <div class="col-md-4 mb-2">
+                            <label class="form-label small fw-bold" style="color: #D97706;">Precio Maneo ($)</label>
+                            <input type="text" name="precio_maneo" class="form-control format-price-ext" required placeholder="0">
+                        </div>
+                        <div class="col-md-4 mb-2">
                             <label class="form-label small fw-bold text-info">Precio Sugerido ($)</label>
                             <input type="text" name="precio_sugerido" class="form-control format-price-ext" required>
                         </div>
@@ -1469,17 +1499,20 @@
     });
 
     function verificarClienteCelular() {
-        const tieneCelular = carrito.some(item => item.tipo_inventario === 'celulares' || (item.tipo_inventario === 'externos' && !item.nombre.startsWith('Acc. Externo')));
-        if (tieneCelular) {
-            const modalCliente = new bootstrap.Modal(document.getElementById('modalClienteCelular'));
-            modalCliente.show();
-        } else {
-            procesarPagoGlobal(null);
-        }
+        const modalCliente = bootstrap.Modal.getOrCreateInstance(document.getElementById('modalClienteCelular'));
+        modalCliente.show();
     }
 
-    // Auto-buscar cliente por cédula
+    // Auto-buscar cliente por cédula o selección desde el directorio
     document.getElementById('modalClienteCelular').addEventListener('shown.bs.modal', function() {
+        if (document.getElementById('buscar_cliente_dir_pos')) {
+            document.getElementById('buscar_cliente_dir_pos').value = '';
+        }
+        const selDir = document.getElementById('select_cliente_dir_pos');
+        if (selDir) {
+            selDir.value = '';
+            Array.from(selDir.options).forEach(o => { o.hidden = false; });
+        }
         document.getElementById('cliente_documento').value = '';
         document.getElementById('cliente_nombre').value = '';
         document.getElementById('cliente_telefono').value = '';
@@ -1490,8 +1523,39 @@
         document.getElementById('cliente_documento').focus();
     });
 
-    document.getElementById('cliente_documento').addEventListener('blur', async function() {
-        const doc = this.value.trim();
+    if (document.getElementById('buscar_cliente_dir_pos')) {
+        document.getElementById('buscar_cliente_dir_pos').addEventListener('input', function() {
+            const q = this.value.trim().toLowerCase();
+            const selDir = document.getElementById('select_cliente_dir_pos');
+            let firstMatch = '';
+            Array.from(selDir.options).forEach(opt => {
+                if (!opt.value) { opt.hidden = false; return; }
+                const txt = opt.textContent.toLowerCase();
+                const match = !q || txt.includes(q);
+                opt.hidden = !match;
+                if (match && !firstMatch) firstMatch = opt.value;
+            });
+            if (q && firstMatch) {
+                selDir.value = firstMatch;
+            }
+        });
+    }
+
+    if (document.getElementById('select_cliente_dir_pos')) {
+        document.getElementById('select_cliente_dir_pos').addEventListener('change', function() {
+            const opt = this.options[this.selectedIndex];
+            if (!opt || !opt.value) return;
+            document.getElementById('cliente_documento').value = opt.dataset.doc || '';
+            document.getElementById('cliente_nombre').value = opt.dataset.nombre || '';
+            document.getElementById('cliente_telefono').value = opt.dataset.tel || '';
+            document.getElementById('cliente_email').value = opt.dataset.email || '';
+            document.getElementById('cliente_direccion').value = opt.dataset.dir || '';
+            document.getElementById('cliente_found_badge').style.display = 'flex';
+            document.getElementById('cliente_lookup_msg').innerHTML = '<span class="text-success"><i class="fa-solid fa-circle-check me-1"></i>Cliente cargado del directorio.</span>';
+        });
+    }
+
+    async function buscarClientePorDocumentoPos(doc) {
         if (!doc) return;
         const spinner = document.getElementById('cliente_lookup_spinner');
         const badge = document.getElementById('cliente_found_badge');
@@ -1511,9 +1575,19 @@
                 badge.style.display = 'flex';
                 msg.innerHTML = '<span class="text-success"><i class="fa-solid fa-circle-check me-1"></i>Cliente encontrado y datos cargados.</span>';
             } else {
-                msg.innerHTML = '<span class="text-muted"><i class="fa-solid fa-user-plus me-1"></i>Cliente nuevo. Ingresa sus datos.</span>';
+                msg.innerHTML = '<span class="text-muted"><i class="fa-solid fa-user-plus me-1"></i>Cliente nuevo. Se guardará en el directorio al facturar.</span>';
             }
         } catch(e) { spinner.style.display = 'none'; }
+    }
+
+    document.getElementById('cliente_documento').addEventListener('blur', function() {
+        buscarClientePorDocumentoPos(this.value.trim());
+    });
+    document.getElementById('cliente_documento').addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            buscarClientePorDocumentoPos(this.value.trim());
+        }
     });
 
     function confirmarVentaCelular() {
@@ -2243,6 +2317,30 @@
             }
 
             if (response.ok && data.success && data.sale_id) {
+                if (data.cliente_guardado && document.getElementById('select_cliente_dir_pos')) {
+                    const cg = data.cliente_guardado;
+                    const selDir = document.getElementById('select_cliente_dir_pos');
+                    if (!Array.from(selDir.options).some(o => String(o.value) === String(cg.id))) {
+                        const opt = document.createElement('option');
+                        opt.value = cg.id;
+                        opt.dataset.doc = cg.documento || '';
+                        opt.dataset.nombre = cg.nombre || '';
+                        opt.dataset.tel = cg.telefono || '';
+                        opt.dataset.email = cg.email || '';
+                        opt.dataset.dir = cg.direccion || '';
+                        opt.textContent = `${cg.nombre} · CC ${cg.documento} · Tel ${cg.telefono}`;
+                        selDir.appendChild(opt);
+                    }
+                    const ccSel = document.getElementById('cc_cliente_id');
+                    if (ccSel && !Array.from(ccSel.options).some(o => String(o.value) === String(cg.id))) {
+                        const optCc = document.createElement('option');
+                        optCc.value = cg.id;
+                        optCc.dataset.deuda = '0';
+                        optCc.dataset.nombre = cg.nombre || '';
+                        optCc.textContent = `${cg.nombre} · CC/NIT: ${cg.documento} · Tel: ${cg.telefono}`;
+                        ccSel.appendChild(optCc);
+                    }
+                }
                 const reciboUrl = `/sales/recibo/${data.sale_id}`;
                 if (reciboWindow && !reciboWindow.closed) {
                     reciboWindow.location.href = reciboUrl;
@@ -2305,7 +2403,7 @@
         let formData = new FormData(this);
         
         // Limpiar formato de precios
-        ['precio_costo', 'precio_sugerido'].forEach(field => {
+        ['precio_costo', 'precio_maneo', 'precio_sugerido'].forEach(field => {
             let val = formData.get(field);
             if (val) {
                 formData.set(field, val.replace(/\D/g, ''));
@@ -2355,7 +2453,7 @@
         let formData = new FormData(this);
         
         // Limpiar formato de precios
-        ['precio_costo', 'precio_sugerido'].forEach(field => {
+        ['precio_costo', 'precio_maneo', 'precio_sugerido'].forEach(field => {
             let val = formData.get(field);
             if (val) {
                 formData.set(field, val.replace(/\D/g, ''));

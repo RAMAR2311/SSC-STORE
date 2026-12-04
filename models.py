@@ -9,6 +9,53 @@ def obtener_hora_bogota():
     """Inyecta el uso de red horario en Colombia a nivel de sistema operativo."""
     return datetime.now(pytz.timezone('America/Bogota')).replace(tzinfo=None)
 
+def resolver_precio_maneo(valor, costo_respaldo=0):
+    """Retorna el precio de maneo si es mayor a 0; de lo contrario retorna costo_respaldo."""
+    if valor is not None and str(valor).strip() != '':
+        try:
+            num = float(str(valor).replace('$', '').replace(',', '').strip())
+            if num > 0:
+                return num
+        except (ValueError, TypeError):
+            pass
+    try:
+        return float(costo_respaldo or 0)
+    except (ValueError, TypeError):
+        return 0.0
+
+import json as _json
+
+PERMISOS_CATALOGO = [
+    {'key': 'caja', 'label': 'Caja Registradora y Ventas del Día', 'grupo': 'Ventas y Clientes', 'icon': 'fa-cash-register'},
+    {'key': 'clientes', 'label': 'Clientes y Cuentas por Cobrar', 'grupo': 'Ventas y Clientes', 'icon': 'fa-users'},
+    {'key': 'inv_ver', 'label': 'Ver y Buscar Inventarios', 'grupo': 'Inventarios', 'icon': 'fa-eye'},
+    {'key': 'inv_ingresar', 'label': 'Ingresar Inventario (Manual / Excel)', 'grupo': 'Inventarios', 'icon': 'fa-file-import'},
+    {'key': 'inv_editar', 'label': 'Editar / Eliminar Inventario', 'grupo': 'Inventarios', 'icon': 'fa-pen-to-square'},
+    {'key': 'garantias', 'label': 'Garantías', 'grupo': 'Operación', 'icon': 'fa-shield-halved'},
+    {'key': 'cambios', 'label': 'Módulo de Cambios', 'grupo': 'Operación', 'icon': 'fa-right-left'},
+    {'key': 'soporte', 'label': 'Soporte Técnico', 'grupo': 'Operación', 'icon': 'fa-screwdriver-wrench'},
+    {'key': 'maneos', 'label': 'Maneos (Préstamos)', 'grupo': 'Operación', 'icon': 'fa-handshake'},
+    {'key': 'traslados', 'label': 'Traslados entre Sedes', 'grupo': 'Operación', 'icon': 'fa-truck-ramp-box'},
+    {'key': 'retomas', 'label': 'Registro de Retomas', 'grupo': 'Operación', 'icon': 'fa-recycle'},
+    {'key': 'gastos', 'label': 'Gastos Operativos', 'grupo': 'Finanzas y Control', 'icon': 'fa-money-bill-transfer'},
+    {'key': 'vales', 'label': 'Solicitud de Vales', 'grupo': 'Finanzas y Control', 'icon': 'fa-receipt'},
+    {'key': 'arqueo', 'label': 'Arqueo de Caja y Sobrantes', 'grupo': 'Finanzas y Control', 'icon': 'fa-calculator'},
+    {'key': 'reportes_ventas', 'label': 'Historial de Ventas y Reportes Arqueo', 'grupo': 'Finanzas y Control', 'icon': 'fa-clock-rotate-left'},
+    {'key': 'bodega_acceso', 'label': 'Panel y Ventas de Bodega Central', 'grupo': 'Bodega', 'icon': 'fa-boxes-stacked'},
+]
+
+PERMISOS_POR_ROL = {
+    'admin': [p['key'] for p in PERMISOS_CATALOGO],
+    'vendedor': [
+        'caja', 'clientes', 'inv_ver', 'inv_ingresar',
+        'garantias', 'cambios', 'soporte', 'maneos',
+        'traslados', 'gastos', 'vales', 'arqueo'
+    ],
+    'bodega': ['inv_ver', 'inv_ingresar', 'inv_editar', 'bodega_acceso'],
+    'vendedor_bodega': ['bodega_acceso'],
+}
+
+
 class User(UserMixin, db.Model):
     __tablename__ = 'users'
     
@@ -19,10 +66,33 @@ class User(UserMixin, db.Model):
     password_hash = db.Column(db.String(256), nullable=False)
     rol = db.Column(db.String(50), nullable=False, default='vendedor')
     sucursal = db.Column(db.String(100), nullable=False, default='LOCAL 136')
-    
+    permisos_json = db.Column(db.Text, nullable=True)
+
     ventas = db.relationship('Sale', backref='vendedor', lazy=True)
     ajustes_stock = db.relationship('StockAdjustment', backref='admin', lazy=True)
     arqueos = db.relationship('ArqueoCaja', backref='cajero', lazy=True)
+
+    def obtener_permisos(self):
+        all_keys = [p['key'] for p in PERMISOS_CATALOGO]
+        if self.rol == 'admin':
+            return {k: True for k in all_keys}
+        defaults = set(PERMISOS_POR_ROL.get(self.rol, []))
+        result = {k: (k in defaults) for k in all_keys}
+        if self.permisos_json:
+            try:
+                custom = _json.loads(self.permisos_json)
+                if isinstance(custom, dict):
+                    for k in all_keys:
+                        if k in custom:
+                            result[k] = bool(custom[k])
+            except Exception:
+                pass
+        return result
+
+    def tiene_permiso(self, permiso_key):
+        if self.rol == 'admin':
+            return True
+        return bool(self.obtener_permisos().get(permiso_key, False))
 
     def __init__(self, nombre=None, email=None, telefono=None, password_hash=None, rol=None, **kwargs):
         if nombre is not None: kwargs['nombre'] = nombre
@@ -60,6 +130,7 @@ class Product(db.Model):
     cantidad_stock = db.Column(db.Integer, nullable=False, default=0)
     precio_costo = db.Column(db.Numeric(10, 2), nullable=False, default=0.00) # El Costo de Bodega
     precio_minimo = db.Column(db.Numeric(10, 2), nullable=False)
+    precio_maneo = db.Column(db.Numeric(10, 2), nullable=False, default=0.00, server_default='0.00')
     precio_sugerido = db.Column(db.Numeric(10, 2), nullable=False)
     imagen = db.Column(db.String(255), nullable=True) # Nombre de la foto subida
     observacion = db.Column(db.Text, nullable=True) # Nota descriptiva
@@ -130,6 +201,34 @@ class Product(db.Model):
         return (min_p, max_p)
 
     @property
+    def rango_maneos(self):
+        if not self.variantes:
+            return None
+        precios = [
+            v.precio_maneo if (v.precio_maneo is not None and float(v.precio_maneo) > 0)
+            else (self.precio_maneo if (self.precio_maneo is not None and float(self.precio_maneo) > 0) else (v.precio_costo or self.precio_costo))
+            for v in self.variantes
+        ]
+        precios = [p for p in precios if p is not None]
+        if not precios:
+            return None
+        min_p = min(precios)
+        max_p = max(precios)
+        if min_p == max_p:
+            return min_p
+        return (min_p, max_p)
+
+    def obtener_precio_maneo(self, variant=None):
+        """Retorna el precio de maneo vigente de la variante o producto; si falta o es <= 0, usa el costo."""
+        if variant is not None and variant.precio_maneo is not None and float(variant.precio_maneo) > 0:
+            return variant.precio_maneo
+        if self.precio_maneo is not None and float(self.precio_maneo) > 0:
+            return self.precio_maneo
+        if variant is not None and variant.precio_costo is not None and float(variant.precio_costo) > 0:
+            return variant.precio_costo
+        return self.precio_costo or 0
+
+    @property
     def maneo_activo(self):
         if not self.maneos:
             return None
@@ -158,6 +257,7 @@ class ProductVariant(db.Model):
     # Nuevos precios específicos para variantes
     precio_costo = db.Column(db.Numeric(10, 2), nullable=True) 
     precio_minimo = db.Column(db.Numeric(10, 2), nullable=True)
+    precio_maneo = db.Column(db.Numeric(10, 2), nullable=True)
     precio_sugerido = db.Column(db.Numeric(10, 2), nullable=True)
 
     def __init__(self, **kwargs):

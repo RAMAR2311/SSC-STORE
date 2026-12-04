@@ -82,9 +82,9 @@
         background: linear-gradient(
             135deg, 
             transparent 42%, 
-            rgba(220, 38, 38, 0.03) 48%, 
+            rgba(255, 179, 0, 0.04) 48%, 
             rgba(255, 255, 255, 0.75) 50%, 
-            rgba(220, 38, 38, 0.08) 52%, 
+            rgba(255, 179, 0, 0.1) 52%, 
             transparent 58%
         );
         transform: rotate(28deg) translateY(-100%);
@@ -95,8 +95,8 @@
 
     .rc-showcase-card:hover {
         transform: translateY(-7px);
-        border-color: #DC2626;
-        box-shadow: 0 24px 50px -10px rgba(15, 23, 42, 0.12), 0 10px 24px rgba(220, 38, 38, 0.18);
+        border-color: #FFB300;
+        box-shadow: 0 24px 50px -10px rgba(15, 23, 42, 0.12), 0 10px 24px rgba(255, 179, 0, 0.22);
     }
 
     .rc-showcase-card:hover::after {
@@ -114,7 +114,7 @@
         align-items: center;
         justify-content: center;
         font-size: 1.5rem;
-        color: #DC2626;
+        color: #D97706;
         flex-shrink: 0;
         box-shadow: var(--shadow-soft);
         transition: transform 0.3s ease;
@@ -135,9 +135,9 @@
         box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
     }
     .rc-pill-badge-red {
-        background: #DC2626;
-        color: #FFFFFF;
-        box-shadow: 0 4px 14px rgba(220, 38, 38, 0.3);
+        background: linear-gradient(135deg, #FFB300 0%, #D97706 100%);
+        color: #0F172A;
+        box-shadow: 0 4px 14px rgba(255, 179, 0, 0.32);
     }
     .rc-pill-badge-outline {
         background: var(--bg-subtle);
@@ -205,10 +205,10 @@
         z-index: 3;
     }
     .rc-card-cta-btn:hover {
-        background: #D91616;
-        color: #FFFFFF;
+        background: var(--brand-primary);
+        color: #121212;
         transform: translateY(-2px);
-        box-shadow: 0 10px 24px rgba(217, 22, 22, 0.35);
+        box-shadow: 0 10px 24px rgba(255, 179, 0, 0.32);
     }
     .rc-card-cta-btn-outline {
         background: var(--bg-surface);
@@ -217,10 +217,10 @@
         box-shadow: var(--shadow-soft);
     }
     .rc-card-cta-btn-outline:hover {
-        background: #D91616;
-        color: #FFFFFF;
-        border-color: #D91616;
-        box-shadow: 0 8px 22px rgba(217, 22, 22, 0.3);
+        background: var(--brand-primary);
+        color: #121212;
+        border-color: var(--brand-primary);
+        box-shadow: 0 8px 22px rgba(255, 179, 0, 0.28);
     }
 
     /* Barra de Accesos Rápidos del Dashboard */
@@ -238,20 +238,20 @@
     <div>
         <div class="d-flex align-items-center gap-2 mb-1">
             <h2 class="fw-bolder mb-0 text-dark" style="letter-spacing: -0.6px; font-weight: 850;">Dashboard Operativo</h2>
-            <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill px-2.5 py-1 small fw-bold">Live</span>
+            <span class="badge bg-warning bg-opacity-10 text-warning-emphasis border border-warning border-opacity-25 rounded-pill px-2.5 py-1 small fw-bold">Live</span>
         </div>
         <p class="text-muted small mb-0">¡Bienvenido al panel central de control, <strong class="text-dark">{{ current_user.nombre }}</strong>!</p>
     </div>
     
     <div class="d-flex align-items-center gap-2 flex-wrap">
         <form method="GET" action="{{ url_for('admin_bp.dashboard') }}" class="dashboard-header-badge d-inline-flex align-items-center m-0">
-            <i class="fa-regular fa-calendar text-danger me-2"></i>
+            <i class="fa-regular fa-calendar text-warning me-2"></i>
             <span class="fw-bold text-muted me-2 small text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.4px;">Periodo:</span>
             <input type="month" name="mes" class="form-control form-control-sm border-0 shadow-none bg-transparent p-0 fw-bold text-dark" style="max-width: 145px; outline: none; cursor: pointer; font-size: 0.85rem;" value="{{ mes_filtro }}" onchange="this.form.submit()">
         </form>
         
         <button type="button" class="btn btn-red-action" data-bs-toggle="modal" data-bs-target="#modalBalance">
-            <i class="fa-solid fa-scale-balanced text-danger me-2"></i>Generar Balance
+            <i class="fa-solid fa-scale-balanced me-2"></i>Generar Balance
         </button>
     </div>
 </div>
@@ -260,7 +260,7 @@
 <div class="rc-quick-strip mb-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
     <div class="d-flex align-items-center gap-4 flex-wrap">
         <div class="d-flex align-items-center gap-2">
-            <span class="rounded-circle p-2 d-inline-flex align-items-center justify-content-center" style="width: 36px; height: 36px; background: rgba(217, 22, 22, 0.1); color: #D91616;">
+            <span class="rounded-circle p-2 d-inline-flex align-items-center justify-content-center" style="width: 36px; height: 36px; background: rgba(255, 179, 0, 0.14); color: #D97706;">
                 <i class="fa-solid fa-building-circle-check"></i>
             </span>
             <div>
@@ -439,30 +439,30 @@
 
     <!-- 3. Tarjeta: Alertas Críticas de Stock -->
     <div class="col-lg-4 col-md-6 col-12">
-        <div class="rc-showcase-card h-100" style="border-color: rgba(217, 22, 22, 0.45);">
+        <div class="rc-showcase-card h-100" style="border-color: rgba(217, 119, 6, 0.4);">
             <div>
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <div class="d-flex align-items-center gap-2">
-                        <div class="rc-icon-squircle" style="color: #D91616; background: #fee2e2; border-color: #fca5a5;">
+                        <div class="rc-icon-squircle" style="color: #B45309; background: rgba(255, 179, 0, 0.14); border-color: rgba(255, 179, 0, 0.4);">
                             <i class="fa-solid fa-triangle-exclamation"></i>
                         </div>
-                        <i class="fa-solid fa-star text-danger small opacity-75"></i>
+                        <i class="fa-solid fa-star text-warning small opacity-75"></i>
                     </div>
                     <span class="rc-pill-badge rc-pill-badge-red">+3 Meses</span>
                 </div>
                 
-                <div class="rc-card-title text-danger">Alertas Stock Celulares</div>
-                <div class="rc-card-amount text-danger">{{ celulares_estancados_count }} <span class="fs-5 text-muted fw-normal">equipos</span></div>
+                <div class="rc-card-title" style="color: #B45309;">Alertas Stock Celulares</div>
+                <div class="rc-card-amount">{{ celulares_estancados_count }} <span class="fs-5 text-muted fw-normal">equipos</span></div>
                 
                 <div class="rc-card-subtitle">
-                    <i class="fa-solid fa-bell text-danger opacity-75"></i>
+                    <i class="fa-solid fa-bell text-warning opacity-75"></i>
                     <span>Con más de 3 meses en inventario (≥ 90 días)</span>
                 </div>
 
-                <div class="rc-split-metrics" style="border-color: rgba(217, 22, 22, 0.2);">
-                    <div class="d-flex align-items-center gap-1.5 text-danger">
+                <div class="rc-split-metrics" style="border-color: rgba(217, 119, 6, 0.22);">
+                    <div class="d-flex align-items-center gap-1.5" style="color: #B45309;">
                         <i class="fa-regular fa-clock"></i>
-                        <span class="text-danger fw-bold">Baja rotación</span>
+                        <span class="fw-bold">Baja rotación</span>
                     </div>
                     <div class="d-flex align-items-center gap-1.5 text-muted">
                         <i class="fa-solid fa-mobile-screen-button"></i>
@@ -472,8 +472,8 @@
             </div>
 
             <div class="pt-3 mt-auto">
-                <button type="button" class="rc-card-cta-btn w-100 border-0" style="background: #D91616;" data-bs-toggle="modal" data-bs-target="#modalCelularesAntiguos">
-                    <i class="fa-solid fa-eye text-white"></i> Revisar Celulares ({{ celulares_estancados_count }})
+                <button type="button" class="rc-card-cta-btn w-100 border-0" data-bs-toggle="modal" data-bs-target="#modalCelularesAntiguos">
+                    <i class="fa-solid fa-eye"></i> Revisar Celulares ({{ celulares_estancados_count }})
                 </button>
             </div>
         </div>

@@ -135,14 +135,14 @@
                 <!-- Neto a Pagar Final -->
                 <div class="col-xl-3 col-md-6">
                     {% set neto_comision = total_comision_mes - total_vales_mes %}
-                    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100" style="box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05) !important; border-left: 4px solid {% if neto_comision >= 0 %}#0F172A{% else %}#DC2626{% endif %} !important;">
+                    <div class="card border-0 shadow-sm rounded-4 p-4 h-100" style="background: var(--bg-surface); box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05) !important; border-left: 4px solid {% if neto_comision >= 0 %}#0F172A{% else %}#D97706{% endif %} !important;">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <span class="text-muted extra-small fw-bold text-uppercase" style="letter-spacing: 0.5px;">Neto a Liquidar</span>
-                            <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 36px; height: 36px; background: {% if neto_comision >= 0 %}rgba(15, 23, 42, 0.08){% else %}rgba(220, 38, 38, 0.1){% endif %}; color: {% if neto_comision >= 0 %}#0F172A{% else %}#DC2626{% endif %};">
+                            <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 36px; height: 36px; background: {% if neto_comision >= 0 %}rgba(15, 23, 42, 0.08){% else %}rgba(255, 179, 0, 0.16){% endif %}; color: {% if neto_comision >= 0 %}#0F172A{% else %}#D97706{% endif %};">
                                 <i class="fa-solid fa-calculator"></i>
                             </div>
                         </div>
-                        <h3 class="fw-bolder mb-0 {% if neto_comision >= 0 %}text-brand-black{% else %}text-danger{% endif %}">${{ neto_comision|cop }}</h3>
+                        <h3 class="fw-bolder mb-0 {% if neto_comision >= 0 %}text-brand-black{% else %}text-warning{% endif %}">${{ neto_comision|cop }}</h3>
                         <small class="text-muted extra-small mt-2 d-block fw-semibold">Fórmula: (Comisión Bruta - Vales)</small>
                     </div>
                 </div>
@@ -155,7 +155,7 @@
                         <h5 class="fw-bold text-brand-black mb-0" style="font-size: 1.15rem;">Detalle de Ventas Registradas</h5>
                         <p class="text-muted extra-small mb-0">Comprobantes asociados a este asesor en el mes en curso</p>
                     </div>
-                    <span class="badge rounded-pill px-3 py-2 fw-bold" style="background: rgba(220, 38, 38, 0.08); color: #DC2626; font-size: 0.8rem;">
+                    <span class="badge rounded-pill px-3 py-2 fw-bold" style="background: rgba(255, 179, 0, 0.14); color: #B45309; font-size: 0.8rem;">
                         <i class="fa-solid fa-tag me-1"></i> Comisión: <strong>${{ valor_comision|cop }}</strong> / celular
                     </span>
                 </div>

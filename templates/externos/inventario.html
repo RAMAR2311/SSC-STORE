@@ -91,7 +91,7 @@
         letter-spacing: 0.6px;
         text-transform: uppercase;
         padding: 1rem 0.75rem;
-        border-bottom: 2px solid rgba(217, 22, 22, 0.6);
+        border-bottom: 2px solid rgba(255, 179, 0, 0.8);
         vertical-align: middle;
     }
     .saas-table tbody td {
@@ -140,19 +140,19 @@
     }
     .btn-table-action:hover {
         transform: translateY(-2px);
-        border-color: #D91616;
-        color: #D91616;
-        box-shadow: 0 4px 10px rgba(217, 22, 22, 0.18);
+        border-color: #FFB300;
+        color: #D97706;
+        box-shadow: 0 4px 10px rgba(255, 179, 0, 0.22);
     }
     .btn-table-action-delete:hover {
-        background: #D91616;
-        border-color: #D91616;
+        background: #D97706;
+        border-color: #D97706;
         color: #ffffff;
-        box-shadow: 0 4px 10px rgba(217, 22, 22, 0.3);
+        box-shadow: 0 4px 10px rgba(217, 119, 6, 0.3);
     }
     .form-check-input:checked {
-        background-color: #D91616 !important;
-        border-color: #D91616 !important;
+        background-color: #FFB300 !important;
+        border-color: #FFB300 !important;
     }
 </style>
 
@@ -160,18 +160,31 @@
     <div>
         <div class="d-flex align-items-center gap-2 mb-1">
             <h2 class="fw-bolder text-dark mb-0" style="letter-spacing: -0.6px; font-weight: 850;">Inventario de Productos Externos</h2>
-            <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill px-2.5 py-1 small fw-bold">Externos / Retomas</span>
+            <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 rounded-pill px-2.5 py-1 small fw-bold">Externos / Retomas</span>
         </div>
         <p class="text-muted small mb-0">Dispositivos adquiridos por retomas o proveedores externos pendientes de pase a inventario</p>
     </div>
-    <div class="d-flex gap-2 align-items-center">
+    {% set puede_ingresar = current_user.tiene_permiso('inv_ingresar') or current_user.tiene_permiso('inv_editar') %}
+    {% set puede_editar = current_user.tiene_permiso('inv_editar') %}
+    {% if puede_ingresar %}
+    <div class="d-flex gap-2 align-items-center flex-wrap">
         <button type="button" class="btn btn-saas-excel" data-bs-toggle="modal" data-bs-target="#modalImportarExcel">
             <i class="fa-solid fa-file-excel text-success me-2"></i> Importar Excel
         </button>
         <a href="{{ url_for('externos_bp.nuevo_externo') }}" class="btn btn-saas-primary">
             <i class="fa-solid fa-plus me-1.5"></i> Ingresar Externo
         </a>
+        {% if not puede_editar %}
+        <span class="badge bg-secondary bg-opacity-10 text-secondary border rounded-pill px-3 py-2 fw-bold">
+            <i class="fa-solid fa-eye me-1"></i> Ingreso y Lectura
+        </span>
+        {% endif %}
     </div>
+    {% elif current_user.tiene_permiso('inv_ver') %}
+    <span class="badge bg-secondary bg-opacity-10 text-secondary border rounded-pill px-3 py-2 fw-bold">
+        <i class="fa-solid fa-eye me-1"></i> Solo Lectura
+    </span>
+    {% endif %}
 </div>
 
 <!-- Barra de Búsqueda Server-Side -->
@@ -203,7 +216,7 @@
             <form action="{{ url_for('externos_bp.importar_excel') }}" method="POST" enctype="multipart/form-data">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="modal-body p-4 text-center">
-                    <p class="mb-4 text-muted small">Carga tu archivo de Excel con el inventario de celulares externos.</p>
+                    <p class="mb-4 text-muted small">Carga tu archivo de Excel con el inventario de celulares externos (incluye columna <strong>PRECIO MANEO</strong>).</p>
                     
                     <a href="{{ url_for('externos_bp.descargar_plantilla') }}" class="btn btn-outline-dark fw-bold mb-4 rounded-pill px-4 py-2 small shadow-sm">
                         <i class="fa-solid fa-download text-success me-2"></i> Descargar Plantilla Oficial (.xlsx)
@@ -247,10 +260,12 @@
             <table class="table saas-table table-sm mb-0 align-middle text-center w-100">
                 <thead class="text-nowrap">
                     <tr>
+                        {% if current_user.rol == 'admin' %}
                         <th class="ps-3 text-center" style="width: 40px;">
                             <input type="checkbox" id="checkAll" class="form-check-input" title="Seleccionar todos los disponibles">
                         </th>
-                        <th class="text-start" style="width: 90px;">MARCA</th>
+                        {% endif %}
+                        <th class="text-start {% if current_user.rol != 'admin' %}ps-3{% endif %}" style="width: 90px;">MARCA</th>
                         <th class="text-start" style="min-width: 150px;">REFERENCIA</th>
                         <th style="width: 65px;">CAP.</th>
                         <th style="width: 55px;">BAT.</th>
@@ -259,14 +274,16 @@
                         <th style="min-width: 130px;">IMEI 2</th>
                         <th style="min-width: 120px;">PROVEEDOR</th>
                         <th style="width: 105px;">FECHA</th>
-                        <th class="text-end" style="width: 100px;">COSTO</th>
+                        {% if current_user.rol == 'admin' %}<th class="text-end" style="width: 100px;">COSTO</th>{% endif %}
+                        <th class="text-end" style="width: 100px;">P. MANEO</th>
                         <th class="text-end" style="width: 105px;">SUGERIDO</th>
-                        <th class="pe-3 text-center" style="width: 120px;">ACCIONES</th>
+                        {% if current_user.tiene_permiso('inv_editar') %}<th class="pe-3 text-center" style="width: 120px;">ACCIONES</th>{% endif %}
                     </tr>
                 </thead>
                 <tbody class="text-nowrap">
                     {% for c in celulares %}
                     <tr class="{% if c.estado_celular == 'Enviado' %}table-light opacity-75{% endif %}">
+                        {% if current_user.rol == 'admin' %}
                         <td class="ps-3 text-center">
                             {% if c.estado_celular != 'Enviado' %}
                                 <input type="checkbox" name="producto_ids" value="{{ c.id }}" class="form-check-input check-item" onchange="actualizarSeleccion()">
@@ -274,7 +291,8 @@
                                 <i class="fa-solid fa-check text-muted" style="font-size: 0.75rem;" title="Ya enviado"></i>
                             {% endif %}
                         </td>
-                        <td class="fw-bold text-dark text-start">{{ c.marca or '-' }}</td>
+                        {% endif %}
+                        <td class="fw-bold text-dark text-start {% if current_user.rol != 'admin' %}ps-3{% endif %}">{{ c.marca or '-' }}</td>
                         <td class="fw-bold text-start text-truncate" style="max-width: 190px;" title="{{ c.modelo_celular or '-' }}">
                             <span class="text-dark">{{ c.modelo_celular or '-' }}</span>
                         </td>
@@ -292,9 +310,11 @@
                         <td class="text-truncate small text-muted" style="max-width: 120px;" title="{{ c.proveedor or '-' }}">{{ c.proveedor or '-' }}</td>
                         <td><span class="text-muted small">{{ c.fecha_creacion.strftime('%d/%m/%Y') }}</span></td>
                         
-                        <td class="fw-bold text-dark text-end">${{ c.precio_costo|cop }}</td>
-                        <td class="text-danger fw-bolder text-end" style="font-size: 0.9rem;">${{ c.precio_sugerido|cop }}</td>
+                        {% if current_user.rol == 'admin' %}<td class="fw-bold text-dark text-end">${{ c.precio_costo|cop }}</td>{% endif %}
+                        <td class="fw-bold text-end" style="color: #D97706;">${{ c.obtener_precio_maneo()|cop }}</td>
+                        <td class="fw-bolder text-end" style="font-size: 0.9rem; color: #059669;">${{ c.precio_sugerido|cop }}</td>
                         
+                        {% if current_user.tiene_permiso('inv_editar') %}
                         <td class="pe-3 text-center">
                             <div class="d-flex justify-content-center align-items-center gap-1.5">
                                 {% if c.estado_celular == 'Enviado' %}
@@ -325,10 +345,11 @@
                                 {% endif %}
                             </div>
                         </td>
+                        {% endif %}
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="13" class="text-center py-5 text-muted">
+                        <td colspan="14" class="text-center py-5 text-muted">
                             <i class="fa-solid fa-box-open fs-2 mb-2 opacity-50 d-block"></i>
                             <p class="mb-0 fw-semibold">No hay productos externos registrados.</p>
                         </td>

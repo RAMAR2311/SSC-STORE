@@ -180,7 +180,7 @@
                                 {% if w.product and (w.product.tipo_inventario == 'celulares' or w.product.imei) %}
                                     {% if not w.devuelto_inventario %}
                                     <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-1 fw-bold" title="Volver a enviar este celular al inventario"
-                                        onclick="abrirModalEnviarInventario({{ w.id }}, '{{ w.product.nombre|e }}', '{{ (w.product.inventario or (current_user.sucursal or 'LOCAL 136'))|e }}', {{ w.product.precio_costo|int if w.product.precio_costo else 0 }}, '{{ (w.product.bateria or '')|e }}', {{ w.product.precio_sugerido|int if w.product.precio_sugerido else 0 }}, {{ w.product.precio_minimo|int if w.product.precio_minimo else 0 }})"
+                                        onclick="abrirModalEnviarInventario({{ w.id }}, '{{ w.product.nombre|e }}', '{{ (w.product.inventario or (current_user.sucursal or 'LOCAL 136'))|e }}', {{ w.product.precio_costo|int if w.product.precio_costo else 0 }}, '{{ (w.product.bateria or '')|e }}', {{ w.product.precio_sugerido|int if w.product.precio_sugerido else 0 }}, {{ w.product.precio_minimo|int if w.product.precio_minimo else 0 }}, {{ w.product.obtener_precio_maneo()|int }})"
                                         style="font-size: 0.75rem;">
                                         <i class="fa-solid fa-rotate-left"></i>
                                     </button>
@@ -432,16 +432,16 @@
                 <input type="hidden" name="replacement_product_id" id="selectedReplacementId" required>
                 <div class="modal-body p-4">
                     <div class="mb-3">
-                        <label class="form-label text-dark fw-bold small mb-1">Buscar Celular Disponible en Inventario</label>
+                        <label class="form-label text-dark fw-bold small mb-1">Buscar Celular por IMEI (Últimos 4 dígitos o Completo)</label>
                         <div class="input-group">
-                            <span class="input-group-text bg-light border-0 text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
-                            <input type="text" id="buscarCelularCambio" class="form-control bg-light border-0 py-2 fw-medium" placeholder="Buscar por marca, modelo, IMEI, memoria o color..." oninput="filtrarCelularesCambio()">
+                            <span class="input-group-text bg-light border-0 text-muted"><i class="fa-solid fa-barcode"></i></span>
+                            <input type="text" id="buscarCelularCambio" class="form-control bg-light border-0 py-2 fw-medium font-monospace" placeholder="Ej: últimos 4 dígitos (4321) o IMEI completo..." oninput="filtrarCelularesCambio()">
                         </div>
                     </div>
 
                     <div id="listaCelularesCambio" class="border rounded-3 p-2 bg-light" style="max-height: 280px; overflow-y: auto;">
                         <div class="text-center py-4 text-muted small">
-                            <i class="fa-solid fa-spinner fa-spin me-1"></i> Cargando celulares disponibles...
+                            <i class="fa-solid fa-magnifying-glass me-1"></i> Escribe los últimos 4 dígitos del IMEI o el IMEI completo para buscar.
                         </div>
                     </div>
 
@@ -522,16 +522,20 @@
                         </div>
                     </div>
                     <div class="row g-3">
-                        <div class="col-md-4">
+                        <div class="col-md-3">
                             <label class="form-label fw-bold">Batería (%)</label>
                             <input type="text" name="bateria" id="envInvBateria" class="form-control bg-light" placeholder="Ej: 100% o 90%">
                         </div>
-                        <div class="col-md-4">
-                            <label class="form-label fw-bold">Precio Sugerido Venta</label>
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">Precio Sugerido</label>
                             <input type="text" name="precio_sugerido" id="envInvPrecioSugerido" class="form-control bg-light format-price-garantia" required>
                         </div>
-                        <div class="col-md-4">
-                            <label class="form-label fw-bold">Precio Mínimo Permitido</label>
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold" style="color: #D97706;">Precio Maneo *</label>
+                            <input type="text" name="precio_maneo" id="envInvPrecioManeo" class="form-control bg-light format-price-garantia fw-bold" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">Precio Mínimo</label>
                             <input type="text" name="precio_minimo" id="envInvPrecioMinimo" class="form-control bg-light format-price-garantia">
                         </div>
                     </div>
@@ -562,25 +566,34 @@
         const modal = new bootstrap.Modal(modalEl);
         modal.show();
 
-        cargarCelularesCambio('');
+        document.getElementById('listaCelularesCambio').innerHTML = '<div class="text-center py-4 text-muted small"><i class="fa-solid fa-barcode me-1"></i> Escribe los últimos 4 dígitos del IMEI o el IMEI completo para buscar equipos disponibles.</div>';
     }
 
     function filtrarCelularesCambio() {
         clearTimeout(cambioSearchTimeout);
         const q = document.getElementById('buscarCelularCambio').value.trim();
+        const contenedor = document.getElementById('listaCelularesCambio');
+        if (q.length < 4) {
+            contenedor.innerHTML = '<div class="text-center py-4 text-muted small"><i class="fa-solid fa-barcode me-1"></i> Escribe al menos los últimos 4 dígitos del IMEI o el IMEI completo.</div>';
+            return;
+        }
         cambioSearchTimeout = setTimeout(() => cargarCelularesCambio(q), 220);
     }
 
     async function cargarCelularesCambio(q) {
         const contenedor = document.getElementById('listaCelularesCambio');
-        contenedor.innerHTML = '<div class="text-center py-4 text-muted small"><i class="fa-solid fa-spinner fa-spin me-1"></i> Buscando...</div>';
+        if (!q || q.length < 4) {
+            contenedor.innerHTML = '<div class="text-center py-4 text-muted small"><i class="fa-solid fa-barcode me-1"></i> Escribe al menos los últimos 4 dígitos del IMEI o el IMEI completo.</div>';
+            return;
+        }
+        contenedor.innerHTML = '<div class="text-center py-4 text-muted small"><i class="fa-solid fa-spinner fa-spin me-1"></i> Buscando por IMEI...</div>';
 
         try {
             const res = await fetch(`{{ url_for('warranties_bp.api_celulares_disponibles') }}?q=${encodeURIComponent(q)}`);
             const data = await res.json();
 
             if (!data.success || !data.celulares.length) {
-                contenedor.innerHTML = '<div class="text-center py-4 text-muted small">No se encontraron celulares disponibles en inventario.</div>';
+                contenedor.innerHTML = '<div class="text-center py-4 text-muted small">No se encontró ningún celular disponible con ese IMEI.</div>';
                 return;
             }
 
@@ -623,7 +636,7 @@
     }
 
     let costoBaseGarantiaActual = 0;
-    function abrirModalEnviarInventario(warrantyId, nombre, ubicacion, costoBase, bateria, precioSug, precioMin) {
+    function abrirModalEnviarInventario(warrantyId, nombre, ubicacion, costoBase, bateria, precioSug, precioMin, precioManeo) {
         document.getElementById('formEnviarInventario').action = `/garantias/enviar-inventario/${warrantyId}`;
         document.getElementById('envInvNombre').value = nombre || '';
         document.getElementById('envInvUbicacion').value = ubicacion || 'LOCAL 136';
@@ -633,6 +646,7 @@
         document.getElementById('envInvCostoTotal').value = '$' + costoBaseGarantiaActual.toLocaleString('es-CO');
         document.getElementById('envInvBateria').value = bateria || '';
         document.getElementById('envInvPrecioSugerido').value = Number(precioSug || 0).toLocaleString('es-CO');
+        document.getElementById('envInvPrecioManeo').value = Number(precioManeo ?? costoBase ?? 0).toLocaleString('es-CO');
         document.getElementById('envInvPrecioMinimo').value = Number(precioMin || 0).toLocaleString('es-CO');
 
         const modal = new bootstrap.Modal(document.getElementById('modalEnviarInventario'));

@@ -2,30 +2,106 @@
 
 {% block content %}
 <style>
-    /* Estilos SaaS Corporativo - Historial de Operaciones con Relieve y Volumen */
-    .saas-kpi-mini {
-        background: var(--bg-surface);
-        border-radius: 20px;
-        border: 1.5px solid var(--border-color);
-        box-shadow: var(--shadow-soft);
-        padding: 1.25rem 1.2rem;
-        transition: all 0.28s cubic-bezier(0.165, 0.84, 0.44, 1);
+    /* Estilos SaaS Corporativo - Historial de Operaciones Moderno (Dual Theme) */
+    .hist-hero-card {
+        background: linear-gradient(135deg, #0F172A 0%, #1E293B 65%, #111827 100%) !important;
+        color: #F8FAFC !important;
+        border-radius: 22px;
+        border: 1px solid rgba(255, 179, 0, 0.35) !important;
+        box-shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.35), 0 0 0 1px rgba(255, 179, 0, 0.08);
+        padding: 1.45rem 1.65rem;
         position: relative;
         overflow: hidden;
     }
-    .saas-kpi-mini:hover {
-        transform: translateY(-5px);
-        border-color: #DC2626;
-        box-shadow: 0 18px 36px -8px rgba(15, 23, 42, 0.12), 0 8px 18px rgba(220, 38, 38, 0.15);
-    }
-    .saas-kpi-mini::before {
+    .hist-hero-card::after {
         content: "";
         position: absolute;
-        top: 0;
+        top: -55px;
+        right: -55px;
+        width: 190px;
+        height: 190px;
+        background: radial-gradient(circle, rgba(16, 185, 129, 0.28) 0%, rgba(255, 179, 0, 0.12) 45%, transparent 72%);
+        pointer-events: none;
+    }
+    .hist-hero-pill {
+        background: rgba(16, 185, 129, 0.14);
+        border: 1px solid rgba(16, 185, 129, 0.32);
+        color: #6EE7B7 !important;
+        border-radius: 9999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        padding: 0.25rem 0.7rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .hist-hero-subpill {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 12px;
+        padding: 0.55rem 0.85rem;
+        transition: all 0.2s ease;
+    }
+    .hist-hero-subpill:hover {
+        background: rgba(255, 255, 255, 0.13);
+        border-color: rgba(255, 179, 0, 0.45);
+    }
+
+    .hist-channel-card {
+        background: var(--bg-surface);
+        border-radius: 20px;
+        border: 1px solid var(--border-color);
+        box-shadow: var(--shadow-soft);
+        padding: 1.15rem 1.2rem;
+        transition: all 0.25s cubic-bezier(0.165, 0.84, 0.44, 1);
+        position: relative;
+        overflow: hidden;
+        --ch-color: #FFB300;
+        --ch-bg: rgba(255, 179, 0, 0.14);
+    }
+    .hist-channel-card::before {
+        content: "";
+        position: absolute;
         left: 0;
-        right: 0;
-        height: 3.5px;
-        background: linear-gradient(90deg, #DC2626 0%, rgba(220, 38, 38, 0.3) 100%);
+        top: 0;
+        bottom: 0;
+        width: 4px;
+        background: var(--ch-color);
+    }
+    .hist-channel-card:hover {
+        transform: translateY(-4px);
+        border-color: var(--ch-color);
+        box-shadow: 0 14px 28px -8px rgba(15, 23, 42, 0.16);
+    }
+    .hist-channel-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: var(--ch-bg);
+        color: var(--ch-color);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.05rem;
+        flex-shrink: 0;
+    }
+    .hist-channel-filter-btn {
+        background: var(--bg-subtle);
+        color: var(--text-primary);
+        border: 1px solid var(--border-color);
+        border-radius: 9999px;
+        font-size: 0.74rem;
+        font-weight: 700;
+        padding: 0.3rem 0.75rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        transition: all 0.2s ease;
+    }
+    .hist-channel-filter-btn:hover {
+        background: var(--ch-color);
+        border-color: var(--ch-color);
+        color: #121212;
     }
 
     .btn-hist-excel {
@@ -64,11 +140,11 @@
         align-items: center;
     }
     .btn-hist-print:hover {
-        background-color: #D91616;
-        border-color: #D91616;
-        color: #ffffff;
+        background-color: #FFB300;
+        border-color: #FFB300;
+        color: #0F172A;
         transform: translateY(-2px);
-        box-shadow: 0 8px 22px rgba(217, 22, 22, 0.32);
+        box-shadow: 0 8px 22px rgba(255, 179, 0, 0.32);
     }
 
     .saas-table-card {
@@ -96,7 +172,7 @@
         letter-spacing: 0.6px;
         text-transform: uppercase;
         padding: 1rem 0.85rem;
-        border-bottom: 2px solid rgba(217, 22, 22, 0.6);
+        border-bottom: 2px solid rgba(255, 179, 0, 0.8);
         vertical-align: middle;
     }
     .saas-table tbody td {
@@ -155,90 +231,158 @@
         {% endif %}
     </div>
 
-    <!-- UI: Resumen Financiero Dinámico (Tarjetas Actualizadas SSC STORE) -->
-    <div class="col-6 col-md-4 col-xl mb-3">
-        <div class="saas-kpi-mini h-100 d-flex flex-column justify-content-between" style="border-top: 3px solid #16A34A;">
-            <div>
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="text-muted fw-bold text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.06em;">Efectivo</span>
-                    <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; background: rgba(22, 163, 74, 0.14); color: #16A34A;">
-                        <i class="fa-solid fa-money-bills" style="font-size: 0.85rem;"></i>
+    <!-- UI: Resumen Financiero Dinámico (Total Ingresado Real + Canales) -->
+    <div class="col-12 mb-3">
+        <div class="hist-hero-card">
+            <div class="row align-items-center g-3 position-relative" style="z-index: 1;">
+                <div class="col-lg-5">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <span class="hist-hero-pill">
+                            <i class="fa-solid fa-sack-dollar"></i> DINERO REAL INGRESADO
+                        </span>
+                        <span class="text-white-50 small font-mono-data">{{ fecha_inicio }} → {{ fecha_fin }}</span>
+                    </div>
+                    <div class="fw-bolder font-mono-data text-white" style="font-size: 2.2rem; letter-spacing: -1px; line-height: 1.08;">
+                        ${{ (total_ingresado or 0)|cop }}
+                    </div>
+                    <div class="text-white-50 small mt-1">
+                        <i class="fa-solid fa-circle-info text-warning me-1"></i>
+                        Suma ventas pagadas + abonos recibidos (excluye saldos a crédito sin pagar).
                     </div>
                 </div>
-                <h5 class="fw-bolder m-0 text-dark font-mono-data" style="font-size: 1.35rem; letter-spacing: -0.5px;">${{ (total_efectivo)|cop }}</h5>
+                <div class="col-lg-7">
+                    <div class="row g-2">
+                        <div class="col-sm-4">
+                            <div class="hist-hero-subpill h-100">
+                                <div class="text-white-50 text-uppercase fw-bold" style="font-size: 0.66rem; letter-spacing: 0.06em;">Ventas de Caja</div>
+                                <div class="fs-5 fw-bolder font-mono-data text-white mt-1">${{ (total_ventas_ingresadas or 0)|cop }}</div>
+                                <div class="text-white-50" style="font-size: 0.7rem;">{{ ventas|length }} tickets en página</div>
+                            </div>
+                        </div>
+                        <div class="col-sm-4" style="cursor: pointer;" onclick="filtrarTabla('abono')">
+                            <div class="hist-hero-subpill h-100">
+                                <div class="text-uppercase fw-bold" style="font-size: 0.66rem; letter-spacing: 0.06em; color: #6EE7B7;">
+                                    <i class="fa-solid fa-hand-holding-dollar me-1"></i>Abonos Recibidos
+                                </div>
+                                <div class="fs-5 fw-bolder font-mono-data mt-1" style="color: #6EE7B7;">+${{ (total_abonos or 0)|cop }}</div>
+                                <div class="text-white-50" style="font-size: 0.7rem;">{{ abonos_periodo|length }} abono(s) · Clic para ver</div>
+                            </div>
+                        </div>
+                        <div class="col-sm-4" style="cursor: pointer;" onclick="filtrarTabla('credito')">
+                            <div class="hist-hero-subpill h-100">
+                                <div class="text-uppercase fw-bold" style="font-size: 0.66rem; letter-spacing: 0.06em; color: #FCD34D;">
+                                    <i class="fa-solid fa-hourglass-half me-1"></i>Crédito Pendiente
+                                </div>
+                                <div class="fs-5 fw-bolder font-mono-data mt-1" style="color: #FCD34D;">${{ (saldo_pendiente_credito or 0)|cop }}</div>
+                                <div class="text-white-50" style="font-size: 0.7rem;">No sumado al ingresado</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
-            <button class="btn btn-link btn-sm p-0 text-start text-decoration-none mt-2 fw-bold d-print-none" style="font-size: 0.75rem; color: var(--brand-text-accent);" onclick="filtrarTabla('efectivo')">Filtrar canal &raquo;</button>
         </div>
     </div>
 
-    <div class="col-6 col-md-4 col-xl mb-3">
-        <div class="saas-kpi-mini h-100 d-flex flex-column justify-content-between" style="border-top: 3px solid #FFB300;">
-            <div>
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="text-muted fw-bold text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.06em;">QR</span>
-                    <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; background: var(--brand-active-bg); color: var(--brand-text-accent);">
-                        <i class="fa-solid fa-qrcode" style="font-size: 0.85rem;"></i>
+    <div class="col-12 mb-3">
+        <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-3">
+            <div class="col">
+                <div class="hist-channel-card h-100 d-flex flex-column justify-content-between" style="--ch-color: #10B981; --ch-bg: rgba(16, 185, 129, 0.14);">
+                    <div>
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="text-muted fw-bold text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.07em;">Efectivo</span>
+                            <div class="hist-channel-icon"><i class="fa-solid fa-money-bills"></i></div>
+                        </div>
+                        <div class="fw-bolder text-dark font-mono-data" style="font-size: 1.45rem; letter-spacing: -0.5px;">${{ (total_efectivo)|cop }}</div>
+                    </div>
+                    <div class="mt-3 d-print-none">
+                        <button type="button" class="hist-channel-filter-btn" onclick="filtrarTabla('efectivo')">
+                            <i class="fa-solid fa-filter"></i> Filtrar canal
+                        </button>
                     </div>
                 </div>
-                <h5 class="fw-bolder m-0 text-dark font-mono-data" style="font-size: 1.35rem; letter-spacing: -0.5px;">${{ (total_qr)|cop }}</h5>
             </div>
-            <button class="btn btn-link btn-sm p-0 text-start text-decoration-none mt-2 fw-bold d-print-none" style="font-size: 0.75rem; color: var(--brand-text-accent);" onclick="filtrarTabla('qr')">Filtrar canal &raquo;</button>
-        </div>
-    </div>
 
-    <div class="col-6 col-md-4 col-xl mb-3">
-        <div class="saas-kpi-mini h-100 d-flex flex-column justify-content-between" style="border-top: 3px solid #2563EB;">
-            <div>
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="text-muted fw-bold text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.06em;">Datáfono</span>
-                    <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; background: rgba(37, 99, 235, 0.14); color: #2563EB;">
-                        <i class="fa-solid fa-credit-card" style="font-size: 0.85rem;"></i>
+            <div class="col">
+                <div class="hist-channel-card h-100 d-flex flex-column justify-content-between" style="--ch-color: #FFB300; --ch-bg: rgba(255, 179, 0, 0.16);">
+                    <div>
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="text-muted fw-bold text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.07em;">QR</span>
+                            <div class="hist-channel-icon"><i class="fa-solid fa-qrcode"></i></div>
+                        </div>
+                        <div class="fw-bolder text-dark font-mono-data" style="font-size: 1.45rem; letter-spacing: -0.5px;">${{ (total_qr)|cop }}</div>
+                    </div>
+                    <div class="mt-3 d-print-none">
+                        <button type="button" class="hist-channel-filter-btn" onclick="filtrarTabla('qr')">
+                            <i class="fa-solid fa-filter"></i> Filtrar canal
+                        </button>
                     </div>
                 </div>
-                <h5 class="fw-bolder m-0 text-dark font-mono-data" style="font-size: 1.35rem; letter-spacing: -0.5px;">${{ (total_datafono)|cop }}</h5>
             </div>
-            <button class="btn btn-link btn-sm p-0 text-start text-decoration-none mt-2 fw-bold d-print-none" style="font-size: 0.75rem; color: var(--brand-text-accent);" onclick="filtrarTabla('datafono')">Filtrar canal &raquo;</button>
-        </div>
-    </div>
 
-    <div class="col-6 col-md-4 col-xl mb-3">
-        <div class="saas-kpi-mini h-100 d-flex flex-column justify-content-between" style="border-top: 3px solid #059669;">
-            <div>
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="text-muted fw-bold text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.06em;">Cash24/7</span>
-                    <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; background: rgba(5, 150, 105, 0.14); color: #059669;">
-                        <i class="fa-solid fa-bolt" style="font-size: 0.85rem;"></i>
+            <div class="col">
+                <div class="hist-channel-card h-100 d-flex flex-column justify-content-between" style="--ch-color: #3B82F6; --ch-bg: rgba(59, 130, 246, 0.14);">
+                    <div>
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="text-muted fw-bold text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.07em;">Datáfono</span>
+                            <div class="hist-channel-icon"><i class="fa-solid fa-credit-card"></i></div>
+                        </div>
+                        <div class="fw-bolder text-dark font-mono-data" style="font-size: 1.45rem; letter-spacing: -0.5px;">${{ (total_datafono)|cop }}</div>
+                    </div>
+                    <div class="mt-3 d-print-none">
+                        <button type="button" class="hist-channel-filter-btn" onclick="filtrarTabla('datafono')">
+                            <i class="fa-solid fa-filter"></i> Filtrar canal
+                        </button>
                     </div>
                 </div>
-                <h5 class="fw-bolder m-0 text-dark font-mono-data" style="font-size: 1.35rem; letter-spacing: -0.5px;">${{ (total_cash24_7)|cop }}</h5>
             </div>
-            <button class="btn btn-link btn-sm p-0 text-start text-decoration-none mt-2 fw-bold d-print-none" style="font-size: 0.75rem; color: var(--brand-text-accent);" onclick="filtrarTabla('cash24_7')">Filtrar canal &raquo;</button>
-        </div>
-    </div>
 
-    <div class="col-12 col-md-4 col-xl mb-3">
-        <div class="saas-kpi-mini h-100 d-flex flex-column justify-content-between" style="border-top: 3px solid #D97706;">
-            <div>
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="text-muted fw-bold text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.06em;">Crédito</span>
-                    <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; background: rgba(217, 119, 6, 0.14); color: #D97706;">
-                        <i class="fa-solid fa-file-invoice-dollar" style="font-size: 0.85rem;"></i>
+            <div class="col">
+                <div class="hist-channel-card h-100 d-flex flex-column justify-content-between" style="--ch-color: #14B8A6; --ch-bg: rgba(20, 184, 166, 0.14);">
+                    <div>
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="text-muted fw-bold text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.07em;">Cash24/7</span>
+                            <div class="hist-channel-icon"><i class="fa-solid fa-bolt"></i></div>
+                        </div>
+                        <div class="fw-bolder text-dark font-mono-data" style="font-size: 1.45rem; letter-spacing: -0.5px;">${{ (total_cash24_7)|cop }}</div>
+                    </div>
+                    <div class="mt-3 d-print-none">
+                        <button type="button" class="hist-channel-filter-btn" onclick="filtrarTabla('cash24_7')">
+                            <i class="fa-solid fa-filter"></i> Filtrar canal
+                        </button>
                     </div>
                 </div>
-                <h5 class="fw-bolder m-0 text-dark font-mono-data" style="font-size: 1.35rem; letter-spacing: -0.5px;">${{ (total_credito or 0)|cop }}</h5>
-                <div class="text-muted font-mono-data mt-1" style="font-size: 0.7rem;">{{ facturas_credito|length }} fact. · Pend: ${{ (saldo_pendiente_credito or 0)|cop }}</div>
             </div>
-            <button class="btn btn-link btn-sm p-0 text-start text-decoration-none mt-2 fw-bold d-print-none" style="font-size: 0.75rem; color: var(--brand-text-accent);" onclick="filtrarTabla('credito')">Filtrar canal &raquo;</button>
+
+            <div class="col col-12">
+                <div class="hist-channel-card h-100 d-flex flex-column justify-content-between" style="--ch-color: #F59E0B; --ch-bg: rgba(245, 158, 11, 0.16);">
+                    <div>
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="text-muted fw-bold text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.07em;">Crédito</span>
+                            <div class="hist-channel-icon"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+                        </div>
+                        <div class="fw-bolder text-dark font-mono-data" style="font-size: 1.45rem; letter-spacing: -0.5px;">${{ (total_credito or 0)|cop }}</div>
+                        <div class="text-muted font-mono-data mt-1" style="font-size: 0.72rem;">{{ facturas_credito|length }} fact. · Pend: ${{ (saldo_pendiente_credito or 0)|cop }}</div>
+                    </div>
+                    <div class="mt-3 d-print-none">
+                        <button type="button" class="hist-channel-filter-btn" onclick="filtrarTabla('credito')">
+                            <i class="fa-solid fa-filter"></i> Filtrar canal
+                        </button>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
     {% if total_otros > 0 %}
     <div class="col-12 mb-3">
-        <div class="saas-kpi-mini h-100">
-            <p class="text-muted fw-bold text-uppercase mb-1" style="font-size: 0.68rem;">
-                <i class="fa-solid fa-clock-rotate-left me-1 text-danger"></i> Otros Canales / Mixtos
-            </p>
-            <h5 class="fw-bolder m-0 text-dark" style="font-size: 1.15rem;">${{ (total_otros)|cop }}</h5>
+        <div class="hist-channel-card" style="--ch-color: #FFB300; --ch-bg: rgba(255, 179, 0, 0.16);">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <span class="text-muted fw-bold text-uppercase" style="font-size: 0.7rem;">Otros Canales / Retomas</span>
+                    <div class="fw-bolder text-dark font-mono-data fs-5">${{ (total_otros)|cop }}</div>
+                </div>
+                <div class="hist-channel-icon"><i class="fa-solid fa-arrows-split-up-and-left"></i></div>
+            </div>
         </div>
     </div>
     {% endif %}
@@ -246,7 +390,7 @@
     <!-- UI: Filtro de Fechas Oculto (Collapsible Bootstrap) -->
     <div class="col-12 mt-1 mb-3 d-print-none text-end">
         <a href="#" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" data-bs-toggle="collapse" data-bs-target="#filtrosCollapse">
-            <i class="fa-solid fa-sliders text-danger me-1.5"></i> Filtros de Rango
+            <i class="fa-solid fa-sliders text-warning me-1.5"></i> Filtros de Rango
         </a>
         
         <div class="collapse show mt-3 text-start" id="filtrosCollapse">
@@ -616,7 +760,41 @@
                 </tr>
                 {% endfor %}
 
-                {% if not ventas and not facturas_credito %}
+                {% for a in abonos_periodo %}
+                <tr class="venta-row" data-pagos="abono,{{ (a.metodo_pago or 'efectivo')|lower }}">
+                    <td class="fw-bold text-brand-black align-middle font-mono-data">
+                        <span class="badge bg-success bg-opacity-15 text-success border border-success border-opacity-25 rounded-pill px-2 me-1">Abono</span>
+                        #{{ a.factura.numero_factura if a.factura else a.id }}
+                    </td>
+                    <td class="align-middle text-muted">
+                        <div><i class="fa-regular fa-calendar text-success me-1"></i> {{ a.fecha_abono.strftime('%Y-%m-%d a las %H:%M') if a.fecha_abono else '—' }}</div>
+                        {% if a.observacion %}
+                        <small class="text-muted">{{ a.observacion }}</small>
+                        {% endif %}
+                    </td>
+                    <td class="align-middle fw-semibold text-brand-black">
+                        <i class="fa-solid fa-user-circle text-muted me-1"></i> {{ a.usuario.nombre if a.usuario else 'Sistema' }}
+                    </td>
+                    <td class="align-middle fw-semibold text-brand-black">
+                        <i class="fa-solid fa-user-tag text-success me-1"></i> {{ a.cliente.nombre_o_razon_social if a.cliente else 'Cliente' }}
+                    </td>
+                    <td class="text-center align-middle">
+                        <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-3 py-2">
+                            <i class="fa-solid fa-hand-holding-dollar me-1"></i> Abono ({{ a.metodo_pago|metodo_pago_label }})
+                        </span>
+                    </td>
+                    <td class="text-end align-middle fw-bolder text-success fs-5 font-mono-data">
+                        +${{ (a.monto)|cop }}
+                    </td>
+                    <td class="text-center align-middle">
+                        <a href="{{ url_for('celulares_bp.gestion_cuenta', cliente_id=a.cliente_id) }}" class="btn btn-outline-success btn-sm rounded-pill px-3 fw-bold shadow-sm w-100">
+                            <i class="fa-solid fa-wallet me-1"></i> Ver Cuenta
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+
+                {% if not ventas and not facturas_credito and not abonos_periodo %}
                 <tr>
                     <td colspan="7" class="text-center py-5">
                         <i class="fa-solid fa-cash-register fs-1 mb-3" style="color: var(--brand-pink);"></i>
@@ -814,7 +992,8 @@
                 qr: 'QR',
                 datafono: 'Datáfono',
                 cash24_7: 'Cash24/7',
-                credito: 'Crédito (Clientes)'
+                credito: 'Crédito (Clientes)',
+                abono: 'Abonos Recibidos'
             };
             const nombreMostrar = nombresMetodos[metodo] || metodo.replace('_', ' ');
             filterBanner.innerHTML = `<span><i class="fa-solid fa-filter me-2" style="color: var(--brand-text-accent);"></i> Mostrando operaciones que incluyen: <strong class="text-uppercase">${nombreMostrar}</strong> (${visibles} resultados)</span>

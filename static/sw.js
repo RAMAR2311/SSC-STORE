@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ssc-store-app-v1';
+const CACHE_NAME = 'ssc-store-app-v2';
 const ASSETS_TO_CACHE = [
     '/static/manifest.json',
     '/static/img/logo_light.png',

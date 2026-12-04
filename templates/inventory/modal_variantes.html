@@ -38,21 +38,28 @@
                                 </div>
                             </div>
                             <div class="row g-2.5 mb-3">
-                                <div class="col-md-4">
+                                <div class="col-md-3">
                                     <label class="form-label small text-muted mb-1 fw-bold text-uppercase" style="font-size: 0.68rem; letter-spacing: 0.4px;">P. Costo (Opcional)</label>
                                     <div class="input-group input-group-sm">
                                         <span class="input-group-text bg-light text-muted border-end-0">$</span>
                                         <input type="number" step="1" name="precio_costo" class="form-control border-start-0 ps-0" placeholder="{{ "%.0f"|format(p.precio_costo) }}">
                                     </div>
                                 </div>
-                                <div class="col-md-4">
+                                <div class="col-md-3">
                                     <label class="form-label small text-muted mb-1 fw-bold text-uppercase" style="font-size: 0.68rem; letter-spacing: 0.4px;">P. Mínimo (Opcional)</label>
                                     <div class="input-group input-group-sm">
                                         <span class="input-group-text bg-light text-muted border-end-0">$</span>
                                         <input type="number" step="1" name="precio_minimo" class="form-control border-start-0 ps-0" placeholder="{{ "%.0f"|format(p.precio_minimo) }}">
                                     </div>
                                 </div>
-                                <div class="col-md-4">
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-bold mb-1 text-uppercase" style="font-size: 0.68rem; letter-spacing: 0.4px; color: #D97706;">P. Maneo (Opcional)</label>
+                                    <div class="input-group input-group-sm">
+                                        <span class="input-group-text bg-light border-end-0 fw-bold" style="color: #D97706;">$</span>
+                                        <input type="number" step="1" name="precio_maneo" class="form-control border-start-0 ps-0" placeholder="{{ "%.0f"|format(p.obtener_precio_maneo()) }}">
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
                                     <label class="form-label small fw-bold mb-1 text-uppercase text-danger" style="font-size: 0.68rem; letter-spacing: 0.4px;">P. Sugerido (Opcional)</label>
                                     <div class="input-group input-group-sm">
                                         <span class="input-group-text bg-light text-danger border-end-0 fw-bold">$</span>
@@ -112,21 +119,28 @@
                                 </div>
 
                                 <div class="row g-2 align-items-end pe-4"> 
-                                    <div class="col-4">
+                                    <div class="col-3">
                                         <label class="form-label text-muted mb-1" style="font-size: 0.65rem; letter-spacing: 0.5px;">COSTO REAL</label>
                                         <div class="input-group input-group-sm">
                                             <span class="input-group-text bg-transparent border-end-0 text-muted px-2">$</span>
                                             <input type="number" step="1" name="precio_costo[]" class="form-control border-start-0 ps-0 text-secondary" value="{{ "%.0f"|format(v.precio_costo|float) if v.precio_costo else "%.0f"|format(p.precio_costo|float) }}">
                                         </div>
                                     </div>
-                                    <div class="col-4">
+                                    <div class="col-3">
                                         <label class="form-label text-muted mb-1" style="font-size: 0.65rem; letter-spacing: 0.5px;">P. MÍNIMO DEV.</label>
                                         <div class="input-group input-group-sm">
                                             <span class="input-group-text bg-transparent border-end-0 text-muted px-2">$</span>
                                             <input type="number" step="1" name="precio_minimo[]" class="form-control border-start-0 ps-0 text-secondary" value="{{ "%.0f"|format(v.precio_minimo|float) if v.precio_minimo else "%.0f"|format(p.precio_minimo|float) }}">
                                         </div>
                                     </div>
-                                    <div class="col-4">
+                                    <div class="col-3">
+                                        <label class="form-label mb-1 fw-bold" style="font-size: 0.65rem; letter-spacing: 0.5px; color: #D97706;">P. MANEO</label>
+                                        <div class="input-group input-group-sm">
+                                            <span class="input-group-text bg-transparent border-end-0 fw-bold px-2" style="color: #D97706;">$</span>
+                                            <input type="number" step="1" name="precio_maneo[]" class="form-control border-start-0 ps-0 fw-bold" value="{{ "%.0f"|format(p.obtener_precio_maneo(v)|float) }}">
+                                        </div>
+                                    </div>
+                                    <div class="col-3">
                                         <label class="form-label mb-1 fw-bold text-danger" style="font-size: 0.65rem; letter-spacing: 0.5px;">P. SUGERIDO</label>
                                         <div class="input-group input-group-sm">
                                             <span class="input-group-text bg-transparent border-end-0 fw-bold px-2 text-danger">$</span>

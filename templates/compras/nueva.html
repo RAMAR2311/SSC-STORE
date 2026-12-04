@@ -125,15 +125,19 @@
                         <label class="form-label small fw-bold">Cantidad *</label>
                         <input type="number" id="na_cant" class="form-control font-mono-data" value="1" min="1">
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <label class="form-label small fw-bold">Costo Unitario ($)</label>
                         <input type="number" id="na_costo" class="form-control font-mono-data" value="0" min="0">
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <label class="form-label small fw-bold">Precio Mínimo ($)</label>
                         <input type="number" id="na_min" class="form-control font-mono-data" value="0" min="0">
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold" style="color: #D97706;">Precio Maneo ($)</label>
+                        <input type="number" id="na_maneo" class="form-control font-mono-data" value="0" min="0">
+                    </div>
+                    <div class="col-md-3">
                         <label class="form-label small fw-bold">Precio Sugerido ($)</label>
                         <input type="number" id="na_sug" class="form-control font-mono-data" value="0" min="0">
                     </div>
@@ -222,15 +226,19 @@
                         <label class="form-label small fw-bold">IMEI 2 (Opcional)</label>
                         <input type="text" id="eq_imei2" class="form-control font-mono-data" placeholder="Segundo IMEI (si aplica)">
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <label class="form-label small fw-bold">Costo Compra ($)</label>
                         <input type="number" id="eq_costo" class="form-control font-mono-data" value="0" min="0">
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <label class="form-label small fw-bold">Precio Mínimo ($)</label>
                         <input type="number" id="eq_min" class="form-control font-mono-data" value="0" min="0">
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold" style="color: #D97706;">Precio Maneo ($)</label>
+                        <input type="number" id="eq_maneo" class="form-control font-mono-data" value="0" min="0">
+                    </div>
+                    <div class="col-md-3">
                         <label class="form-label small fw-bold">Precio Sugerido ($)</label>
                         <input type="number" id="eq_sug" class="form-control font-mono-data" value="0" min="0">
                     </div>
@@ -578,6 +586,7 @@ function agregarItemCompra() {
             cantidad: cant,
             costo_unitario: costo,
             precio_minimo: parseFloat(document.getElementById('na_min').value || '0'),
+            precio_maneo: parseFloat(document.getElementById('na_maneo').value || '0'),
             precio_sugerido: parseFloat(document.getElementById('na_sug').value || '0')
         };
         document.getElementById('na_nombre').value = '';
@@ -614,6 +623,7 @@ function agregarItemCompra() {
             cantidad: 1,
             costo_unitario: costo,
             precio_minimo: parseFloat(document.getElementById('eq_min').value || '0'),
+            precio_maneo: parseFloat(document.getElementById('eq_maneo').value || '0'),
             precio_sugerido: parseFloat(document.getElementById('eq_sug').value || '0')
         };
         document.getElementById('eq_imei').value = '';

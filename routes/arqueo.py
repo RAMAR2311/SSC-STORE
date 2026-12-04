@@ -3,7 +3,7 @@ from flask_login import login_required, current_user
 from models import db, Sale, SalePayment, ArqueoCaja, AperturaCaja, Expense, SobranteLog
 from sqlalchemy import or_
 from sqlalchemy.orm import joinedload
-from decorators import admin_required
+from decorators import admin_required, permiso_required
 from datetime import datetime, date
 from decimal import Decimal
 import re
@@ -122,6 +122,7 @@ def procesar_celulares(ventas):
 
 @arqueo_bp.route('/nuevo', methods=['GET', 'POST'])
 @login_required
+@permiso_required('arqueo')
 def nuevo():
     # Obtener fecha de la URL o usar hoy
     fecha_str = request.args.get('fecha', obtener_hora_bogota().strftime('%Y-%m-%d'))
@@ -266,6 +267,7 @@ def nuevo():
 
 @arqueo_bp.route('/reporte', methods=['GET'])
 @login_required
+@permiso_required('reportes_ventas')
 def reporte():
     fecha_inicio_str = request.args.get('fecha_inicio', obtener_hora_bogota().strftime('%Y-%m-%d'))
     fecha_fin_str = request.args.get('fecha_fin', obtener_hora_bogota().strftime('%Y-%m-%d'))
@@ -422,6 +424,7 @@ def revertir_arqueo(id):
 
 @arqueo_bp.route('/sobrantes', methods=['GET'])
 @login_required
+@permiso_required('arqueo')
 def log_sobrantes():
     fecha_inicio_str = request.args.get('fecha_inicio', '')
     fecha_fin_str = request.args.get('fecha_fin', '')

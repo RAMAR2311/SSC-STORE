@@ -4,25 +4,25 @@
 <style>
     /* Estilos SaaS Corporativo - Inventario de Accesorios Externos */
     .btn-acc-ext-add {
-        background-color: #DC2626;
-        color: #ffffff;
-        border: 1px solid #DC2626;
+        background: linear-gradient(135deg, #FFB300 0%, #F59E0B 100%);
+        color: #0F172A;
+        border: 1px solid #FFB300;
         border-radius: 9999px;
         font-weight: 700;
         font-size: 0.88rem;
         padding: 0.62rem 1.45rem;
         transition: all 0.25s cubic-bezier(0.165, 0.84, 0.44, 1);
-        box-shadow: 0 4px 14px rgba(220, 38, 38, 0.25);
+        box-shadow: 0 4px 14px rgba(255, 179, 0, 0.25);
         display: inline-flex;
         align-items: center;
         text-decoration: none;
     }
     .btn-acc-ext-add:hover {
-        background-color: #B91C1C;
-        border-color: #B91C1C;
-        color: #ffffff;
+        background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+        border-color: #D97706;
+        color: #0F172A;
         transform: translateY(-2px);
-        box-shadow: 0 8px 22px rgba(220, 38, 38, 0.35);
+        box-shadow: 0 8px 22px rgba(255, 179, 0, 0.35);
     }
 
     /* Buscador SaaS Moderno */
@@ -42,8 +42,8 @@
     }
     .saas-search-pill-box:focus-within {
         background: var(--bg-surface);
-        border-color: #DC2626;
-        box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.12);
+        border-color: #FFB300;
+        box-shadow: 0 0 0 4px rgba(255, 179, 0, 0.16);
     }
     .saas-search-pill-box input {
         border: none !important;
@@ -80,7 +80,7 @@
         letter-spacing: 0.6px;
         text-transform: uppercase;
         padding: 1rem 0.85rem;
-        border-bottom: 2px solid rgba(220, 38, 38, 0.7);
+        border-bottom: 2px solid rgba(255, 179, 0, 0.8);
         vertical-align: middle;
     }
     .saas-table tbody td {
@@ -111,9 +111,9 @@
     }
     .btn-table-action:hover {
         transform: translateY(-2px);
-        border-color: #DC2626;
-        color: #DC2626;
-        box-shadow: 0 4px 10px rgba(220, 38, 38, 0.18);
+        border-color: #FFB300;
+        color: #D97706;
+        box-shadow: 0 4px 10px rgba(255, 179, 0, 0.22);
     }
     .btn-table-action-delete {
         width: 32px;
@@ -140,17 +140,30 @@
     <div>
         <div class="d-flex align-items-center gap-2 mb-1">
             <h2 class="fw-bolder text-dark mb-0" style="letter-spacing: -0.6px; font-weight: 850;">
-                <i class="fa-solid fa-headphones-simple text-danger me-2"></i>Inventario de Accesorios Externos
+                <i class="fa-solid fa-headphones-simple text-warning me-2"></i>Inventario de Accesorios Externos
             </h2>
-            <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill px-2.5 py-1 small fw-bold">Terceros / Consignación</span>
+            <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 rounded-pill px-2.5 py-1 small fw-bold">Terceros / Consignación</span>
         </div>
         <p class="text-muted small mb-0">Gestión de fundas, cargadores y audífonos suministrados por proveedores externos</p>
     </div>
-    <div class="d-flex gap-2">
+    {% set puede_ingresar = current_user.tiene_permiso('inv_ingresar') or current_user.tiene_permiso('inv_editar') %}
+    {% set puede_editar = current_user.tiene_permiso('inv_editar') %}
+    {% if puede_ingresar %}
+    <div class="d-flex gap-2 align-items-center flex-wrap">
         <a href="{{ url_for('externos_bp.nuevo_externo') }}" class="btn btn-acc-ext-add">
             <i class="fa-solid fa-plus me-1.5"></i> Ingresar Externo
         </a>
+        {% if not puede_editar %}
+        <span class="badge bg-secondary bg-opacity-10 text-secondary border rounded-pill px-3 py-2 fw-bold">
+            <i class="fa-solid fa-eye me-1"></i> Ingreso y Lectura
+        </span>
+        {% endif %}
     </div>
+    {% elif current_user.tiene_permiso('inv_ver') %}
+    <span class="badge bg-secondary bg-opacity-10 text-secondary border rounded-pill px-3 py-2 fw-bold">
+        <i class="fa-solid fa-eye me-1"></i> Solo Lectura
+    </span>
+    {% endif %}
 </div>
 
 <!-- Barra de Búsqueda Server-Side -->
@@ -177,9 +190,10 @@
                     <th class="py-2 text-start" style="min-width: 180px;">NOMBRE</th>
                     <th class="py-2" style="min-width: 140px;">PROVEEDOR</th>
                     <th class="py-2" style="width: 110px;">FECHA</th>
-                    <th class="py-2 text-end" style="width: 130px;">COSTO</th>
+                    {% if current_user.rol == 'admin' %}<th class="py-2 text-end" style="width: 130px;">COSTO</th>{% endif %}
+                    <th class="py-2 text-end" style="width: 130px;">P. MANEO</th>
                     <th class="py-2 text-end pe-3" style="width: 130px;">SUGERIDO</th>
-                    <th class="pe-3 py-2 text-center" style="width: 150px;">ACCIONES</th>
+                    {% if current_user.tiene_permiso('inv_editar') %}<th class="pe-3 py-2 text-center" style="width: 150px;">ACCIONES</th>{% endif %}
                 </tr>
             </thead>
             <tbody class="text-nowrap">
@@ -192,9 +206,11 @@
                     </td>
                     <td class="text-muted">{{ c.fecha_creacion.strftime('%d/%m/%Y') }}</td>
                     
-                    <td class="text-dark fw-bold text-end font-monospace">${{ c.precio_costo|cop }}</td>
+                    {% if current_user.rol == 'admin' %}<td class="text-dark fw-bold text-end font-monospace">${{ c.precio_costo|cop }}</td>{% endif %}
+                    <td class="fw-bold text-end font-monospace" style="color: #D97706;">${{ c.obtener_precio_maneo()|cop }}</td>
                     <td class="text-dark fw-bolder text-end pe-3 font-monospace">${{ c.precio_sugerido|cop }}</td>
                     
+                    {% if current_user.tiene_permiso('inv_editar') %}
                     <td class="pe-3 text-center">
                         <div class="d-flex justify-content-center align-items-center gap-1.5">
                             {% if c.estado_celular == 'Enviado' %}
@@ -223,10 +239,11 @@
                             {% endif %}
                         </div>
                     </td>
+                    {% endif %}
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="7" class="text-center py-5 text-muted">
+                    <td colspan="8" class="text-center py-5 text-muted">
                         <i class="fa-solid fa-box-open fs-2 mb-2 text-danger opacity-50"></i>
                         <p class="mb-0 fw-semibold">No hay accesorios externos registrados.</p>
                     </td>

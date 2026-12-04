@@ -8,12 +8,12 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <div class="d-flex align-items-center gap-2 mb-1">
-                <span class="badge rounded-pill px-3 py-1" style="background: rgba(220, 38, 38, 0.1); color: #DC2626; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.5px;">
+                <span class="badge rounded-pill px-3 py-1" style="background: rgba(255, 179, 0, 0.14); color: #B45309; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.5px;">
                     EGRESOS & COSTOS
                 </span>
             </div>
             <h2 class="fw-bolder m-0 text-brand-black" style="font-size: 1.75rem; letter-spacing: -0.5px;">
-                <i class="fa-solid fa-money-bill-transfer me-2" style="color: #DC2626;"></i>Control de Gastos y Costos
+                <i class="fa-solid fa-money-bill-transfer me-2" style="color: #D97706;"></i>Control de Gastos y Costos
             </h2>
             <p class="text-muted small mb-0 mt-1">Registro de egresos operativos diarios, costos fijos e indirectos y deducción de caja.</p>
         </div>
@@ -27,14 +27,14 @@
     <!-- Tarjetas de Resumen Financiero (KPI Cards) -->
     <div class="row g-4 mb-4">
         <div class="col-md-6">
-            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100" style="box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05) !important; border-left: 4px solid #DC2626 !important;">
+            <div class="card border-0 shadow-sm rounded-4 p-4 h-100" style="background: var(--bg-surface); box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05) !important; border-left: 4px solid #FFB300 !important;">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                     <span class="text-muted extra-small fw-bold text-uppercase" style="letter-spacing: 0.5px;">Gastos Diarios del Mes</span>
-                    <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background: rgba(220, 38, 38, 0.1); color: #DC2626;">
+                    <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background: rgba(255, 179, 0, 0.14); color: #D97706;">
                         <i class="fa-solid fa-cart-shopping fs-5"></i>
                     </div>
                 </div>
-                <h2 class="fw-bolder text-danger mb-1" style="font-size: 2rem;">${{ (total_diarios)|cop }}</h2>
+                <h2 class="fw-bolder mb-1" style="font-size: 2rem; color: var(--text-main);">${{ (total_diarios)|cop }}</h2>
                 <small class="text-muted extra-small d-block fw-semibold">Operativos: alimentación, transportes, aseo y caja menor</small>
             </div>
         </div>
@@ -55,7 +55,7 @@
     <!-- Formulario para Registrar Nuevo Gasto -->
     <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white" style="box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05) !important;">
         <div class="d-flex align-items-center gap-3 mb-4 border-bottom pb-3">
-            <div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background: rgba(220, 38, 38, 0.08); color: #DC2626;">
+            <div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background: rgba(255, 179, 0, 0.14); color: #D97706;">
                 <i class="fa-solid fa-money-bill-transfer fs-5"></i>
             </div>
             <div>

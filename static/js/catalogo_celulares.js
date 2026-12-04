@@ -312,6 +312,22 @@ const CATALOGO_DISPOSITIVOS = {
                 "Titanio natural (Natural Titanium)",
                 "Titanio negro (Black Titanium)"
             ]
+        },
+        "iPad 10ª Gen": {
+            tipo: "Tablet",
+            colores: ["Plata (Silver)", "Azul (Blue)", "Rosa (Pink)", "Amarillo (Yellow)"]
+        },
+        "iPad Air M2": {
+            tipo: "Tablet",
+            colores: ["Gris espacial (Space Gray)", "Blanco estelar (Starlight)", "Morado (Purple)", "Azul (Blue)"]
+        },
+        "iPad Air M3": {
+            tipo: "Tablet",
+            colores: ["Gris espacial (Space Gray)", "Blanco estelar (Starlight)", "Morado (Purple)", "Azul (Blue)"]
+        },
+        "iPad Pro M4": {
+            tipo: "Tablet",
+            colores: ["Negro espacial (Space Black)", "Plata (Silver)"]
         }
     },
     "SAMSUNG": {
@@ -337,6 +353,14 @@ const CATALOGO_DISPOSITIVOS = {
                 "Gris (Gray)",
                 "Oro Rosa (Pink Gold)"
             ]
+        },
+        "Galaxy Tab S9": {
+            tipo: "Tablet",
+            colores: ["Grafito (Graphite)", "Beige (Beige)"]
+        },
+        "Galaxy Tab S10 Ultra": {
+            tipo: "Tablet",
+            colores: ["Gris piedra lunar (Moonstone Gray)", "Plata platino (Platinum Silver)"]
         }
     },
     "RAYBAN": {

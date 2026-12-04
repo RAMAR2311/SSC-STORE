@@ -1,7 +1,7 @@
 from flask import Blueprint, request, jsonify, flash, redirect, render_template, abort, url_for, send_file, current_app
 from flask_login import login_required, current_user
 from models import db, Product, ProductVariant, Sale, SaleDetail, SalePayment, SaleClient, Expense, Retoma, obtener_hora_bogota, PriceApproval, Asesor, Provider, Vale, Cliente, FacturaBodega, FacturaBodegaDetalle, AbonoBodega, StockAdjustment, registrar_perdida_si_aplica, ComboRegalo, ComboRegaloItem, ServicioSoporte, SoporteTecnico
-from decorators import admin_required
+from decorators import admin_required, permiso_required
 from decimal import Decimal
 from datetime import datetime, timedelta
 from sqlalchemy import or_
@@ -11,22 +11,31 @@ sales_bp = Blueprint('sales_bp', __name__)
 
 @sales_bp.route('/nueva', methods=['GET', 'POST'])
 @login_required # Importante: Te bloqueará el acceso si no hay current_user logeado (Flask-Login)
+@permiso_required('caja')
 def procesar_venta():
     if request.method == 'GET':
         asesores = Asesor.query.filter_by(activo=True).order_by(Asesor.nombre).all()
         providers = Provider.query.order_by(Provider.nombre).all()
-        return render_template('sales/nueva.html', asesores=asesores, providers=providers)
+        clientes = Cliente.query.order_by(Cliente.nombre_o_razon_social.asc()).all()
+        return render_template('sales/nueva.html', asesores=asesores, providers=providers, clientes=clientes)
 
     """
     Se espera que los datos vengan en el cuerpo de la petición (JSON)
     Ej: {'items': [{ 'product_id': 1, 'cantidad': 2, 'precio_final': 15.50}, ...], 'metodo_pago': 'transferencia'}
     """
-    data = request.get_json()
+    data = request.get_json() or {}
     items = data.get('items', [])
     pagos_data = data.get('pagos', [])  # Nuevo: array de pagos mixtos
     metodo_pago_legacy = data.get('metodo_pago', 'efectivo')  # Retrocompatibilidad
     asesor_id = data.get('asesor_id')
     provider_id = data.get('provider_id')
+
+    cliente_data = data.get('cliente')
+    c_nombre = (cliente_data.get('nombre') or '').strip() if isinstance(cliente_data, dict) else ''
+    c_doc = (cliente_data.get('documento') or '').strip() if isinstance(cliente_data, dict) else ''
+    c_tel = (cliente_data.get('telefono') or '').strip() if isinstance(cliente_data, dict) else ''
+    if not (c_nombre and c_doc and c_tel):
+        return jsonify({'error': 'Debes ingresar Nombre, Cédula/Documento y Teléfono del cliente para facturar.'}), 400
     
     if not items:
         return jsonify({'error': 'No se enviaron productos para la venta'}), 400
@@ -444,17 +453,40 @@ def procesar_venta():
             )
             db.session.add(retoma_registro)
 
-        cliente_data = data.get('cliente')
-        if cliente_data and isinstance(cliente_data, dict):
-            cliente = SaleClient(
-                sale_id=nueva_venta.id,
-                nombre=cliente_data.get('nombre', 'Desconocido').strip(),
-                documento=cliente_data.get('documento', '0').strip(),
-                telefono=cliente_data.get('telefono', '').strip(),
-                email=cliente_data.get('email', '').strip() if cliente_data.get('email') else None,
-                direccion=cliente_data.get('direccion', '').strip() if cliente_data.get('direccion') else None
+        c_email = (cliente_data.get('email') or '').strip() or None
+        c_dir = (cliente_data.get('direccion') or '').strip() or None
+        cliente = SaleClient(
+            sale_id=nueva_venta.id,
+            nombre=c_nombre,
+            documento=c_doc,
+            telefono=c_tel,
+            email=c_email,
+            direccion=c_dir
+        )
+        db.session.add(cliente)
+
+        # Guardar / actualizar automáticamente en el Directorio de Clientes
+        cliente_dir = Cliente.query.filter_by(documento_o_nit=c_doc).first()
+        if not cliente_dir:
+            cliente_dir = Cliente(
+                nombre_o_razon_social=c_nombre,
+                documento_o_nit=c_doc,
+                telefono=c_tel,
+                email=c_email,
+                direccion=c_dir,
+                creado_por_id=current_user.id
             )
-            db.session.add(cliente)
+            db.session.add(cliente_dir)
+            db.session.flush()
+        else:
+            if c_nombre and not cliente_dir.nombre_o_razon_social:
+                cliente_dir.nombre_o_razon_social = c_nombre
+            if c_tel and (not cliente_dir.telefono or cliente_dir.telefono == 'Sin teléfono'):
+                cliente_dir.telefono = c_tel
+            if c_email and not cliente_dir.email:
+                cliente_dir.email = c_email
+            if c_dir and not cliente_dir.direccion:
+                cliente_dir.direccion = c_dir
 
         db.session.commit()
         
@@ -462,7 +494,15 @@ def procesar_venta():
             'success': True, 
             'message': 'Venta registrada e inventario descontado con éxito.',
             'sale_id': nueva_venta.id,
-            'total': str(monto_total)
+            'total': str(monto_total),
+            'cliente_guardado': {
+                'id': cliente_dir.id,
+                'nombre': cliente_dir.nombre_o_razon_social,
+                'documento': cliente_dir.documento_o_nit,
+                'telefono': cliente_dir.telefono,
+                'email': cliente_dir.email or '',
+                'direccion': cliente_dir.direccion or ''
+            }
         }), 201
 
     except ValueError as val_err:
@@ -508,11 +548,12 @@ def api_buscar_producto(sku):
         'tipo_inventario': producto.tipo_inventario,
         'cantidad_stock': producto.total_stock,
         'precio_minimo': float(producto.precio_minimo),
+        'precio_maneo': float(producto.obtener_precio_maneo()),
         'precio_limite': 0.0 if current_user.rol == 'admin' else float(producto.precio_minimo),
         'precio_sugerido': float(producto.precio_sugerido),
         'imei': producto.imei,
         'imei2': producto.imei2,
-        'variantes': [{"id": v.id, "nombre": v.nombre_variante, "stock": v.cantidad_stock, "precio_minimo": float(v.precio_minimo or producto.precio_minimo), "precio_limite": 0.0 if current_user.rol == 'admin' else float(v.precio_minimo or producto.precio_minimo), "precio_sugerido": float(v.precio_sugerido or producto.precio_sugerido)} for v in producto.variantes],
+        'variantes': [{"id": v.id, "nombre": v.nombre_variante, "stock": v.cantidad_stock, "precio_minimo": float(v.precio_minimo or producto.precio_minimo), "precio_maneo": float(producto.obtener_precio_maneo(v)), "precio_limite": 0.0 if current_user.rol == 'admin' else float(v.precio_minimo or producto.precio_minimo), "precio_sugerido": float(v.precio_sugerido or producto.precio_sugerido)} for v in producto.variantes],
         'auto_select_variant': auto_select_variant
     })
 
@@ -527,7 +568,7 @@ def imprimir_ticket(sale_id):
 # Endpoint Historial de Ventas (Administradores)
 @sales_bp.route('/historial', methods=['GET'])
 @login_required
-@admin_required
+@permiso_required('reportes_ventas')
 def historial():
     # Calcular el valor exacto de 'HOY' en Bogotá
     page = request.args.get('page', 1, type=int)
@@ -564,6 +605,7 @@ def historial():
     total_datafono = Decimal('0')
     total_cash24_7 = Decimal('0')
     total_otros = Decimal('0')  # Para retomas o métodos históricos anteriores
+    total_otros_ingresos = Decimal('0')  # Métodos reales adicionales distintos de retoma/obsequio/credito
     total_retomas = Decimal('0')
     total_mixto = 0  # Contador de ventas con pago mixto
 
@@ -581,6 +623,8 @@ def historial():
                     total_cash24_7 += pago.monto
                 else:
                     total_otros += pago.monto
+                    if mp not in ('retoma', 'obsequio', 'credito'):
+                        total_otros_ingresos += pago.monto
             if len(v.pagos) > 1:
                 total_mixto += 1
         else:  # Retrocompatibilidad con ventas antiguas sin SalePayment
@@ -595,6 +639,8 @@ def historial():
                 total_cash24_7 += v.monto_total
             else:
                 total_otros += v.monto_total
+                if mp not in ('retoma', 'obsequio', 'credito'):
+                    total_otros_ingresos += v.monto_total
 
     # Facturas a crédito asignadas a clientes en el rango de fechas
     q_cred = FacturaBodega.query.options(
@@ -611,6 +657,22 @@ def historial():
     total_credito = sum((Decimal(str(f.monto_total or 0)) for f in facturas_credito), Decimal('0'))
     saldo_pendiente_credito = sum((Decimal(str(f.saldo_pendiente or 0)) for f in facturas_credito if f.estado != 'Pagado'), Decimal('0'))
 
+    # Abonos reales recibidos en el rango de fechas (suben el Total Ingresado; los créditos sin pagar no suman)
+    q_abonos = AbonoBodega.query.options(
+        joinedload(AbonoBodega.cliente),
+        joinedload(AbonoBodega.factura),
+        joinedload(AbonoBodega.usuario)
+    )
+    if fecha_inicio:
+        q_abonos = q_abonos.filter(AbonoBodega.fecha_abono >= inicio_dt)
+    if fecha_fin:
+        q_abonos = q_abonos.filter(AbonoBodega.fecha_abono < fin_dt + timedelta(days=1))
+    abonos_periodo = q_abonos.order_by(AbonoBodega.fecha_abono.desc()).all()
+    total_abonos = sum((Decimal(str(a.monto or 0)) for a in abonos_periodo), Decimal('0'))
+
+    total_ventas_ingresadas = total_efectivo + total_qr + total_datafono + total_cash24_7 + total_otros_ingresos
+    total_ingresado = total_ventas_ingresadas + total_abonos
+
     # Envío al Engine de HTML
     return render_template('sales/historial.html', 
                            ventas=ventas, 
@@ -622,6 +684,10 @@ def historial():
                            total_credito=total_credito,
                            saldo_pendiente_credito=saldo_pendiente_credito,
                            facturas_credito=facturas_credito,
+                           abonos_periodo=abonos_periodo,
+                           total_abonos=total_abonos,
+                           total_ventas_ingresadas=total_ventas_ingresadas,
+                           total_ingresado=total_ingresado,
                            total_otros=total_otros,
                            total_mixto=total_mixto,
                            fecha_inicio=fecha_inicio,
@@ -782,6 +848,7 @@ def exportar_excel():
 # Endpoint Visor de Ventas del Día para Cajeros (Solo lectura, se resetea cada día)
 @sales_bp.route('/ventas_hoy', methods=['GET'])
 @login_required
+@permiso_required('caja')
 def ventas_hoy():
     # Obtener la fecha de hoy
     hoy_bogota = obtener_hora_bogota().date()
@@ -896,7 +963,8 @@ def eliminar_venta(sale_id):
 
 # Endpoint Catálogo Estricto de solo vista para Operarios
 @sales_bp.route('/catalogo', methods=['GET'])
-@login_required 
+@login_required
+@permiso_required('caja')
 def catalogo():
     query_str = request.args.get('q', '').strip()
     page = request.args.get('page', 1, type=int)
@@ -924,6 +992,7 @@ def catalogo():
 
 @sales_bp.route('/caja_visual', methods=['GET'])
 @login_required
+@permiso_required('caja')
 def caja_visual():
     from models import obtener_hora_bogota
     hoy_bogota = obtener_hora_bogota()
@@ -1479,11 +1548,95 @@ def editar_pago_venta(sale_id):
         
     return redirect(url_for('sales_bp.historial'))
 
+
+@sales_bp.route('/ventas_hoy/cambiar_metodo/<int:sale_id>', methods=['POST'])
+@login_required
+def cambiar_metodo_pago_hoy(sale_id):
+    if current_user.rol not in ('admin', 'vendedor'):
+        abort(403)
+
+    venta = Sale.query.get_or_404(sale_id)
+    hoy_bogota = obtener_hora_bogota().date()
+
+    if current_user.rol != 'admin':
+        if venta.vendedor_id != current_user.id:
+            flash('No tienes permiso para modificar ventas de otro vendedor.', 'danger')
+            return redirect(url_for('sales_bp.ventas_hoy'))
+        if not venta.fecha_venta or venta.fecha_venta.date() != hoy_bogota:
+            flash('Solo puedes cambiar el método de pago de ventas del día de hoy.', 'warning')
+            return redirect(url_for('sales_bp.ventas_hoy'))
+
+    total_original = Decimal(str(venta.monto_total or 0)).quantize(Decimal('0.01'))
+    if total_original <= 0:
+        flash('Esta venta tiene valor $0 y no admite cambio de método de pago.', 'warning')
+        return redirect(url_for('sales_bp.ventas_hoy'))
+
+    METODOS_PERMITIDOS = {'efectivo', 'qr', 'datafono', 'cash24_7'}
+    metodos_lista = [m.strip().lower() for m in request.form.getlist('payment_method[]') if m and m.strip()]
+    montos_lista = request.form.getlist('payment_amount[]')
+
+    if not metodos_lista:
+        flash('Debes seleccionar al menos un método de pago.', 'warning')
+        return redirect(url_for('sales_bp.ventas_hoy'))
+
+    for met in metodos_lista:
+        if met not in METODOS_PERMITIDOS:
+            flash(f'Método de pago no válido: {met}.', 'danger')
+            return redirect(url_for('sales_bp.ventas_hoy'))
+
+    pagos_finales = []
+    if len(metodos_lista) == 1:
+        # Un solo método: siempre conserva exactamente el valor total original de la venta
+        pagos_finales.append((metodos_lista[0], total_original))
+    else:
+        if len(metodos_lista) != len(montos_lista):
+            flash('Datos de pago dividido incompletos.', 'danger')
+            return redirect(url_for('sales_bp.ventas_hoy'))
+
+        suma_nueva = Decimal('0.00')
+        for met, mon_raw in zip(metodos_lista, montos_lista):
+            mon_clean = str(mon_raw or '').replace('$', '').replace(',', '').replace('.', '').strip()
+            try:
+                mon_val = Decimal(mon_clean).quantize(Decimal('0.01'))
+            except Exception:
+                mon_val = Decimal('0.00')
+            if mon_val <= 0:
+                flash('Cada método de pago dividido debe tener un valor mayor a $0.', 'warning')
+                return redirect(url_for('sales_bp.ventas_hoy'))
+            pagos_finales.append((met, mon_val))
+            suma_nueva += mon_val
+
+        # Bloqueo estricto: NO se permite cambiar el valor total de la venta
+        if abs(suma_nueva - total_original) > Decimal('0.01'):
+            flash(
+                f'Operación rechazada: la suma (${suma_nueva:,.0f}) debe coincidir exactamente con el valor de la venta (${total_original:,.0f}).',
+                'danger'
+            )
+            return redirect(url_for('sales_bp.ventas_hoy'))
+
+    try:
+        SalePayment.query.filter_by(sale_id=venta.id).delete()
+        for met, mon_val in pagos_finales:
+            db.session.add(SalePayment(
+                sale_id=venta.id,
+                metodo_pago=met,
+                monto=mon_val
+            ))
+        venta.metodo_pago = pagos_finales[0][0] if len(pagos_finales) == 1 else 'mixto'
+        db.session.commit()
+        flash(f'Método de pago del Ticket #{venta.id:05d} actualizado sin modificar el valor.', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error al actualizar el método de pago: {str(e)}', 'danger')
+
+    return redirect(url_for('sales_bp.ventas_hoy'))
+
 # ==========================================
 # SOLICITUD DE VALES (VENDEDORES / CAJEROS)
 # ==========================================
 @sales_bp.route('/vales', methods=['GET', 'POST'])
 @login_required
+@permiso_required('vales')
 def vales_solicitar():
     if request.method == 'POST':
         asesor_id = request.form.get('asesor_id', type=int)

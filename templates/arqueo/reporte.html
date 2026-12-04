@@ -133,9 +133,9 @@ function descargarArqueoTXT() {
 
                 <!-- Total Gastos Operativos -->
                 <div class="col-12 col-md-3">
-                    <div class="card p-4 border-0 rounded-4 shadow-sm bg-white h-100" style="box-shadow: 0 4px 15px rgba(0,0,0,0.04) !important; border-left: 4px solid #DC2626 !important;">
+                    <div class="card p-4 border-0 rounded-4 shadow-sm h-100" style="background: var(--bg-surface); box-shadow: 0 4px 15px rgba(0,0,0,0.04) !important; border-left: 4px solid #64748B !important;">
                         <small class="text-muted fw-bold text-uppercase d-block mb-1 extra-small" style="letter-spacing: 0.5px;">Gastos Operativos</small>
-                        <h3 class="mb-0 text-danger fw-bolder" style="font-size: 1.7rem;">-${{ (resumen.total_gastos)|cop }}</h3>
+                        <h3 class="mb-0 fw-bolder" style="font-size: 1.7rem; color: var(--text-main);">-${{ (resumen.total_gastos)|cop }}</h3>
                         <small class="text-muted d-block mt-2 fw-semibold" style="font-size:0.75rem;">(Efectivo: ${{ (resumen.total_gastos_efectivo)|cop }})</small>
                     </div>
                 </div>

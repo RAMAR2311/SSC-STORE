@@ -745,6 +745,9 @@ def _w_crear_producto(args: dict) -> dict:
 
     precio_costo = _dec(args.get('precio_costo', 0), 'el precio de costo')
     precio_minimo = _dec(args.get('precio_minimo', 0), 'el precio mínimo')
+    precio_maneo = _dec(args.get('precio_maneo', 0), 'el precio de maneo')
+    if precio_maneo <= 0:
+        precio_maneo = precio_costo
     precio_sugerido = _dec(args.get('precio_sugerido', 0), 'el precio sugerido')
     cantidad = int(args.get('cantidad_stock', 0) or 0)
 
@@ -765,6 +768,7 @@ def _w_crear_producto(args: dict) -> dict:
         cantidad_stock=cantidad,
         precio_costo=precio_costo,
         precio_minimo=precio_minimo,
+        precio_maneo=precio_maneo,
         precio_sugerido=precio_sugerido,
         observacion=args.get('observacion') or None,
         proveedor=args.get('proveedor') or None,
@@ -808,6 +812,9 @@ def _w_registrar_celular(args: dict) -> dict:
 
     precio_costo = _dec(args.get('precio_costo', 0), 'el precio de costo')
     precio_minimo = _dec(args.get('precio_minimo', 0), 'el precio mínimo')
+    precio_maneo = _dec(args.get('precio_maneo', 0), 'el precio de maneo')
+    if precio_maneo <= 0:
+        precio_maneo = precio_costo
     precio_sugerido = _dec(args.get('precio_sugerido', 0), 'el precio sugerido')
 
     color = (args.get('color') or '').strip()
@@ -821,6 +828,7 @@ def _w_registrar_celular(args: dict) -> dict:
         cantidad_stock=1,
         precio_costo=precio_costo,
         precio_minimo=precio_minimo,
+        precio_maneo=precio_maneo,
         precio_sugerido=precio_sugerido,
         marca=marca,
         modelo_celular=modelo,

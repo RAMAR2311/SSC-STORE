@@ -9,72 +9,109 @@
             <h2 class="fw-bolder text-dark mb-0" style="letter-spacing: -0.6px; font-weight: 850;">
                 {% if is_tec %}Inventario de Tecnología{% else %}Inventario de Celulares{% endif %}
             </h2>
-            <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill px-2.5 py-1 small fw-bold">
+            <span
+                class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill px-2.5 py-1 small fw-bold">
                 {% if is_tec %}Tecnología{% else %}Dispositivos{% endif %}
             </span>
         </div>
         <p class="text-muted small mb-0">
-            {% if is_tec %}Control integral de computadores, tablets, relojes, audio y tecnología en tiempo real{% else %}Control integral de stock, costos, márgenes e IMEIs en tiempo real{% endif %}
+            {% if is_tec %}Control integral de computadores, tablets, relojes, audio y tecnología en tiempo real{% else
+            %}Control integral de stock, costos, márgenes e IMEIs en tiempo real{% endif %}
         </p>
     </div>
     <div class="d-flex gap-2 align-items-center flex-wrap">
+        {% set puede_ingresar = current_user.tiene_permiso('inv_ingresar') or current_user.tiene_permiso('inv_editar') %}
+        {% set puede_editar = current_user.tiene_permiso('inv_editar') %}
+        {% if current_user.rol == 'admin' %}
         <button type="button" class="btn btn-inv-excel" data-bs-toggle="modal" data-bs-target="#modalExportarExcel">
             <i class="fa-solid fa-file-arrow-down text-success me-2"></i> Descargar Excel
         </button>
+        {% endif %}
+        {% if puede_ingresar %}
         <button type="button" class="btn btn-inv-excel" data-bs-toggle="modal" data-bs-target="#modalImportarExcel">
             <i class="fa-solid fa-file-excel text-success me-2"></i> Importar Excel
         </button>
-        <button type="button" class="btn btn-outline-dark rounded-pill px-3 py-2 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalPrecioMasivoReferencia" onclick="actualizarPreviewPrecioMasivo()">
-            <i class="fa-solid fa-tags text-danger me-1.5"></i> Precio Masivo
+        {% endif %}
+        {% if puede_editar %}
+        <button type="button" class="btn btn-outline-dark rounded-pill px-3 py-2 fw-bold shadow-sm"
+            data-bs-toggle="modal" data-bs-target="#modalPrecioMasivoReferencia"
+            onclick="actualizarPreviewPrecioMasivo()">
+            <i class="fa-solid fa-tags text-warning me-1.5"></i> Precio Masivo
         </button>
-        <a href="{{ url_for('celulares_bp.nuevo_celular', tipo=tipo_modulo or 'celulares') }}" class="btn btn-inv-primary">
-            <i class="fa-solid fa-plus me-1.5"></i> {% if is_tec %}Ingresar Tecnología{% else %}Ingresar Celular{% endif %}
+        {% endif %}
+        {% if puede_ingresar %}
+        <a href="{{ url_for('celulares_bp.nuevo_celular', tipo=tipo_modulo or 'celulares') }}"
+            class="btn btn-inv-primary">
+            <i class="fa-solid fa-plus me-1.5"></i> {% if is_tec %}Ingresar Tecnología{% else %}Ingresar Celular{% endif
+            %}
         </a>
+        {% endif %}
+        {% if not puede_editar %}
+        <span class="badge bg-secondary bg-opacity-10 text-secondary border rounded-pill px-3 py-2 fw-bold" title="Puedes consultar{{ ' e ingresar nuevos equipos,' if puede_ingresar else '' }} sin modificar ni eliminar existentes">
+            <i class="fa-solid fa-eye me-1"></i> {{ 'Ingreso y Lectura' if puede_ingresar else 'Solo Lectura' }}
+        </span>
+        {% endif %}
     </div>
 </div>
 
+{% if current_user.rol == 'admin' %}
 <!-- Modal Descargar Excel -->
-<div class="modal fade" id="modalExportarExcel" tabindex="-1" aria-labelledby="modalExportarExcelLabel" aria-hidden="true">
+<div class="modal fade" id="modalExportarExcel" tabindex="-1" aria-labelledby="modalExportarExcelLabel"
+    aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-2xl rounded-4 overflow-hidden" style="box-shadow: 0 25px 60px rgba(0,0,0,0.25);">
+        <div class="modal-content border-0 shadow-2xl rounded-4 overflow-hidden"
+            style="box-shadow: 0 25px 60px rgba(0,0,0,0.25);">
             <div class="modal-header bg-dark text-white border-0 py-3 px-4">
                 <div class="d-flex align-items-center gap-2">
-                    <div class="rounded-3 p-2 bg-black border border-secondary" style="width: 38px; height: 38px; display: flex; align-items: center; justify-content: center;">
+                    <div class="rounded-3 p-2 bg-black border border-secondary"
+                        style="width: 38px; height: 38px; display: flex; align-items: center; justify-content: center;">
                         <i class="fa-solid fa-file-excel text-success"></i>
                     </div>
                     <h5 class="modal-title fw-bold m-0" id="modalExportarExcelLabel">Descargar Reporte en Excel</h5>
                 </div>
-                <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal"
+                    aria-label="Close"></button>
             </div>
             <form action="{{ url_for('celulares_bp.exportar_excel') }}" method="GET" target="_blank">
                 <input type="hidden" name="tipo" value="{{ tipo_modulo or 'celulares' }}">
                 <div class="modal-body p-4 text-start">
-                    <p class="mb-3 text-muted small">Genera un reporte detallado con toda la información técnica, financiera, clientes y seriales de los dispositivos.</p>
-                    
+                    <p class="mb-3 text-muted small">Genera un reporte detallado con toda la información técnica,
+                        financiera, clientes y seriales de los dispositivos.</p>
+
                     <div class="mb-3">
-                        <label class="form-label fw-bold text-dark small text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.4px;">Estado del Dispositivo</label>
+                        <label class="form-label fw-bold text-dark small text-uppercase"
+                            style="font-size: 0.72rem; letter-spacing: 0.4px;">Estado del Dispositivo</label>
                         <select name="estado" class="form-select rounded-3 border">
-                            <option value="todos" {% if estado == 'todos' %}selected{% endif %}>📦 Todos (Activos, Vendidos y Maneos)</option>
-                            <option value="activos" {% if estado == 'activos' %}selected{% endif %}>🟢 Solo Activos en Stock</option>
-                            <option value="vendidos" {% if estado == 'vendidos' %}selected{% endif %}>🔴 Solo Vendidos</option>
-                            <option value="maneo" {% if estado == 'maneo' %}selected{% endif %}>🔄 Solo en Préstamo / Maneo</option>
+                            <option value="todos" {% if estado=='todos' %}selected{% endif %}>📦 Todos (Activos,
+                                Vendidos y Maneos)</option>
+                            <option value="activos" {% if estado=='activos' %}selected{% endif %}>🟢 Solo Activos en
+                                Stock</option>
+                            <option value="vendidos" {% if estado=='vendidos' %}selected{% endif %}>🔴 Solo Vendidos
+                            </option>
+                            <option value="maneo" {% if estado=='maneo' %}selected{% endif %}>🔄 Solo en Préstamo /
+                                Maneo</option>
                         </select>
                     </div>
 
                     <div class="row g-2 mb-2">
                         <div class="col-6">
-                            <label class="form-label fw-bold text-dark small text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.4px;">Desde Fecha</label>
+                            <label class="form-label fw-bold text-dark small text-uppercase"
+                                style="font-size: 0.72rem; letter-spacing: 0.4px;">Desde Fecha</label>
                             <input type="date" name="fecha_inicio" class="form-control rounded-3 border">
                         </div>
                         <div class="col-6">
-                            <label class="form-label fw-bold text-dark small text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.4px;">Hasta Fecha</label>
+                            <label class="form-label fw-bold text-dark small text-uppercase"
+                                style="font-size: 0.72rem; letter-spacing: 0.4px;">Hasta Fecha</label>
                             <input type="date" name="fecha_fin" class="form-control rounded-3 border">
                         </div>
                     </div>
-                    <small class="text-muted d-block mt-1" style="font-size: 0.72rem;"><i class="fa-solid fa-circle-info me-1 text-primary"></i> Deja las fechas vacías para descargar todo el histórico sin límite temporal.</small>
+                    <small class="text-muted d-block mt-1" style="font-size: 0.72rem;"><i
+                            class="fa-solid fa-circle-info me-1 text-primary"></i> Deja las fechas vacías para descargar
+                        todo el histórico sin límite temporal.</small>
                 </div>
                 <div class="modal-footer bg-light border-0 py-3 px-4 d-flex justify-content-end gap-2">
-                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4 fw-bold" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4 fw-bold"
+                        data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" class="btn btn-success rounded-pill px-4 fw-bold">
                         <i class="fa-solid fa-download me-1.5"></i> Generar y Descargar
                     </button>
@@ -83,38 +120,50 @@
         </div>
     </div>
 </div>
+{% endif %}
 
 <!-- Modal Importar Excel -->
-<div class="modal fade" id="modalImportarExcel" tabindex="-1" aria-labelledby="modalImportarExcelLabel" aria-hidden="true">
+<div class="modal fade" id="modalImportarExcel" tabindex="-1" aria-labelledby="modalImportarExcelLabel"
+    aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-2xl rounded-4 overflow-hidden" style="box-shadow: 0 25px 60px rgba(0,0,0,0.25);">
+        <div class="modal-content border-0 shadow-2xl rounded-4 overflow-hidden"
+            style="box-shadow: 0 25px 60px rgba(0,0,0,0.25);">
             <div class="modal-header bg-dark text-white border-0 py-3 px-4">
                 <div class="d-flex align-items-center gap-2">
-                    <div class="rounded-3 p-2 bg-black border border-secondary" style="width: 38px; height: 38px; display: flex; align-items: center; justify-content: center;">
+                    <div class="rounded-3 p-2 bg-black border border-secondary"
+                        style="width: 38px; height: 38px; display: flex; align-items: center; justify-content: center;">
                         <i class="fa-solid fa-file-excel text-success"></i>
                     </div>
                     <h5 class="modal-title fw-bold m-0" id="modalImportarExcelLabel">Subida Masiva por Excel</h5>
                 </div>
-                <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal"
+                    aria-label="Close"></button>
             </div>
             <form action="{{ url_for('celulares_bp.importar_excel') }}" method="POST" enctype="multipart/form-data">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="tipo_modulo" value="{{ tipo_modulo or 'celulares' }}">
                 <div class="modal-body p-4 text-center">
-                    <p class="mb-4 text-muted small">Carga tu plantilla con los dispositivos móviles. El sistema validará marcas, modelos, IMEIs y costos automáticamente.</p>
-                    
-                    <a href="{{ url_for('celulares_bp.descargar_plantilla') }}" class="btn btn-outline-dark fw-bold mb-4 rounded-pill px-4 py-2 small shadow-sm">
-                        <i class="fa-solid fa-cloud-arrow-down text-success me-2"></i> Descargar Plantilla Oficial (.xlsx)
+                    <p class="mb-4 text-muted small">Carga tu plantilla con los dispositivos móviles. El sistema
+                        validará marcas, modelos, IMEIs, costos y precios (incluyendo <strong>P. MANEO</strong>).</p>
+
+                    <a href="{{ url_for('celulares_bp.descargar_plantilla', tipo=tipo_modulo or 'celulares') }}"
+                        class="btn btn-outline-dark fw-bold mb-4 rounded-pill px-4 py-2 small shadow-sm">
+                        <i class="fa-solid fa-cloud-arrow-down text-success me-2"></i> Descargar Plantilla Oficial
+                        (.xlsx)
                     </a>
-                    
+
                     <div class="mb-2 text-start bg-light p-3 rounded-3 border">
-                        <label for="archivo_excel" class="form-label fw-bold text-dark small text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.4px;">Seleccionar Archivo Excel</label>
-                        <input class="form-control bg-white rounded-3 border" type="file" id="archivo_excel" name="archivo_excel" accept=".xlsx, .xls" required>
+                        <label for="archivo_excel" class="form-label fw-bold text-dark small text-uppercase"
+                            style="font-size: 0.72rem; letter-spacing: 0.4px;">Seleccionar Archivo Excel</label>
+                        <input class="form-control bg-white rounded-3 border" type="file" id="archivo_excel"
+                            name="archivo_excel" accept=".xlsx, .xls" required>
                     </div>
                 </div>
                 <div class="modal-footer bg-light border-0 py-3 px-4 d-flex justify-content-end gap-2">
-                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4 fw-bold" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-inv-primary px-4"><i class="fa-solid fa-upload me-1.5"></i> Subir Inventario</button>
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4 fw-bold"
+                        data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-inv-primary px-4"><i class="fa-solid fa-upload me-1.5"></i>
+                        Subir Inventario</button>
                 </div>
             </form>
         </div>
@@ -137,6 +186,7 @@
         align-items: center;
         text-decoration: none;
     }
+
     .btn-inv-primary:hover {
         background-color: #D91616;
         border-color: #D91616;
@@ -158,6 +208,7 @@
         display: inline-flex;
         align-items: center;
     }
+
     .btn-inv-excel:hover {
         background-color: var(--bg-subtle);
         border-color: rgba(16, 185, 129, 0.5);
@@ -177,11 +228,13 @@
         overflow: hidden;
         transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
     }
+
     .saas-kpi-card:hover {
         transform: translateY(-4px);
-        border-color: rgba(217, 22, 22, 0.4);
-        box-shadow: 0 18px 36px -8px rgba(0, 0, 0, 0.07), 0 8px 22px rgba(217, 22, 22, 0.15);
+        border-color: rgba(255, 179, 0, 0.45);
+        box-shadow: 0 18px 36px -8px rgba(0, 0, 0, 0.07), 0 8px 22px rgba(255, 179, 0, 0.16);
     }
+
     .saas-kpi-card::before {
         content: "";
         position: absolute;
@@ -189,7 +242,7 @@
         left: 0;
         right: 0;
         height: 2px;
-        background: linear-gradient(90deg, rgba(217, 22, 22, 0.7), rgba(217, 22, 22, 0.15) 50%, transparent 100%);
+        background: linear-gradient(90deg, rgba(255, 179, 0, 0.8), rgba(217, 119, 6, 0.25) 50%, transparent 100%);
     }
 
     .saas-icon-badge {
@@ -205,6 +258,7 @@
         flex-shrink: 0;
         transition: transform 0.25s ease;
     }
+
     .saas-kpi-card:hover .saas-icon-badge {
         transform: scale(1.08) rotate(-3deg);
     }
@@ -218,10 +272,12 @@
         transition: all 0.25s ease;
         box-shadow: var(--shadow-soft);
     }
+
     .saas-search-pill:focus-within {
-        border-color: #D91616;
-        box-shadow: 0 0 0 4px rgba(217, 22, 22, 0.12);
+        border-color: #FFB300;
+        box-shadow: 0 0 0 4px rgba(255, 179, 0, 0.16);
     }
+
     .saas-search-pill input {
         border: none !important;
         outline: none !important;
@@ -241,7 +297,9 @@
         box-shadow: var(--shadow-soft);
         transition: all 0.2s ease;
     }
-    .btn-ref-selector:hover, .btn-ref-selector[aria-expanded="true"] {
+
+    .btn-ref-selector:hover,
+    .btn-ref-selector[aria-expanded="true"] {
         border-color: rgba(217, 22, 22, 0.45);
         background-color: var(--bg-subtle);
     }
@@ -256,6 +314,7 @@
         gap: 0.25rem;
         box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.04);
     }
+
     .saas-segment-btn {
         border-radius: 9999px;
         padding: 0.48rem 1.15rem;
@@ -267,14 +326,17 @@
         display: inline-flex;
         align-items: center;
     }
+
     .saas-segment-btn:hover {
         color: var(--text-primary);
     }
+
     .saas-segment-btn.active-dark {
         background: #0F172A;
         color: #ffffff !important;
         box-shadow: 0 4px 10px rgba(15, 23, 42, 0.2);
     }
+
     .saas-segment-btn.active-warning {
         background: #F59E0B;
         color: #000000 !important;
@@ -287,14 +349,16 @@
         min-width: 320px !important;
         border-radius: 18px !important;
         border: 1.5px solid var(--border-color) !important;
-        box-shadow: 0 18px 45px rgba(0,0,0,0.18) !important;
+        box-shadow: 0 18px 45px rgba(0, 0, 0, 0.18) !important;
         z-index: 1080 !important;
         overflow: hidden;
     }
+
     .ref-item-check {
         transition: background-color 0.15s ease;
         padding-left: 2rem !important;
     }
+
     .ref-item-check:hover {
         background-color: var(--bg-subtle);
     }
@@ -307,37 +371,46 @@
         box-shadow: var(--shadow-soft);
         overflow: hidden;
     }
+
     .saas-table {
         table-layout: auto;
-        font-size: 1.05rem; /* Aumentado a 1.05rem para lectura súper clara */
+        font-size: 1.05rem;
+        /* Aumentado a 1.05rem para lectura súper clara */
         border-collapse: separate;
         border-spacing: 0;
     }
+
     .saas-table thead th {
         background: #111827;
         color: #F8FAFC;
-        font-size: 0.88rem; /* Aumentado a 0.88rem */
+        font-size: 0.88rem;
+        /* Aumentado a 0.88rem */
         font-weight: 800;
         letter-spacing: 0.05em;
         text-transform: uppercase;
         padding: 1.25rem 1.05rem;
-        border-top: 3px solid #DC2626;
+        border-top: 3px solid #FFB300;
         border-bottom: 2px solid #0F172A;
         vertical-align: middle;
     }
+
     .saas-table tbody td {
-        padding: 1.25rem 1.05rem; /* Espaciado amplio y despejado */
+        padding: 1.25rem 1.05rem;
+        /* Espaciado amplio y despejado */
         vertical-align: middle;
         border-bottom: 1px solid var(--border-color);
         color: var(--text-primary);
-        font-size: 1.02rem; /* Tamaño de texto de datos principal */
+        font-size: 1.02rem;
+        /* Tamaño de texto de datos principal */
         transition: background-color 0.18s ease;
     }
+
     .saas-table tbody tr:hover td {
         background-color: var(--bg-subtle) !important;
     }
+
     .saas-table tbody tr.table-primary td {
-        background-color: rgba(220, 38, 38, 0.12) !important;
+        background-color: rgba(255, 179, 0, 0.12) !important;
     }
 
     /* Badges de especificación técnica más legibles y claros */
@@ -345,15 +418,18 @@
         background: var(--bg-subtle);
         color: var(--text-primary);
         font-weight: 700;
-        font-size: 0.92rem; /* Aumentado */
+        font-size: 0.92rem;
+        /* Aumentado */
         padding: 0.4rem 0.8rem;
         border-radius: 8px;
         border: 1px solid var(--border-color);
         display: inline-block;
     }
+
     .imei-badge {
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 0.95rem; /* Aumentado para que los dígitos sean claros */
+        font-size: 0.95rem;
+        /* Aumentado para que los dígitos sean claros */
         font-weight: 600;
         color: var(--text-primary);
         background: var(--bg-subtle);
@@ -379,12 +455,14 @@
         text-decoration: none;
         box-shadow: var(--shadow-soft);
     }
+
     .btn-table-action:hover {
         transform: translateY(-2px);
         border-color: #DC2626;
         color: #DC2626;
         box-shadow: 0 6px 14px rgba(220, 38, 38, 0.2);
     }
+
     .btn-table-action-delete {
         width: 38px;
         height: 38px;
@@ -397,6 +475,7 @@
         color: #EF4444;
         transition: all 0.2s ease;
     }
+
     .btn-table-action-delete:hover {
         background: #DC2626;
         border-color: #DC2626;
@@ -418,7 +497,7 @@
         backdrop-filter: blur(12px);
         background: rgba(15, 23, 42, 0.95);
         border: 1.5px solid rgba(217, 22, 22, 0.5);
-        box-shadow: 0 16px 40px rgba(0,0,0,0.35), 0 0 20px rgba(217, 22, 22, 0.25);
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35), 0 0 20px rgba(217, 22, 22, 0.25);
         border-radius: 9999px;
     }
 
@@ -430,10 +509,12 @@
         overscroll-behavior-x: contain;
         width: 100%;
     }
+
     .saas-table {
         min-width: 1300px;
         width: 100%;
     }
+
     @media (min-width: 1600px) {
         .saas-table {
             min-width: 100%;
@@ -446,66 +527,80 @@
     <div class="col-xl-3 col-md-6 col-6">
         <div class="saas-kpi-card h-100 d-flex flex-column justify-content-between">
             <div class="d-flex align-items-center justify-content-between mb-3">
-                <span class="text-muted fw-bold text-uppercase small" style="letter-spacing: 0.6px; font-size: 0.74rem;">Stock en Tienda</span>
+                <span class="text-muted fw-bold text-uppercase small"
+                    style="letter-spacing: 0.6px; font-size: 0.74rem;">Stock en Tienda</span>
                 <span class="saas-icon-badge" style="color: #D91616;">
                     <i class="fa-solid fa-mobile-screen"></i>
                 </span>
             </div>
             <div>
-                <div class="fs-2 text-dark lh-1 mb-2" style="font-weight: 850; letter-spacing: -0.8px;">{{ stock_activo }} <span class="fs-6 fw-semibold text-muted">uds.</span></div>
+                <div class="fs-2 text-dark lh-1 mb-2" style="font-weight: 850; letter-spacing: -0.8px;">{{ stock_activo
+                    }} <span class="fs-6 fw-semibold text-muted">uds.</span></div>
                 <div class="small text-muted" style="font-size: 0.78rem;">
-                    <span class="text-danger fw-bold"><i class="fa-solid fa-circle-check me-1"></i>Equipos</span> listos para venta directa
+                    <span class="text-danger fw-bold"><i class="fa-solid fa-circle-check me-1"></i>Equipos</span> listos
+                    para venta directa
                 </div>
             </div>
         </div>
     </div>
-    
+
     <div class="col-xl-3 col-md-6 col-6">
         <div class="saas-kpi-card h-100 d-flex flex-column justify-content-between">
             <div class="d-flex align-items-center justify-content-between mb-3">
-                <span class="text-muted fw-bold text-uppercase small" style="letter-spacing: 0.6px; font-size: 0.74rem;">En Maneo</span>
+                <span class="text-muted fw-bold text-uppercase small"
+                    style="letter-spacing: 0.6px; font-size: 0.74rem;">En Maneo</span>
                 <span class="saas-icon-badge" style="color: #d97706; background: #FEF3C7; border-color: #FDE68A;">
                     <i class="fa-solid fa-handshake"></i>
                 </span>
             </div>
             <div>
-                <div class="fs-2 text-warning lh-1 mb-2" style="font-weight: 850; letter-spacing: -0.8px;">{{ celulares_en_maneo }} <span class="fs-6 fw-semibold text-muted">docs.</span></div>
+                <div class="fs-2 text-warning lh-1 mb-2" style="font-weight: 850; letter-spacing: -0.8px;">{{
+                    celulares_en_maneo }} <span class="fs-6 fw-semibold text-muted">docs.</span></div>
                 <div class="small text-muted" style="font-size: 0.78rem;">
-                    <span class="text-warning fw-bold"><i class="fa-solid fa-store me-1"></i>Prestados</span> a locales comerciales
+                    <span class="text-warning fw-bold"><i class="fa-solid fa-store me-1"></i>Prestados</span> a locales
+                    comerciales
                 </div>
             </div>
         </div>
     </div>
 
+    {% if current_user.rol == 'admin' %}
     <div class="col-xl-3 col-md-6 col-6">
         <div class="saas-kpi-card h-100 d-flex flex-column justify-content-between">
             <div class="d-flex align-items-center justify-content-between mb-3">
-                <span class="text-muted fw-bold text-uppercase small" style="letter-spacing: 0.6px; font-size: 0.74rem;">Costo Mercancía</span>
-                <span class="saas-icon-badge" style="color: #D91616;">
+                <span class="text-muted fw-bold text-uppercase small"
+                    style="letter-spacing: 0.6px; font-size: 0.74rem;">Costo Mercancía</span>
+                <span class="saas-icon-badge" style="color: #D97706;">
                     <i class="fa-solid fa-boxes-stacked"></i>
                 </span>
             </div>
             <div>
-                <div class="fs-2 text-danger lh-1 mb-2 text-truncate" style="font-weight: 850; letter-spacing: -0.8px;" title="${{ costo_total|cop }}">${{ costo_total|cop }}</div>
+                <div class="fs-2 text-dark lh-1 mb-2 text-truncate" style="font-weight: 850; letter-spacing: -0.8px;"
+                    title="${{ costo_total|cop }}">${{ costo_total|cop }}</div>
                 <div class="small text-muted" style="font-size: 0.78rem;">
-                    <span class="text-danger fw-bold"><i class="fa-solid fa-wallet me-1"></i>Inversión</span> activa en vitrina
+                    <span class="fw-bold" style="color: #D97706;"><i
+                            class="fa-solid fa-wallet me-1"></i>Inversión</span> activa en vitrina
                 </div>
             </div>
         </div>
     </div>
+    {% endif %}
 
     <div class="col-xl-3 col-md-6 col-6">
         <div class="saas-kpi-card h-100 d-flex flex-column justify-content-between">
             <div class="d-flex align-items-center justify-content-between mb-3">
-                <span class="text-muted fw-bold text-uppercase small" style="letter-spacing: 0.6px; font-size: 0.74rem;">Ventas Estimadas</span>
+                <span class="text-muted fw-bold text-uppercase small"
+                    style="letter-spacing: 0.6px; font-size: 0.74rem;">Ventas Estimadas</span>
                 <span class="saas-icon-badge" style="color: #059669; background: #D1FAE5; border-color: #A7F3D0;">
                     <i class="fa-solid fa-chart-line"></i>
                 </span>
             </div>
             <div>
-                <div class="fs-2 text-success lh-1 mb-2 text-truncate" style="font-weight: 850; letter-spacing: -0.8px;" title="${{ ventas_estimadas|cop }}">${{ ventas_estimadas|cop }}</div>
+                <div class="fs-2 text-success lh-1 mb-2 text-truncate" style="font-weight: 850; letter-spacing: -0.8px;"
+                    title="${{ ventas_estimadas|cop }}">${{ ventas_estimadas|cop }}</div>
                 <div class="small text-muted" style="font-size: 0.78rem;">
-                    <span class="text-success fw-bold"><i class="fa-solid fa-arrow-trend-up me-1"></i>Proyección</span> sugerida
+                    <span class="text-success fw-bold"><i class="fa-solid fa-arrow-trend-up me-1"></i>Proyección</span>
+                    sugerida
                 </div>
             </div>
         </div>
@@ -514,29 +609,33 @@
 
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-3">
     <!-- Barra de Búsqueda y Filtro por Referencia Server-Side -->
-    <form method="GET" action="{{ url_for(inv_endpoint) }}" id="searchForm" class="d-flex flex-wrap gap-2 flex-grow-1" style="max-width: 780px;">
+    <form method="GET" action="{{ url_for(inv_endpoint) }}" id="searchForm" class="d-flex flex-wrap gap-2 flex-grow-1"
+        style="max-width: 780px;">
         <div class="saas-search-pill d-flex align-items-center" style="flex: 1 1 270px;">
             <i class="fa-solid fa-magnifying-glass text-muted ms-2 me-2"></i>
             <input type="text" id="searchInput" name="q" class="form-control ps-1"
-                   placeholder="Buscar Marca, Modelo, IMEI, Proveedor..."
-                   value="{{ q }}">
+                placeholder="Buscar Marca, Modelo, IMEI, Proveedor..." value="{{ q }}">
             {% if q %}
-            <a href="{{ url_for(inv_endpoint, estado=estado, referencia=referencia) }}" class="btn btn-sm btn-link text-muted p-0 me-2" title="Limpiar"><i class="fa-solid fa-xmark"></i></a>
+            <a href="{{ url_for(inv_endpoint, estado=estado, referencia=referencia) }}"
+                class="btn btn-sm btn-link text-muted p-0 me-2" title="Limpiar"><i class="fa-solid fa-xmark"></i></a>
             {% endif %}
         </div>
 
         <!-- Filtro desplegable intuitivo con Selección Múltiple de Referencias -->
         <div class="dropdown" style="flex: 0 1 270px;">
-            <button class="btn btn-ref-selector w-100 text-start d-flex justify-content-between align-items-center fw-semibold text-truncate" 
-                    type="button" id="referenciasDropdown" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+            <button
+                class="btn btn-ref-selector w-100 text-start d-flex justify-content-between align-items-center fw-semibold text-truncate"
+                type="button" id="referenciasDropdown" data-bs-toggle="dropdown" data-bs-auto-close="outside"
+                aria-expanded="false">
                 <span class="text-truncate">
                     <i class="fa-solid fa-layer-group text-danger me-1.5"></i>
                     {% if referencias_seleccionadas|length == 0 %}
-                        <span class="text-muted fw-normal">Todas las Referencias</span>
+                    <span class="text-muted fw-normal">Todas las Referencias</span>
                     {% elif referencias_seleccionadas|length == 1 %}
-                        <span class="fw-bold text-dark">{{ referencias_seleccionadas[0] }}</span>
+                    <span class="fw-bold text-dark">{{ referencias_seleccionadas[0] }}</span>
                     {% else %}
-                        <span class="badge bg-danger rounded-pill me-1">{{ referencias_seleccionadas|length }}</span> Ref. seleccionadas
+                    <span class="badge bg-danger rounded-pill me-1">{{ referencias_seleccionadas|length }}</span> Ref.
+                    seleccionadas
                     {% endif %}
                 </span>
                 <i class="fa-solid fa-chevron-down small text-muted ms-2"></i>
@@ -545,30 +644,41 @@
                 <!-- Header del Menú -->
                 <div class="p-3 bg-light border-bottom">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="fw-bold small text-muted text-uppercase" style="letter-spacing: 0.5px; font-size: 0.72rem;">Filtrar por modelo</span>
+                        <span class="fw-bold small text-muted text-uppercase"
+                            style="letter-spacing: 0.5px; font-size: 0.72rem;">Filtrar por modelo</span>
                         <div class="d-flex gap-2">
-                            <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 fw-bold text-primary" onclick="seleccionarTodasRefs(true)">Todas</button>
+                            <button type="button"
+                                class="btn btn-link btn-sm text-decoration-none p-0 fw-bold text-primary"
+                                onclick="seleccionarTodasRefs(true)">Todas</button>
                             <span class="text-muted">|</span>
-                            <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 fw-bold text-danger" onclick="seleccionarTodasRefs(false)">Limpiar</button>
+                            <button type="button"
+                                class="btn btn-link btn-sm text-decoration-none p-0 fw-bold text-danger"
+                                onclick="seleccionarTodasRefs(false)">Limpiar</button>
                         </div>
                     </div>
                     <div>
-                        <input type="text" id="buscarRefInMenu" class="form-control form-control-sm rounded-pill" placeholder="Buscar en lista..." oninput="filtrarListaRefs(this.value)">
+                        <input type="text" id="buscarRefInMenu" class="form-control form-control-sm rounded-pill"
+                            placeholder="Buscar en lista..." oninput="filtrarListaRefs(this.value)">
                     </div>
                     <div class="mt-2 d-grid">
-                        <button type="button" class="btn btn-inv-primary btn-sm justify-content-center" onclick="document.getElementById('searchForm').submit();">
+                        <button type="button" class="btn btn-inv-primary btn-sm justify-content-center"
+                            onclick="document.getElementById('searchForm').submit();">
                             <i class="fa-solid fa-filter me-1.5"></i> Aplicar Filtro
                         </button>
                     </div>
                 </div>
 
                 <!-- Lista de Referencias con scroll cómodo y espaciado -->
-                <div id="listaReferenciasContainer" class="p-2" style="max-height: 250px; overflow-y: auto; overflow-x: hidden;">
+                <div id="listaReferenciasContainer" class="p-2"
+                    style="max-height: 250px; overflow-y: auto; overflow-x: hidden;">
                     {% for ref in referencias_disponibles %}
-                    <div class="form-check py-1 px-3 rounded ref-item-check position-relative d-flex align-items-center mb-1">
-                        <input class="form-check-input ref-checkbox position-static me-2 mt-0" type="checkbox" name="referencias" value="{{ ref }}" id="ref_check_{{ loop.index }}"
-                               {% if ref in referencias_seleccionadas %}checked{% endif %}>
-                        <label class="form-check-label w-100 text-truncate small fw-medium mb-0" for="ref_check_{{ loop.index }}" style="cursor: pointer;" title="{{ ref }}">
+                    <div
+                        class="form-check py-1 px-3 rounded ref-item-check position-relative d-flex align-items-center mb-1">
+                        <input class="form-check-input ref-checkbox position-static me-2 mt-0" type="checkbox"
+                            name="referencias" value="{{ ref }}" id="ref_check_{{ loop.index }}" {% if ref in
+                            referencias_seleccionadas %}checked{% endif %}>
+                        <label class="form-check-label w-100 text-truncate small fw-medium mb-0"
+                            for="ref_check_{{ loop.index }}" style="cursor: pointer;" title="{{ ref }}">
                             {{ ref }}
                         </label>
                     </div>
@@ -577,59 +687,68 @@
 
                 <!-- Footer del Menú -->
                 <div class="p-2 bg-light border-top d-grid">
-                    <button type="button" class="btn btn-outline-dark btn-sm rounded-pill fw-bold" onclick="document.getElementById('searchForm').submit();">
+                    <button type="button" class="btn btn-outline-dark btn-sm rounded-pill fw-bold"
+                        onclick="document.getElementById('searchForm').submit();">
                         <i class="fa-solid fa-check me-1"></i> Listo
                     </button>
                 </div>
             </div>
         </div>
         {% if referencias_seleccionadas %}
-        <a href="{{ url_for(inv_endpoint, estado=estado, q=q) }}" class="btn btn-outline-danger rounded-pill px-3 shadow-sm d-flex align-items-center" title="Quitar filtro de referencias">
+        <a href="{{ url_for(inv_endpoint, estado=estado, q=q) }}"
+            class="btn btn-outline-danger rounded-pill px-3 shadow-sm d-flex align-items-center"
+            title="Quitar filtro de referencias">
             <i class="fa-solid fa-xmark"></i>
         </a>
         {% endif %}
-        
+
         <input type="hidden" name="estado" id="estadoInput" value="{{ estado }}">
-        <select name="sede" class="form-select rounded-pill fw-semibold shadow-sm" style="flex: 0 1 200px;" onchange="document.getElementById('searchForm').submit();">
+        <select name="sede" class="form-select rounded-pill fw-semibold shadow-sm" style="flex: 0 1 200px;"
+            onchange="document.getElementById('searchForm').submit();">
             <option value="">Todas las sedes</option>
             {% for s in sedes_sistema %}
-            <option value="{{ s }}" {% if sede_filtro == s %}selected{% endif %}>{{ s }}</option>
+            <option value="{{ s }}" {% if sede_filtro==s %}selected{% endif %}>{{ s }}</option>
             {% endfor %}
         </select>
     </form>
-    
+
     <!-- Pestañas de Estado con Segmented Control Moderno -->
     <div class="saas-segmented-control">
-        <a href="{{ url_for(inv_endpoint, estado='activos', q=q, referencias=referencias_seleccionadas) }}" 
-           class="saas-segment-btn {% if estado == 'activos' %}active-dark{% endif %}">
+        <a href="{{ url_for(inv_endpoint, estado='activos', q=q, referencias=referencias_seleccionadas) }}"
+            class="saas-segment-btn {% if estado == 'activos' %}active-dark{% endif %}">
             <i class="fa-solid fa-boxes-stacked me-1.5"></i> Activos
         </a>
-        <a href="{{ url_for(inv_endpoint, estado='maneo', q=q, referencias=referencias_seleccionadas) }}" 
-           class="saas-segment-btn {% if estado == 'maneo' %}active-warning{% endif %}">
+        <a href="{{ url_for(inv_endpoint, estado='maneo', q=q, referencias=referencias_seleccionadas) }}"
+            class="saas-segment-btn {% if estado == 'maneo' %}active-warning{% endif %}">
             <i class="fa-solid fa-handshake me-1.5"></i> En Maneo ({{ celulares_en_maneo }})
         </a>
-        <a href="{{ url_for(inv_endpoint, estado='soporte', q=q, referencias=referencias_seleccionadas) }}" 
-           class="saas-segment-btn {% if estado == 'soporte' %}active-dark{% endif %}">
+        <a href="{{ url_for(inv_endpoint, estado='soporte', q=q, referencias=referencias_seleccionadas) }}"
+            class="saas-segment-btn {% if estado == 'soporte' %}active-dark{% endif %}">
             <i class="fa-solid fa-screwdriver-wrench me-1.5"></i> En Soporte ({{ celulares_en_soporte }})
         </a>
-        <a href="{{ url_for(inv_endpoint, estado='vendidos', q=q, referencias=referencias_seleccionadas) }}" 
-           class="saas-segment-btn {% if estado == 'vendidos' %}active-dark{% endif %}">
+        <a href="{{ url_for(inv_endpoint, estado='vendidos', q=q, referencias=referencias_seleccionadas) }}"
+            class="saas-segment-btn {% if estado == 'vendidos' %}active-dark{% endif %}">
             <i class="fa-solid fa-check me-1.5"></i> Vendidos
         </a>
     </div>
 </div>
 
 <!-- Barra Flotante de Acciones Masivas -->
-<div id="bulkActionsBar" class="d-none bulk-bar-floating text-white px-4 py-2 mb-3 mx-auto d-flex align-items-center justify-content-between flex-wrap gap-3" style="max-width: 820px; width: 100%;">
+<div id="bulkActionsBar"
+    class="d-none bulk-bar-floating text-white px-4 py-2 mb-3 mx-auto d-flex align-items-center justify-content-between flex-wrap gap-3"
+    style="max-width: 820px; width: 100%;">
     <div class="d-flex align-items-center gap-2">
-        <span class="badge bg-danger rounded-pill px-3 py-2 fw-bold fs-6 shadow-sm" id="bulkSelectedCount">0 seleccionados</span>
+        <span class="badge bg-danger rounded-pill px-3 py-2 fw-bold fs-6 shadow-sm" id="bulkSelectedCount">0
+            seleccionados</span>
         <span class="small text-light d-none d-sm-inline">Dispositivos listos para edición en lote</span>
     </div>
     <div class="d-flex align-items-center gap-2">
-        <button type="button" class="btn btn-warning text-dark btn-sm rounded-pill px-3.5 py-1.5 fw-bold shadow-sm" onclick="enviarSeleccionadosASoporte()">
+        <button type="button" class="btn btn-warning text-dark btn-sm rounded-pill px-3.5 py-1.5 fw-bold shadow-sm"
+            onclick="enviarSeleccionadosASoporte()">
             <i class="fa-solid fa-screwdriver-wrench me-1.5"></i> Enviar a Soporte
         </button>
-        <button type="button" class="btn btn-danger btn-sm rounded-pill px-3.5 py-1.5 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalEditarMasivo">
+        <button type="button" class="btn btn-danger btn-sm rounded-pill px-3.5 py-1.5 fw-bold shadow-sm"
+            data-bs-toggle="modal" data-bs-target="#modalEditarMasivo">
             <i class="fa-solid fa-pen-to-square me-1.5"></i> Editar Marca / Referencia
         </button>
         <button type="button" class="btn btn-outline-light btn-sm rounded-pill px-3" onclick="deseleccionarTodos()">
@@ -644,10 +763,14 @@
         <table class="table saas-table table-sm mb-0 align-middle text-center w-100">
             <thead class="text-nowrap">
                 <tr>
+                    {% if current_user.rol == 'admin' %}
                     <th class="ps-3 text-center" style="width: 40px;">
-                        <input type="checkbox" class="form-check-input" id="checkSelectAll" title="Seleccionar todos los visibles" onchange="toggleSelectAll(this.checked)">
+                        <input type="checkbox" class="form-check-input" id="checkSelectAll"
+                            title="Seleccionar todos los visibles" onchange="toggleSelectAll(this.checked)">
                     </th>
-                    <th class="text-start" style="width: 90px;">MARCA</th>
+                    {% endif %}
+                    <th class="text-start {% if current_user.rol != 'admin' %}ps-3{% endif %}" style="width: 90px;">
+                        MARCA</th>
                     <th class="text-start" style="min-width: 150px;">REFERENCIA</th>
                     <th style="width: 65px;">CAP.</th>
                     <th style="width: 55px;">BAT.</th>
@@ -658,143 +781,182 @@
                     <th style="width: 95px;">INVENTARIO</th>
                     <th style="width: 130px;">SEDE</th>
                     {% if estado == 'vendidos' %}
-                        <th class="text-info" style="width: 110px;">FECHA VENTA</th>
+                    <th class="text-info" style="width: 110px;">FECHA VENTA</th>
                     {% elif estado == 'maneo' %}
-                        <th class="text-warning" style="width: 120px;">LOCAL RECEPTOR</th>
+                    <th class="text-warning" style="width: 120px;">LOCAL RECEPTOR</th>
                     {% else %}
-                        <th style="width: 105px;">INGRESO</th>
+                    <th style="width: 105px;">INGRESO</th>
                     {% endif %}
-                    <th class="text-end" style="width: 100px;">COSTO</th>
+                    {% if current_user.rol == 'admin' %}<th class="text-end" style="width: 100px;">COSTO</th>{% endif %}
                     <th class="text-end" style="width: 100px;">MÍNIMO</th>
+                    <th class="text-end" style="width: 100px;">P. MANEO</th>
                     <th class="text-end pe-3" style="width: 105px;">SUGERIDO</th>
-                    <th class="pe-3 text-center" style="width: 100px;">ACCIONES</th>
+                    {% if current_user.tiene_permiso('inv_editar') %}<th class="pe-3 text-center" style="width: 100px;">ACCIONES</th>
+                    {% endif %}
                 </tr>
             </thead>
             <tbody class="text-nowrap">
                 {% for c in celulares %}
                 <tr id="row-celular-{{ c.id }}">
+                    {% if current_user.rol == 'admin' %}
                     <td class="ps-3 text-center">
-                        <input type="checkbox" class="form-check-input check-celular-item" value="{{ c.id }}" data-marca="{{ c.marca or '' }}" data-referencia="{{ c.modelo_celular or '' }}" onchange="actualizarSeleccionMasiva()">
+                        <input type="checkbox" class="form-check-input check-celular-item" value="{{ c.id }}"
+                            data-marca="{{ c.marca or '' }}" data-referencia="{{ c.modelo_celular or '' }}"
+                            onchange="actualizarSeleccionMasiva()">
                     </td>
-                    <td class="fw-bold text-dark text-start" style="font-size: 1.05rem;">{{ c.marca or '-' }}</td>
-                    <td class="fw-bold text-start text-truncate" style="max-width: 210px;" title="{{ c.modelo_celular or '-' }}">
+                    {% endif %}
+                    <td class="fw-bold text-dark text-start {% if current_user.rol != 'admin' %}ps-3{% endif %}"
+                        style="font-size: 1.05rem;">{{ c.marca or '-' }}</td>
+                    <td class="fw-bold text-start text-truncate" style="max-width: 210px;"
+                        title="{{ c.modelo_celular or '-' }}">
                         <span class="text-dark" style="font-size: 1.05rem;">{{ c.modelo_celular or '-' }}</span>
                     </td>
                     <td><span class="spec-pill">{{ c.memoria or '-' }}</span></td>
                     <td>
                         {% if c.bateria and c.bateria != 'N/A' and c.bateria != '-' %}
-                            <span class="spec-pill text-dark fw-bold"><i class="fa-solid fa-battery-half text-success me-1"></i>{{ c.bateria }}</span>
+                        <span class="spec-pill text-dark fw-bold"><i
+                                class="fa-solid fa-battery-half text-success me-1"></i>{{ c.bateria }}</span>
                         {% else %}
-                            <span class="text-muted">-</span>
+                        <span class="text-muted">-</span>
                         {% endif %}
                     </td>
-                    <td><span class="text-secondary fw-semibold" style="font-size: 0.95rem;">{{ c.color or '-' }}</span></td>
+                    <td><span class="text-secondary fw-semibold" style="font-size: 0.95rem;">{{ c.color or '-' }}</span>
+                    </td>
                     <td><span class="imei-badge">{{ c.imei or '-' }}</span></td>
                     <td><span class="imei-badge">{{ c.imei2 or '-' }}</span></td>
-                    <td class="text-truncate text-secondary fw-medium" style="max-width: 140px; font-size: 0.95rem;" title="{{ c.proveedor or '-' }}">{{ c.proveedor or '-' }}</td>
+                    <td class="text-truncate text-secondary fw-medium" style="max-width: 140px; font-size: 0.95rem;"
+                        title="{{ c.proveedor or '-' }}">{{ c.proveedor or '-' }}</td>
                     <td class="text-truncate" style="max-width: 100px;">
-                        <span class="badge bg-light text-dark border rounded-pill px-2.5 py-1.5 fw-bold" style="font-size: 0.82rem;">{{ c.inventario or '-' }}</span>
+                        <span class="badge bg-light text-dark border rounded-pill px-2.5 py-1.5 fw-bold"
+                            style="font-size: 0.82rem;">{{ c.inventario or '-' }}</span>
                     </td>
                     <td>
                         <span class="badge-dark-code">{{ c.sede or SEDE_BODEGA }}</span>
                     </td>
                     <td>
                         {% if estado == 'vendidos' and c.detalles_venta %}
-                            <span class="fw-bold text-dark" style="font-size: 0.98rem;">{{ c.detalles_venta[0].venta.fecha_venta.strftime('%d/%m/%Y') }}</span>
-                            <small class="text-muted d-block" style="font-size: 0.78rem;" title="Fecha de Ingreso">Ing: {{ c.fecha_creacion.strftime('%d/%m/%Y') }}</small>
+                        <span class="fw-bold text-dark" style="font-size: 0.98rem;">{{
+                            c.detalles_venta[0].venta.fecha_venta.strftime('%d/%m/%Y') }}</span>
+                        <small class="text-muted d-block" style="font-size: 0.78rem;" title="Fecha de Ingreso">Ing: {{
+                            c.fecha_creacion.strftime('%d/%m/%Y') }}</small>
                         {% elif estado == 'maneo' and c.maneo_activo %}
-                            <span class="fw-bold text-dark" style="font-size: 0.98rem;"><i class="fa-solid fa-store text-warning me-1"></i>{{ c.maneo_activo.local_vecino }}</span>
-                            <small class="text-muted d-block" style="font-size: 0.78rem;">{{ c.maneo_activo.fecha_prestamo.strftime('%d/%m/%Y %H:%M') }}</small>
+                        <span class="fw-bold text-dark" style="font-size: 0.98rem;"><i
+                                class="fa-solid fa-store text-warning me-1"></i>{{ c.maneo_activo.local_vecino }}</span>
+                        <small class="text-muted d-block" style="font-size: 0.78rem;">{{
+                            c.maneo_activo.fecha_prestamo.strftime('%d/%m/%Y %H:%M') }}</small>
                         {% else %}
-                            <span class="text-dark fw-semibold" style="font-size: 0.95rem;">{{ c.fecha_creacion.strftime('%d/%m/%Y') }}</span>
+                        <span class="text-dark fw-semibold" style="font-size: 0.95rem;">{{
+                            c.fecha_creacion.strftime('%d/%m/%Y') }}</span>
                         {% endif %}
                     </td>
-                    
-                    <td class="fw-bold text-dark text-end" style="font-size: 1.05rem;">${{ c.precio_costo|cop }}</td>
-                    <td class="text-secondary fw-bold text-end" style="font-size: 1.05rem;">${{ c.precio_minimo|cop }}</td>
-                    <td class="text-danger fw-bolder text-end pe-3" style="font-size: 1.12rem;">${{ c.precio_sugerido|cop }}</td>
-                    
+
+                    {% if current_user.rol == 'admin' %}<td class="fw-bold text-dark text-end"
+                        style="font-size: 1.05rem;">${{ c.precio_costo|cop }}</td>{% endif %}
+                    <td class="text-secondary fw-bold text-end" style="font-size: 1.05rem;">${{ c.precio_minimo|cop }}
+                    </td>
+                    <td class="fw-bold text-end" style="font-size: 1.05rem; color: #D97706;">${{
+                        c.obtener_precio_maneo()|cop }}</td>
+                    <td class="fw-bolder text-end pe-3" style="font-size: 1.12rem; color: #059669;">${{
+                        c.precio_sugerido|cop }}</td>
+
+                    {% if current_user.tiene_permiso('inv_editar') %}
                     <td class="pe-3 text-center">
                         {% if c.maneo_activo %}
-                            <div class="d-flex flex-column align-items-center gap-1">
-                                <span class="badge bg-warning text-dark fw-bold shadow-sm rounded-pill px-2.5 py-1" style="font-size: 0.7rem;" title="Prestado a {{ c.maneo_activo.local_vecino }}">
-                                    <i class="fa-solid fa-handshake me-1"></i>{{ c.maneo_activo.local_vecino }}
-                                </span>
-                                <a href="{{ url_for('admin_bp.maneos') }}" class="btn btn-xs btn-outline-dark rounded-pill py-0.5 px-2.5 shadow-sm fw-bold" style="font-size: 0.68rem;" title="Gestionar Maneo (Cobrar o Devolver)">
-                                    <i class="fa-solid fa-arrow-up-right-from-square me-1"></i>Gestionar
-                                </a>
-                            </div>
+                        <div class="d-flex flex-column align-items-center gap-1">
+                            <span class="badge bg-warning text-dark fw-bold shadow-sm rounded-pill px-2.5 py-1"
+                                style="font-size: 0.7rem;" title="Prestado a {{ c.maneo_activo.local_vecino }}">
+                                <i class="fa-solid fa-handshake me-1"></i>{{ c.maneo_activo.local_vecino }}
+                            </span>
+                            <a href="{{ url_for('admin_bp.maneos') }}"
+                                class="btn btn-xs btn-outline-dark rounded-pill py-0.5 px-2.5 shadow-sm fw-bold"
+                                style="font-size: 0.68rem;" title="Gestionar Maneo (Cobrar o Devolver)">
+                                <i class="fa-solid fa-arrow-up-right-from-square me-1"></i>Gestionar
+                            </a>
+                        </div>
                         {% elif c.soporte_activo %}
-                            <div class="d-flex flex-column align-items-center gap-1">
-                                <span class="badge bg-info text-dark fw-bold shadow-sm rounded-pill px-2.5 py-1" style="font-size: 0.7rem;" title="Técnico: {{ c.soporte_activo.tecnico_nombre }}">
-                                    <i class="fa-solid fa-screwdriver-wrench me-1"></i>{{ c.soporte_activo.tecnico_nombre }}
-                                </span>
-                                <a href="{{ url_for('soporte_bp.index') }}" class="btn btn-xs btn-outline-dark rounded-pill py-0.5 px-2.5 shadow-sm fw-bold" style="font-size: 0.68rem;">
-                                    <i class="fa-solid fa-arrow-up-right-from-square me-1"></i>Ver Soporte
-                                </a>
-                            </div>
-                        {% elif c.total_stock <= 0 %}
-                            <div class="d-flex justify-content-center align-items-center gap-1.5">
-                                <span class="badge bg-dark fw-bold rounded-pill px-2.5 py-1" style="font-size: 0.7rem; letter-spacing: 0.3px;">VENDIDO</span>
-                                <a href="{{ url_for('celulares_bp.editar_celular', id=c.id) }}" class="btn-table-action" title="Editar información / Precios / Costo">
-                                    <i class="fa-solid fa-pen" style="font-size: 0.72rem;"></i>
-                                </a>
-                                {% if c.detalles_venta %}
-                                <a href="{{ url_for('sales_bp.imprimir_ticket', sale_id=c.detalles_venta[0].sale_id) }}" target="_blank" class="btn-table-action" style="color: #2563eb;" title="Ver Ticket de Venta (#{{ c.detalles_venta[0].sale_id }})">
-                                    <i class="fa-solid fa-receipt" style="font-size: 0.72rem;"></i>
-                                </a>
-                                {% endif %}
-                            </div>
-                        {% else %}
-                            <div class="d-flex justify-content-center gap-1.5">
-                                <!-- Botón Rápido: Enviar a Soporte Técnico -->
-                                <button type="button" class="btn-table-action" style="color: #0284c7;" title="Enviar a Soporte Técnico" onclick="abrirModalEnviarSoporte('inventario', [{{ c.id }}], '{{ c.nombre|e }}', { imei: '{{ (c.imei or '')|e }}', color: '{{ (c.color or '')|e }}', bateria: '{{ (c.bateria or '')|e }}' })">
-                                    <i class="fa-solid fa-screwdriver-wrench" style="font-size: 0.75rem;"></i>
-                                </button>
-                                <!-- Botón Rápido: Prestar a Local Vecino (Maneo) -->
-                                <button type="button" class="btn-table-action" style="color: #d97706;" title="Prestar a Local Vecino (Maneo)" data-bs-toggle="modal" data-bs-target="#modalPrestarCelular{{ c.id }}">
-                                    <i class="fa-solid fa-handshake" style="font-size: 0.75rem;"></i>
-                                </button>
-                                <a href="{{ url_for('celulares_bp.editar_celular', id=c.id) }}" class="btn-table-action" title="Editar">
-                                    <i class="fa-solid fa-pen" style="font-size: 0.72rem;"></i>
-                                </a>
-                                <form method="POST" action="{{ url_for('celulares_bp.eliminar_celular', id=c.id) }}" class="d-inline" onsubmit="return confirm('¿Eliminar permanente?');">
-                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                    <button type="submit" class="btn-table-action btn-table-action-delete" title="Eliminar">
-                                        <i class="fa-solid fa-trash-can" style="font-size: 0.72rem;"></i>
-                                    </button>
-                                </form>
-                            </div>
-                        {% endif %}
-                    </td>
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="15" class="text-center py-4 text-muted">
-                        <i class="fa-solid fa-mobile-screen-button fs-3 mb-2 opacity-50"></i>
-                        <p class="mb-0">No hay celulares registrados.</p>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                        <div class="d-flex flex-column align-items-center gap-1">
+                            <span class="badge bg-info text-dark fw-bold shadow-sm rounded-pill px-2.5 py-1"
+                                style="font-size: 0.7rem;" title="Técnico: {{ c.soporte_activo.tecnico_nombre }}">
+                                <i class="fa-solid fa-screwdriver-wrench me-1"></i>{{ c.soporte_activo.tecnico_nombre }}
+                            </span>
+                            <a href="{{ url_for('soporte_bp.index') }}"
+                                class="btn btn-xs btn-outline-dark rounded-pill py-0.5 px-2.5 shadow-sm fw-bold"
+                                style="font-size: 0.68rem;">
+                                <i class="fa-solid fa-arrow-up-right-from-square me-1"></i>Ver Soporte
+                            </a>
+                        </div>
+                        {% elif c.total_stock <= 0 %} <div
+                            class="d-flex justify-content-center align-items-center gap-1.5">
+                            <span class="badge bg-dark fw-bold rounded-pill px-2.5 py-1"
+                                style="font-size: 0.7rem; letter-spacing: 0.3px;">VENDIDO</span>
+                            <a href="{{ url_for('celulares_bp.editar_celular', id=c.id) }}" class="btn-table-action"
+                                title="Editar información / Precios / Costo">
+                                <i class="fa-solid fa-pen" style="font-size: 0.72rem;"></i>
+                            </a>
+                            {% if c.detalles_venta %}
+                            <a href="{{ url_for('sales_bp.imprimir_ticket', sale_id=c.detalles_venta[0].sale_id) }}"
+                                target="_blank" class="btn-table-action" style="color: #2563eb;"
+                                title="Ver Ticket de Venta (#{{ c.detalles_venta[0].sale_id }})">
+                                <i class="fa-solid fa-receipt" style="font-size: 0.72rem;"></i>
+                            </a>
+                            {% endif %}
     </div>
+    {% else %}
+    <div class="d-flex justify-content-center gap-1.5">
+        <!-- Botón Rápido: Enviar a Soporte Técnico -->
+        <button type="button" class="btn-table-action" style="color: #0284c7;" title="Enviar a Soporte Técnico"
+            onclick="abrirModalEnviarSoporte('inventario', [{{ c.id }}], '{{ c.nombre|e }}', { imei: '{{ (c.imei or '')|e }}', color: '{{ (c.color or '')|e }}', bateria: '{{ (c.bateria or '')|e }}' })">
+            <i class="fa-solid fa-screwdriver-wrench" style="font-size: 0.75rem;"></i>
+        </button>
+        <!-- Botón Rápido: Prestar a Local Vecino (Maneo) -->
+        <button type="button" class="btn-table-action" style="color: #d97706;" title="Prestar a Local Vecino (Maneo)"
+            data-bs-toggle="modal" data-bs-target="#modalPrestarCelular{{ c.id }}">
+            <i class="fa-solid fa-handshake" style="font-size: 0.75rem;"></i>
+        </button>
+        <a href="{{ url_for('celulares_bp.editar_celular', id=c.id) }}" class="btn-table-action" title="Editar">
+            <i class="fa-solid fa-pen" style="font-size: 0.72rem;"></i>
+        </a>
+        <form method="POST" action="{{ url_for('celulares_bp.eliminar_celular', id=c.id) }}" class="d-inline"
+            onsubmit="return confirm('¿Eliminar permanente?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn-table-action btn-table-action-delete" title="Eliminar">
+                <i class="fa-solid fa-trash-can" style="font-size: 0.72rem;"></i>
+            </button>
+        </form>
+    </div>
+    {% endif %}
+    </td>
+    {% endif %}
+    </tr>
+    {% else %}
+    <tr>
+        <td colspan="16" class="text-center py-4 text-muted">
+            <i class="fa-solid fa-mobile-screen-button fs-3 mb-2 opacity-50"></i>
+            <p class="mb-0">No hay celulares registrados.</p>
+        </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+    </table>
+</div>
 </div>
 
 <!-- Modal Edición Masiva de Marca y Referencia -->
-<div class="modal fade" id="modalEditarMasivo" tabindex="-1" aria-labelledby="modalEditarMasivoLabel" aria-hidden="true">
+<div class="modal fade" id="modalEditarMasivo" tabindex="-1" aria-labelledby="modalEditarMasivoLabel"
+    aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg rounded-4">
             <div class="modal-header bg-dark text-white border-0 py-3">
                 <h5 class="modal-title fw-bold" id="modalEditarMasivoLabel">
                     <i class="fa-solid fa-pen-to-square text-warning me-2"></i> Edición Masiva de Equipos
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                    aria-label="Close"></button>
             </div>
             <form action="{{ url_for('celulares_bp.editar_masivo_celulares') }}" method="POST" id="formEditarMasivo">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="celular_ids_str" id="inputModalCelularIds">
-                
+
                 <div class="modal-body p-4">
                     <div class="alert alert-info border-0 rounded-3 mb-3 d-flex align-items-center">
                         <i class="fa-solid fa-circle-info fs-4 me-3 text-info"></i>
@@ -805,8 +967,10 @@
                     </div>
 
                     <div class="mb-3">
-                        <label for="nueva_marca" class="form-label fw-bold small text-muted text-uppercase">Nueva Marca</label>
-                        <input type="text" class="form-control form-control-lg fw-semibold" id="nueva_marca" name="nueva_marca" placeholder="Ej: Apple, Samsung, Xiaomi..." list="marcasSugeridas">
+                        <label for="nueva_marca" class="form-label fw-bold small text-muted text-uppercase">Nueva
+                            Marca</label>
+                        <input type="text" class="form-control form-control-lg fw-semibold" id="nueva_marca"
+                            name="nueva_marca" placeholder="Ej: Apple, Samsung, Xiaomi..." list="marcasSugeridas">
                         <datalist id="marcasSugeridas">
                             <option value="Apple">
                             <option value="Samsung">
@@ -823,18 +987,22 @@
                     </div>
 
                     <div class="mb-3">
-                        <label for="nueva_referencia" class="form-label fw-bold small text-muted text-uppercase">Nueva Referencia (Modelo)</label>
-                        <input type="text" class="form-control form-control-lg fw-semibold" id="nueva_referencia" name="nueva_referencia" placeholder="Ej: iPhone 13, Galaxy S24 Ultra..." list="referenciasExistentesDatalist">
+                        <label for="nueva_referencia" class="form-label fw-bold small text-muted text-uppercase">Nueva
+                            Referencia (Modelo)</label>
+                        <input type="text" class="form-control form-control-lg fw-semibold" id="nueva_referencia"
+                            name="nueva_referencia" placeholder="Ej: iPhone 13, Galaxy S24 Ultra..."
+                            list="referenciasExistentesDatalist">
                         <datalist id="referenciasExistentesDatalist">
                             {% for ref in referencias_disponibles %}
                             <option value="{{ ref }}">
-                            {% endfor %}
+                                {% endfor %}
                         </datalist>
                     </div>
                 </div>
 
                 <div class="modal-footer bg-light border-0 py-3">
-                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4"
+                        data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
                         <i class="fa-solid fa-check me-1"></i> Aplicar a Seleccionados
                     </button>
@@ -844,31 +1012,37 @@
     </div>
 </div>
 
+{% if current_user.tiene_permiso('inv_editar') %}
 <!-- Modal Precio Sugerido Masivo por Referencia -->
-<div class="modal fade" id="modalPrecioMasivoReferencia" tabindex="-1" aria-labelledby="modalPrecioMasivoReferenciaLabel" aria-hidden="true">
+<div class="modal fade" id="modalPrecioMasivoReferencia" tabindex="-1"
+    aria-labelledby="modalPrecioMasivoReferenciaLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
             <div class="modal-header bg-dark text-white border-0 py-3 px-4">
                 <h5 class="modal-title fw-bold mb-0" id="modalPrecioMasivoReferenciaLabel">
-                    <i class="fa-solid fa-tags text-danger me-2"></i>Precio Sugerido Masivo por Referencia
+                    <i class="fa-solid fa-tags text-warning me-2"></i>Precio Sugerido Masivo por Referencia
                 </h5>
-                <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal"
+                    aria-label="Close"></button>
             </div>
-            <form action="{{ url_for('celulares_bp.precio_masivo_referencia') }}" method="POST" id="formPrecioMasivoRef">
+            <form action="{{ url_for('celulares_bp.precio_masivo_referencia') }}" method="POST"
+                id="formPrecioMasivoRef">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="tipo_modulo" value="{{ tipo_modulo or 'celulares' }}">
                 <div class="modal-body p-4 text-start">
                     <div class="mb-3">
-                        <label for="selectRefPrecioMasivo" class="form-label fw-bold small text-muted text-uppercase">1. Seleccionar Referencia Activa (Modelo) <span class="text-danger">*</span></label>
-                        <select name="referencia" id="selectRefPrecioMasivo" class="form-select form-select-lg fw-semibold" required onchange="onCambioReferenciaPrecioMasivo()">
+                        <label for="selectRefPrecioMasivo" class="form-label fw-bold small text-muted text-uppercase">1.
+                            Seleccionar Referencia Activa (Modelo) <span class="text-danger">*</span></label>
+                        <select name="referencia" id="selectRefPrecioMasivo"
+                            class="form-select form-select-lg fw-semibold" required
+                            onchange="onCambioReferenciaPrecioMasivo()">
                             <option value="">-- Elegir referencia activa --</option>
                             {% for item in referencias_resumen %}
-                            <option value="{{ item.referencia }}"
-                                data-activos="{{ item.cantidad_activos }}"
+                            <option value="{{ item.referencia }}" data-activos="{{ item.cantidad_activos }}"
                                 data-pmin-act="{{ item.precio_min_activo }}"
-                                data-pmax-act="{{ item.precio_max_activo }}"
-                                data-caps='{{ item.capacidades|tojson }}'
-                                {% if referencias_seleccionadas|length == 1 and referencias_seleccionadas[0] == item.referencia %}selected{% endif %}>
+                                data-pmax-act="{{ item.precio_max_activo }}" data-caps='{{ item.capacidades|tojson }}'
+                                {% if referencias_seleccionadas|length==1 and
+                                referencias_seleccionadas[0]==item.referencia %}selected{% endif %}>
                                 {{ item.referencia }} ({{ item.cantidad_activos }} activos)
                             </option>
                             {% endfor %}
@@ -876,12 +1050,14 @@
                     </div>
 
                     <div id="bloqueCapacidadesPrecioMasivo" class="mb-3" style="display: none;">
-                        <label class="form-label fw-bold small text-muted text-uppercase d-block mb-1.5">2. Seleccionar Capacidad</label>
+                        <label class="form-label fw-bold small text-muted text-uppercase d-block mb-1.5">2. Seleccionar
+                            Capacidad</label>
                         <input type="hidden" name="capacidad" id="inputCapacidadPrecioMasivo" value="TODAS">
                         <div id="botonesCapacidadesPrecioMasivo" class="d-flex flex-wrap gap-1.5"></div>
                     </div>
 
-                    <div id="previewPrecioMasivo" class="alert alert-light border rounded-3 mb-3 small" style="display: none;">
+                    <div id="previewPrecioMasivo" class="alert alert-light border rounded-3 mb-3 small"
+                        style="display: none;">
                         <div class="d-flex justify-content-between align-items-center mb-1">
                             <span class="text-muted">Equipos activos que se actualizarán:</span>
                             <strong class="text-dark fs-6" id="previewCantEquipos">0</strong>
@@ -893,15 +1069,21 @@
                     </div>
 
                     <div class="mb-3">
-                        <label for="inputNuevoPrecioSugerido" class="form-label fw-bold small text-success text-uppercase">3. Nuevo Precio Sugerido ($) <span class="text-danger">*</span></label>
-                        <input type="text" name="nuevo_precio_sugerido" id="inputNuevoPrecioSugerido" class="form-control form-control-lg fw-bold text-success format-price-masivo" placeholder="Ej: 1.850.000" required>
+                        <label for="inputNuevoPrecioSugerido"
+                            class="form-label fw-bold small text-success text-uppercase">3. Nuevo Precio Sugerido ($)
+                            <span class="text-danger">*</span></label>
+                        <input type="text" name="nuevo_precio_sugerido" id="inputNuevoPrecioSugerido"
+                            class="form-control form-control-lg fw-bold text-success format-price-masivo"
+                            placeholder="Ej: 1.850.000" required>
                     </div>
 
                     <input type="hidden" name="solo_activos" value="on">
                 </div>
                 <div class="modal-footer bg-light border-0 py-3 px-4">
-                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4 fw-bold" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm" onclick="limpiarPrecioMasivoAntesEnviar()">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4 fw-bold"
+                        data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-warning text-dark rounded-pill px-4 fw-bold shadow-sm"
+                        onclick="limpiarPrecioMasivoAntesEnviar()">
                         <i class="fa-solid fa-check me-1"></i> Actualizar Precio Sugerido
                     </button>
                 </div>
@@ -909,33 +1091,43 @@
         </div>
     </div>
 </div>
+{% endif %}
 
 <!-- Modales Prestar Celular (fuera de la tabla para compatibilidad PWA y móvil) -->
 {% for c in celulares %}
 {% if not c.maneo_activo and c.total_stock > 0 %}
-<div class="modal fade text-start" id="modalPrestarCelular{{ c.id }}" tabindex="-1" aria-labelledby="modalPrestarCelularLabel{{ c.id }}" aria-hidden="true">
+<div class="modal fade text-start" id="modalPrestarCelular{{ c.id }}" tabindex="-1"
+    aria-labelledby="modalPrestarCelularLabel{{ c.id }}" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
         <div class="modal-content border-0 shadow-lg rounded-4">
             <div class="modal-header border-bottom-0 pb-0">
-                <h6 class="fw-bold text-brand-black mb-0" id="modalPrestarCelularLabel{{ c.id }}"><i class="fa-solid fa-handshake text-warning me-2"></i>Prestar Celular (Maneo)</h6>
+                <h6 class="fw-bold text-brand-black mb-0" id="modalPrestarCelularLabel{{ c.id }}"><i
+                        class="fa-solid fa-handshake text-warning me-2"></i>Prestar Celular (Maneo)</h6>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('celulares_bp.prestar_celular', id=c.id) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="modal-body py-3">
                     <p class="small text-muted mb-2">
-                        Vas a prestar este celular a un local vecino. Su stock pasará a 0 y quedará registrado en Maneos.
+                        Vas a prestar este celular a un local vecino. Su stock pasará a 0 y quedará registrado en
+                        Maneos.
                     </p>
                     <div class="p-2 rounded-3 bg-light border mb-3 small">
                         <strong>{{ c.marca }} {{ c.modelo_celular }}</strong><br>
                         <span class="font-monospace text-muted">IMEI: {{ c.imei }}</span>
+                        <div class="mt-1 fw-bold" style="color: #D97706;">Precio Maneo establecido: ${{
+                            c.obtener_precio_maneo()|cop }}</div>
                     </div>
                     <label class="form-label fw-bold small text-muted">Local Vecino / Persona *</label>
-                    <input type="text" name="local_vecino" class="form-control" placeholder="Ej: Fundas Alex / Local 102" required autofocus>
+                    <input type="text" name="local_vecino" class="form-control"
+                        placeholder="Ej: Fundas Alex / Local 102" required autofocus>
                 </div>
                 <div class="modal-footer border-top-0 pt-0">
-                    <button type="button" class="btn btn-light rounded-pill btn-sm px-3" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-warning text-dark rounded-pill btn-sm px-3 fw-bold shadow-sm"><i class="fa-solid fa-paper-plane me-1"></i> Prestar</button>
+                    <button type="button" class="btn btn-light rounded-pill btn-sm px-3"
+                        data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit"
+                        class="btn btn-warning text-dark rounded-pill btn-sm px-3 fw-bold shadow-sm"><i
+                            class="fa-solid fa-paper-plane me-1"></i> Prestar</button>
                 </div>
             </form>
         </div>
@@ -950,23 +1142,24 @@
     <ul class="pagination justify-content-center flex-wrap gap-1 mb-0">
         <li class="page-item {% if not paginacion.has_prev %}disabled{% endif %}">
             <a class="page-link rounded-pill px-3 shadow-sm"
-               href="{% if paginacion.has_prev %}{{ url_for(inv_endpoint, page=paginacion.prev_num, q=q, estado=estado, referencias=referencias_seleccionadas) }}{% else %}#{% endif %}"
-               aria-label="Anterior"><i class="fa-solid fa-chevron-left"></i></a>
+                href="{% if paginacion.has_prev %}{{ url_for(inv_endpoint, page=paginacion.prev_num, q=q, estado=estado, referencias=referencias_seleccionadas) }}{% else %}#{% endif %}"
+                aria-label="Anterior"><i class="fa-solid fa-chevron-left"></i></a>
         </li>
         {% for p_num in paginacion.iter_pages(left_edge=1, left_current=2, right_current=2, right_edge=1) %}
-            {% if p_num %}
-                <li class="page-item {% if p_num == paginacion.page %}active{% endif %}">
-                    <a class="page-link rounded-pill px-3 shadow-sm"
-                       href="{{ url_for(inv_endpoint, page=p_num, q=q, estado=estado, referencias=referencias_seleccionadas) }}">{{ p_num }}</a>
-                </li>
-            {% else %}
-                <li class="page-item disabled"><span class="page-link rounded-pill px-3">…</span></li>
-            {% endif %}
+        {% if p_num %}
+        <li class="page-item {% if p_num == paginacion.page %}active{% endif %}">
+            <a class="page-link rounded-pill px-3 shadow-sm"
+                href="{{ url_for(inv_endpoint, page=p_num, q=q, estado=estado, referencias=referencias_seleccionadas) }}">{{
+                p_num }}</a>
+        </li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link rounded-pill px-3">…</span></li>
+        {% endif %}
         {% endfor %}
         <li class="page-item {% if not paginacion.has_next %}disabled{% endif %}">
             <a class="page-link rounded-pill px-3 shadow-sm"
-               href="{% if paginacion.has_next %}{{ url_for(inv_endpoint, page=paginacion.next_num, q=q, estado=estado, referencias=referencias_seleccionadas) }}{% else %}#{% endif %}"
-               aria-label="Siguiente"><i class="fa-solid fa-chevron-right"></i></a>
+                href="{% if paginacion.has_next %}{{ url_for(inv_endpoint, page=paginacion.next_num, q=q, estado=estado, referencias=referencias_seleccionadas) }}{% else %}#{% endif %}"
+                aria-label="Siguiente"><i class="fa-solid fa-chevron-right"></i></a>
         </li>
     </ul>
 </nav>
@@ -977,16 +1170,16 @@
     const searchInput = document.getElementById('searchInput');
     const searchForm = document.getElementById('searchForm');
 
-    searchInput.addEventListener('input', function() {
+    searchInput.addEventListener('input', function () {
         clearTimeout(searchTimeout);
         searchTimeout = setTimeout(() => {
             searchForm.submit();
         }, 600);
     });
-    
+
     // Enfocar al final del input para que el usuario pueda seguir escribiendo tras el reload
     window.addEventListener('DOMContentLoaded', () => {
-        if(searchInput.value) {
+        if (searchInput.value) {
             searchInput.focus();
             searchInput.setSelectionRange(searchInput.value.length, searchInput.value.length);
         }

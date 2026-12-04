@@ -1,13 +1,22 @@
+import json
 from flask import Blueprint, render_template, abort, request, redirect, url_for, flash
 from flask_login import login_required, current_user
-from models import db, Product, ProductVariant, Sale, User, Maneo, SaleDetail, SalePayment, StockAdjustment, Expense, obtener_hora_bogota, Asesor, Vale
+from models import db, Product, ProductVariant, Sale, User, Maneo, SaleDetail, SalePayment, StockAdjustment, Expense, obtener_hora_bogota, Asesor, Vale, PERMISOS_CATALOGO, PERMISOS_POR_ROL
 from sqlalchemy.sql import func
 from werkzeug.security import generate_password_hash
-from decorators import admin_required
+from decorators import admin_required, permiso_required
 from decimal import Decimal
 from datetime import datetime, timedelta
 
 admin_bp = Blueprint('admin_bp', __name__)
+
+def _construir_permisos_json(rol, seleccionados):
+    if rol == 'admin':
+        return None
+    sel_set = set(seleccionados or [])
+    perm_dict = {p['key']: (p['key'] in sel_set) for p in PERMISOS_CATALOGO}
+    return json.dumps(perm_dict)
+
 
 @admin_bp.route('/vendedores', methods=['GET', 'POST'])
 @login_required
@@ -20,7 +29,10 @@ def vendedores():
         password = request.form.get('password')
         rol = request.form.get('rol', 'vendedor')
         sucursal = request.form.get('sucursal', 'LOCAL 136')
-        
+        has_perm_flag = request.form.get('permisos_configurados') == '1'
+        permisos_sel = request.form.getlist('permisos[]')
+        permisos_json = _construir_permisos_json(rol, permisos_sel) if has_perm_flag else None
+
         # Se previene registrar vendedores con un mismo email para preservar la unicidad de las credenciales de acceso
         if User.query.filter_by(email=email).first():
             flash('Acción Denegada: Ese correo ya le pertenece a otro usuario.', 'danger')
@@ -33,7 +45,8 @@ def vendedores():
                     telefono=telefono.strip() if telefono else None,
                     password_hash=generate_password_hash(password),
                     rol=rol,
-                    sucursal=sucursal
+                    sucursal=sucursal,
+                    permisos_json=permisos_json
                 )
                 db.session.add(nuevo_usuario)
                 db.session.commit()
@@ -47,7 +60,21 @@ def vendedores():
     # Se pasa la lista para poblar la tabla HTML de gestión de personal
     # Mostramos todos los usuarios que no son eliminados
     lista_vendedores = User.query.filter(User.rol != 'eliminado').order_by(User.nombre).all()
-    return render_template('admin/vendedores.html', vendedores=lista_vendedores)
+    permisos_grupos = []
+    seen_grupos = {}
+    for p in PERMISOS_CATALOGO:
+        g = p['grupo']
+        if g not in seen_grupos:
+            seen_grupos[g] = []
+            permisos_grupos.append((g, seen_grupos[g]))
+        seen_grupos[g].append(p)
+    return render_template(
+        'admin/vendedores.html',
+        vendedores=lista_vendedores,
+        permisos_catalogo=PERMISOS_CATALOGO,
+        permisos_grupos=permisos_grupos,
+        permisos_por_rol=PERMISOS_POR_ROL
+    )
 
 @admin_bp.route('/vendedores/<int:id>/eliminar', methods=['POST'])
 @login_required
@@ -97,7 +124,10 @@ def editar_vendedor(id):
             usuario.sucursal = sucursal
         if password and password.strip():
             usuario.password_hash = generate_password_hash(password)
-            
+        if request.form.get('permisos_configurados') == '1':
+            rol_final = usuario.rol
+            usuario.permisos_json = _construir_permisos_json(rol_final, request.form.getlist('permisos[]'))
+
         db.session.commit()
         flash(f"¡Usuario '{usuario.nombre}' actualizado exitosamente!", "success")
     except Exception as e:
@@ -199,6 +229,7 @@ def aprobaciones():
     return render_template('admin/aprobaciones.html', aprobaciones=paginated_lista)
 @admin_bp.route('/maneos')
 @login_required
+@permiso_required('maneos')
 def maneos():
     lista_maneos = Maneo.query.order_by(Maneo.fecha_prestamo.desc()).all()
     # Priorizar PENDIENTE temporalmente
@@ -210,6 +241,7 @@ def maneos():
 
 @admin_bp.route('/maneos/prestar', methods=['POST'])
 @login_required
+@permiso_required('maneos')
 def maneos_prestar():
     sku = request.form.get('sku', '').strip()
     cantidad = int(request.form.get('cantidad', 1))
@@ -276,14 +308,7 @@ def maneos_prestar():
             stock_anterior = producto.cantidad_stock
             producto.cantidad_stock -= cantidad
 
-        precio_maneo_raw = request.form.get('precio_maneo', '').replace(',', '').replace('.', '').strip()
-        if precio_maneo_raw:
-            try:
-                precio_maneo_val = float(precio_maneo_raw)
-            except Exception:
-                precio_maneo_val = float(variante.precio_sugerido if (variante and variante.precio_sugerido is not None) else (producto.precio_sugerido or 0))
-        else:
-            precio_maneo_val = float(variante.precio_sugerido if (variante and variante.precio_sugerido is not None) else (producto.precio_sugerido or 0))
+        precio_maneo_val = float(producto.obtener_precio_maneo(variante))
 
         nuevo_maneo = Maneo(
             product_id=producto.id,
@@ -321,33 +346,24 @@ def maneos_prestar():
 
 @admin_bp.route('/maneos/facturar/<int:id>', methods=['POST'])
 @login_required
+@permiso_required('maneos')
 def maneos_facturar(id):
     maneo = Maneo.query.get_or_404(id)
     if maneo.estado != 'PENDIENTE':
         flash('Este maneo ya fue resuelto.', 'warning')
         return redirect(url_for('admin_bp.maneos'))
     
-    # Determinar precios según variante o producto base
-    if maneo.variante:
-        precio_sugerido_ref = float(maneo.variante.precio_sugerido or maneo.producto.precio_sugerido)
-        precio_costo_ref = float(maneo.variante.precio_costo or maneo.producto.precio_costo)
-        precio_minimo_ref = float(maneo.variante.precio_minimo or maneo.producto.precio_minimo)
+    # Determinar el precio fijo de maneo establecido (o costo como respaldo)
+    if maneo.precio_maneo is not None and float(maneo.precio_maneo) > 0:
+        precio_venta = float(maneo.precio_maneo)
     else:
-        precio_sugerido_ref = float(maneo.producto.precio_sugerido)
-        precio_costo_ref = float(maneo.producto.precio_costo)
-        precio_minimo_ref = float(maneo.producto.precio_minimo)
+        precio_venta = float(maneo.producto.obtener_precio_maneo(maneo.variante))
+        maneo.precio_maneo = precio_venta
 
-    precio_venta = float(request.form.get('precio_venta', precio_sugerido_ref))
     cantidad_vendida = int(request.form.get('cantidad_vendida', maneo.cantidad))
 
     if cantidad_vendida <= 0 or cantidad_vendida > maneo.cantidad:
         flash(f'Operación rechazada: La cantidad vendida ({cantidad_vendida}) es inválida.', 'danger')
-        return redirect(url_for('admin_bp.maneos'))
-
-    precio_limite = precio_costo_ref if current_user.rol == 'admin' else precio_minimo_ref
-
-    if float(precio_venta) < float(precio_limite):
-        flash(f'Operación rechazada: El precio ingresado (${precio_venta}) es menor al límite autorizado para tu perfil de usuario (${precio_limite}).', 'danger')
         return redirect(url_for('admin_bp.maneos'))
 
     try:
@@ -469,6 +485,7 @@ def maneos_facturar(id):
 
 @admin_bp.route('/maneos/devolver/<int:id>', methods=['POST'])
 @login_required
+@permiso_required('maneos')
 def maneos_devolver(id):
     maneo = Maneo.query.get_or_404(id)
     if maneo.estado != 'PENDIENTE':

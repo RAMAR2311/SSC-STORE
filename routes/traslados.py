@@ -12,7 +12,7 @@ traslados_bp = Blueprint('traslados_bp', __name__)
 
 
 def _check_traslados_access():
-    if current_user.rol not in ('admin', 'vendedor'):
+    if current_user.rol != 'admin' and not current_user.tiene_permiso('traslados'):
         abort(403)
 
 
@@ -259,6 +259,7 @@ def aceptar(id):
                     cantidad_stock=0 if traslado.variant_id else traslado.cantidad,
                     precio_costo=producto.precio_costo,
                     precio_minimo=producto.precio_minimo,
+                    precio_maneo=producto.obtener_precio_maneo(),
                     precio_sugerido=producto.precio_sugerido,
                     imagen=producto.imagen,
                     observacion=producto.observacion
@@ -287,6 +288,7 @@ def aceptar(id):
                         cantidad_stock=traslado.cantidad,
                         precio_costo=var_orig.precio_costo if var_orig else destino_prod.precio_costo,
                         precio_minimo=var_orig.precio_minimo if var_orig else destino_prod.precio_minimo,
+                        precio_maneo=producto.obtener_precio_maneo(var_orig) if var_orig else destino_prod.obtener_precio_maneo(),
                         precio_sugerido=var_orig.precio_sugerido if var_orig else destino_prod.precio_sugerido
                     )
                     db.session.add(var_dest)

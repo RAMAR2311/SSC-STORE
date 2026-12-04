@@ -34,6 +34,42 @@ def admin_or_bodega_required(f):
         return f(*args, **kwargs)
     return decorated_function
 
+def inventory_read_required(f):
+    """Permite consultar inventarios si el usuario tiene permiso inv_ver, inv_ingresar o inv_editar."""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if current_user.rol != 'admin' and not (
+            current_user.tiene_permiso('inv_ver')
+            or current_user.tiene_permiso('inv_ingresar')
+            or current_user.tiene_permiso('inv_editar')
+        ):
+            abort(403)
+        return f(*args, **kwargs)
+    return decorated_function
+
+def admin_or_vendedor_required(f):
+    """Permite ingreso manual/masivo de equipos e inventarios a usuarios con permiso inv_ingresar o inv_editar."""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if current_user.rol != 'admin' and not (
+            current_user.tiene_permiso('inv_ingresar')
+            or current_user.tiene_permiso('inv_editar')
+        ):
+            abort(403)
+        return f(*args, **kwargs)
+    return decorated_function
+
+def permiso_required(*claves):
+    """Permite acceso a rutas si el usuario es admin o posee alguno de los permisos indicados."""
+    def decorator(f):
+        @wraps(f)
+        def decorated_function(*args, **kwargs):
+            if current_user.rol == 'admin' or any(current_user.tiene_permiso(c) for c in claves):
+                return f(*args, **kwargs)
+            abort(403)
+        return decorated_function
+    return decorator
+
 def any_bodega_required(f):
     """
     Permite acceso tanto al perfil 'bodega' como al 'vendedor_bodega' (y admin).

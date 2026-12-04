@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, current_app, send_file
 from flask_login import login_required, current_user
-from models import db, Product
-from decorators import admin_required
+from models import db, Product, resolver_precio_maneo
+from decorators import admin_required, admin_or_vendedor_required, permiso_required
 from datetime import datetime
 import pytz
 import os
@@ -18,6 +18,7 @@ from sqlalchemy.orm import joinedload
 
 @externos_bp.route('/')
 @login_required
+@permiso_required('inv_ver', 'inv_ingresar', 'inv_editar')
 def inventario():
     q = request.args.get('q', '').strip()
     page = request.args.get('page', 1, type=int)
@@ -54,6 +55,7 @@ def inventario():
 
 @externos_bp.route('/accesorios')
 @login_required
+@permiso_required('inv_ver', 'inv_ingresar', 'inv_editar')
 def inventario_accesorios():
     q = request.args.get('q', '').strip()
     page = request.args.get('page', 1, type=int)
@@ -90,7 +92,7 @@ from sqlalchemy.exc import IntegrityError
 
 @externos_bp.route('/nuevo', methods=['GET', 'POST'])
 @login_required
-@admin_required
+@admin_or_vendedor_required
 def nuevo_externo():
     if request.method == 'POST':
         marca = request.form.get('marca', '').strip()
@@ -108,21 +110,25 @@ def nuevo_externo():
                 flash(f'El IMEI "{imei}" ya se encuentra registrado en el sistema (Producto: {existente.nombre}).', 'danger')
                 return render_template('externos/form_externo.html', celular=None)
 
-        precio_costo_str = request.form.get('precio_costo', '0').replace(',', '')
-        precio_sugerido_str = request.form.get('precio_sugerido', '0').replace(',', '')
+        precio_costo_str = request.form.get('precio_costo', '0').replace(',', '').replace('.', '')
+        precio_sugerido_str = request.form.get('precio_sugerido', '0').replace(',', '').replace('.', '')
+        precio_maneo_str = request.form.get('precio_maneo', '').replace(',', '').replace('.', '')
         
         nombre_completo = f"Externo {marca} {modelo_celular} {color} {memoria}".strip()
         sku_base = f"EXT-{datetime.now().strftime('%Y%m%d%H%M%S')}"
         
+        costo_val = float(precio_costo_str) if precio_costo_str else 0.0
         precio_sugerido = float(precio_sugerido_str) if precio_sugerido_str else 0.0
+        precio_maneo = resolver_precio_maneo(precio_maneo_str, costo_val)
 
         nuevo = Product(
             nombre=nombre_completo,
             sku=sku_base,
             tipo_inventario='externos',
             cantidad_stock=1,
-            precio_costo=float(precio_costo_str) if precio_costo_str else 0.0,
+            precio_costo=costo_val,
             precio_minimo=precio_sugerido, # El minimo toma el sugerido invisiblemente
+            precio_maneo=precio_maneo,
             precio_sugerido=precio_sugerido,
             marca=marca,
             modelo_celular=modelo_celular,
@@ -167,21 +173,25 @@ def api_nuevo_desde_caja():
         if existente:
             return jsonify({'success': False, 'message': f'El IMEI "{imei}" ya se encuentra registrado en el sistema ({existente.nombre}).'}), 400
 
-    precio_costo_str = request.form.get('precio_costo', '0').replace(',', '')
-    precio_sugerido_str = request.form.get('precio_sugerido', '0').replace(',', '')
+    precio_costo_str = request.form.get('precio_costo', '0').replace(',', '').replace('.', '')
+    precio_sugerido_str = request.form.get('precio_sugerido', '0').replace(',', '').replace('.', '')
+    precio_maneo_str = request.form.get('precio_maneo', '').replace(',', '').replace('.', '')
     
     nombre_completo = f"Externo {marca} {modelo_celular} {color} {memoria}".strip()
     sku_base = f"EXT-{datetime.now().strftime('%Y%m%d%H%M%S')}"
     
+    costo_val = float(precio_costo_str) if precio_costo_str else 0.0
     precio_sugerido = float(precio_sugerido_str) if precio_sugerido_str else 0.0
+    precio_maneo = resolver_precio_maneo(precio_maneo_str, costo_val)
 
     nuevo = Product(
         nombre=nombre_completo,
         sku=sku_base,
         tipo_inventario='externos',
         cantidad_stock=1,
-        precio_costo=float(precio_costo_str) if precio_costo_str else 0.0,
+        precio_costo=costo_val,
         precio_minimo=precio_sugerido,
+        precio_maneo=precio_maneo,
         precio_sugerido=precio_sugerido,
         marca=marca,
         modelo_celular=modelo_celular,
@@ -223,21 +233,25 @@ def api_nuevo_accesorio_caja():
     marca = request.form.get('marca', '').strip()
     proveedor = request.form.get('proveedor', '').strip()
     
-    precio_costo_str = request.form.get('precio_costo', '0').replace(',', '')
-    precio_sugerido_str = request.form.get('precio_sugerido', '0').replace(',', '')
+    precio_costo_str = request.form.get('precio_costo', '0').replace(',', '').replace('.', '')
+    precio_sugerido_str = request.form.get('precio_sugerido', '0').replace(',', '').replace('.', '')
+    precio_maneo_str = request.form.get('precio_maneo', '').replace(',', '').replace('.', '')
     
     nombre_completo = f"Acc. Externo {marca} {nombre_accesorio}".strip()
     sku_base = f"EXTACC-{datetime.now().strftime('%Y%m%d%H%M%S')}"
     
+    costo_val = float(precio_costo_str) if precio_costo_str else 0.0
     precio_sugerido = float(precio_sugerido_str) if precio_sugerido_str else 0.0
+    precio_maneo = resolver_precio_maneo(precio_maneo_str, costo_val)
 
     nuevo = Product(
         nombre=nombre_completo,
         sku=sku_base,
         tipo_inventario='externos',
         cantidad_stock=1,
-        precio_costo=float(precio_costo_str) if precio_costo_str else 0.0,
+        precio_costo=costo_val,
         precio_minimo=precio_sugerido,
+        precio_maneo=precio_maneo,
         precio_sugerido=precio_sugerido,
         marca=marca,
         proveedor=proveedor
@@ -265,7 +279,7 @@ def api_nuevo_accesorio_caja():
 
 @externos_bp.route('/editar/<int:id>', methods=['GET', 'POST'])
 @login_required
-@admin_required
+@permiso_required('inv_editar')
 def editar_externo(id):
     celular = Product.query.get_or_404(id)
     if celular.tipo_inventario != 'externos':
@@ -282,12 +296,15 @@ def editar_externo(id):
         celular.imei2 = request.form.get('imei2', '').strip()
         celular.proveedor = request.form.get('proveedor', '').strip()
         
-        precio_costo_str = request.form.get('precio_costo', str(celular.precio_costo)).replace(',', '')
-        precio_sugerido_str = request.form.get('precio_sugerido', str(celular.precio_sugerido)).replace(',', '')
+        precio_costo_str = request.form.get('precio_costo', str(celular.precio_costo)).replace(',', '').replace('.', '')
+        precio_sugerido_str = request.form.get('precio_sugerido', str(celular.precio_sugerido)).replace(',', '').replace('.', '')
+        precio_maneo_str = request.form.get('precio_maneo', '').replace(',', '').replace('.', '')
         
-        celular.precio_costo = float(precio_costo_str) if precio_costo_str else 0.0
+        costo_val = float(precio_costo_str) if precio_costo_str else 0.0
+        celular.precio_costo = costo_val
         precio_sugerido = float(precio_sugerido_str) if precio_sugerido_str else 0.0
         celular.precio_sugerido = precio_sugerido
+        celular.precio_maneo = resolver_precio_maneo(precio_maneo_str, costo_val)
         celular.precio_minimo = precio_sugerido # Reflejado silenciosamente
         
         celular.nombre = f"Externo {celular.marca} {celular.modelo_celular} {celular.color} {celular.memoria}".strip()
@@ -304,7 +321,7 @@ def editar_externo(id):
 
 @externos_bp.route('/eliminar/<int:id>', methods=['POST'])
 @login_required
-@admin_required
+@permiso_required('inv_editar')
 def eliminar_externo(id):
     celular = Product.query.get_or_404(id)
     if celular.tipo_inventario != 'externos':
@@ -392,21 +409,80 @@ def enviar_inventario_masivo():
 
 @externos_bp.route('/descargar_plantilla')
 @login_required
-@admin_required
+@admin_or_vendedor_required
 def descargar_plantilla():
-    columnas = ['MARCA', 'REFERENCIA', 'CAPACIDAD', 'BATERIA', 'COLOR', 'IMEI', 'IMEI2', 'PROVEEDOR', 'COSTO', 'PRECIO SUGERIDO']
+    from openpyxl.styles import Font, PatternFill, Alignment
+    from openpyxl.worksheet.datavalidation import DataValidation
+    from routes.celulares import _CATALOGO_DISPOSITIVOS_EXCEL
+
+    columnas = ['MARCA', 'REFERENCIA', 'CAPACIDAD', 'BATERIA', 'COLOR', 'IMEI', 'IMEI2', 'PROVEEDOR', 'COSTO', 'PRECIO MANEO', 'PRECIO SUGERIDO']
     df = pd.DataFrame(columns=columnas)
-    
+
+    marcas = list(_CATALOGO_DISPOSITIVOS_EXCEL.keys())
+    referencias = []
+    colores_unicos = []
+    colores_seen = set()
+    for _, modelos_dict in _CATALOGO_DISPOSITIVOS_EXCEL.items():
+        for mod_nombre, (_, mod_colores) in modelos_dict.items():
+            referencias.append(mod_nombre)
+            for col in mod_colores:
+                if col not in colores_seen:
+                    colores_seen.add(col)
+                    colores_unicos.append(col)
+    capacidades = ['64GB', '128GB', '256GB', '512GB', '1TB', '2TB', 'N/A']
+
     output = io.BytesIO()
     with pd.ExcelWriter(output, engine='openpyxl') as writer:
         df.to_excel(writer, index=False, sheet_name='Plantilla Externos')
-    
+        wb = writer.book
+        ws = writer.sheets['Plantilla Externos']
+
+        ws_cat = wb.create_sheet(title='Catalogo')
+        ws_cat.sheet_state = 'hidden'
+        for c_idx, h in enumerate(['MARCA', 'REFERENCIA', 'CAPACIDAD', 'COLOR'], start=1):
+            ws_cat.cell(row=1, column=c_idx, value=h)
+        for c_idx, items in enumerate([marcas, referencias, capacidades, colores_unicos], start=1):
+            for r_idx, val in enumerate(items, start=2):
+                ws_cat.cell(row=r_idx, column=c_idx, value=val)
+
+        header_fill = PatternFill(start_color='0F172A', end_color='0F172A', fill_type='solid')
+        header_font = Font(color='FFFFFF', bold=True, size=10)
+        for col_idx in range(1, len(columnas) + 1):
+            cell = ws.cell(row=1, column=col_idx)
+            cell.fill = header_fill
+            cell.font = header_font
+            cell.alignment = Alignment(horizontal='center', vertical='center')
+            ws.column_dimensions[cell.column_letter].width = 20 if col_idx in (1, 2, 5, 6, 7, 8) else 15
+        ws.freeze_panes = 'A2'
+
+        validaciones = [
+            ('A2:A500', f"Catalogo!$A$2:$A${len(marcas) + 1}", 'Marca estandarizada', 'Elige una marca o escribe otra manualmente.'),
+            ('B2:B500', f"Catalogo!$B$2:$B${len(referencias) + 1}", 'Referencia / Modelo', 'Elige una referencia o escribe una nueva manualmente.'),
+            ('C2:C500', f"Catalogo!$C$2:$C${len(capacidades) + 1}", 'Capacidad', 'Elige una capacidad estándar o escribe otra.'),
+            ('E2:E500', f"Catalogo!$D$2:$D${len(colores_unicos) + 1}", 'Color estandarizado', 'Elige un color estándar o escribe otro manualmente.'),
+        ]
+        for rango, formula, titulo, mensaje in validaciones:
+            dv = DataValidation(
+                type='list',
+                formula1=formula,
+                allow_blank=True,
+                errorStyle='warning',
+                promptTitle=titulo,
+                prompt=mensaje,
+                errorTitle='Valor personalizado',
+                error='Puedes continuar con este valor personalizado si la ortografía es correcta.'
+            )
+            dv.showInputMessage = True
+            dv.showErrorMessage = True
+            ws.add_data_validation(dv)
+            dv.add(rango)
+
     output.seek(0)
     return send_file(output, download_name='plantilla_externos.xlsx', as_attachment=True, mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
 
 @externos_bp.route('/importar_excel', methods=['POST'])
 @login_required
-@admin_required
+@admin_or_vendedor_required
 def importar_excel():
     if 'archivo_excel' not in request.files:
         flash('No se subió ningún archivo.', 'danger')
@@ -425,7 +501,7 @@ def importar_excel():
         df = pd.read_excel(file)
         df.columns = df.columns.str.strip().str.upper()
         
-        columnas_esperadas = ['MARCA', 'REFERENCIA', 'CAPACIDAD', 'BATERIA', 'COLOR', 'IMEI', 'IMEI2', 'PROVEEDOR', 'COSTO', 'PRECIO SUGERIDO']
+        columnas_esperadas = ['MARCA', 'REFERENCIA', 'CAPACIDAD', 'BATERIA', 'COLOR', 'IMEI', 'IMEI2', 'PROVEEDOR', 'COSTO', 'PRECIO MANEO', 'PRECIO SUGERIDO']
         
         for col in columnas_esperadas:
             if col not in df.columns:
@@ -492,6 +568,7 @@ def importar_excel():
                     return 0.0
 
             costo = limpiar_precio(row['COSTO'])
+            maneo = resolver_precio_maneo(limpiar_precio(row['PRECIO MANEO']), costo)
             sugerido = limpiar_precio(row['PRECIO SUGERIDO'])
             
             nombre_completo = f"Externo {marca} {referencia} {color} {memoria}".strip()
@@ -504,6 +581,7 @@ def importar_excel():
                 cantidad_stock=1,
                 precio_costo=costo,
                 precio_minimo=sugerido,
+                precio_maneo=maneo,
                 precio_sugerido=sugerido,
                 marca=marca,
                 modelo_celular=referencia,

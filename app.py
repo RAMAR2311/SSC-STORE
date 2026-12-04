@@ -357,7 +357,8 @@ def create_app():
             "ALTER TABLE soporte_tecnico ADD COLUMN tipo_equipo VARCHAR(40);",
             "ALTER TABLE soporte_tecnico ADD COLUMN cliente_nombre VARCHAR(150);",
             "ALTER TABLE soporte_tecnico ADD COLUMN cliente_telefono VARCHAR(50);",
-            "ALTER TABLE soporte_tecnico ADD COLUMN servicio_id INTEGER;"
+            "ALTER TABLE soporte_tecnico ADD COLUMN servicio_id INTEGER;",
+            "ALTER TABLE users ADD COLUMN permisos_json TEXT;"
         ]
         for q in queries:
             try:

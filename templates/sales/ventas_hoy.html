@@ -1,6 +1,81 @@
 {% extends "base.html" %}
 
 {% block content %}
+<style>
+    .vh-kpi-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-color);
+        border-radius: 18px;
+        box-shadow: var(--shadow-soft);
+    }
+    .vh-actions {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        white-space: nowrap;
+    }
+    .vh-btn-recibo {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.36rem 0.78rem;
+        font-size: 0.76rem;
+        font-weight: 700;
+        border-radius: 999px;
+        background: #0F172A;
+        color: #F8FAFC !important;
+        border: 1px solid #1E293B;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+        text-decoration: none;
+        transition: all 0.2s ease;
+    }
+    .vh-btn-recibo i {
+        color: #FFB300;
+    }
+    .vh-btn-recibo:hover {
+        background: #1E293B;
+        border-color: rgba(255, 179, 0, 0.65);
+        transform: translateY(-1px);
+        box-shadow: 0 6px 14px rgba(15, 23, 42, 0.2);
+    }
+    .vh-btn-pago {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.36rem 0.78rem;
+        font-size: 0.76rem;
+        font-weight: 700;
+        border-radius: 999px;
+        background: rgba(255, 179, 0, 0.12);
+        color: #B45309;
+        border: 1px solid rgba(217, 119, 6, 0.38);
+        transition: all 0.2s ease;
+    }
+    .vh-btn-pago:hover {
+        background: linear-gradient(135deg, #FFB300 0%, #F59E0B 100%);
+        color: #0F172A;
+        border-color: #FFB300;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 14px rgba(255, 179, 0, 0.24);
+    }
+    html[data-theme="dark"] .vh-btn-recibo {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(255, 255, 255, 0.14);
+    }
+    html[data-theme="dark"] .vh-btn-recibo:hover {
+        background: rgba(255, 255, 255, 0.14);
+        border-color: rgba(255, 193, 7, 0.55);
+    }
+    html[data-theme="dark"] .vh-btn-pago {
+        background: rgba(255, 193, 7, 0.14);
+        color: #FCD34D;
+        border-color: rgba(255, 193, 7, 0.38);
+    }
+    html[data-theme="dark"] .vh-btn-pago:hover {
+        color: #0F172A;
+    }
+</style>
 <div class="row mb-4">
     <div class="col-12 d-flex justify-content-between align-items-center mb-4">
         <!-- Título con acento Azul Turquesa -->
@@ -16,28 +91,28 @@
 
     <!-- UI: Resumen Financiero Rápido de Hoy -->
     <div class="col-6 col-md-4 mb-3">
-        <div class="card card-custom h-100" style="border-left: 6px solid var(--brand-blue) !important;">
+        <div class="card vh-kpi-card h-100" style="border-left: 5px solid #10B981 !important;">
             <div class="card-body py-3 ps-3">
-                <p class="text-muted fw-bold text-uppercase mb-1" style="font-size: 0.75rem;"><i class="fa-solid fa-money-bills me-1"></i> Efectivo Hoy</p>
-                <h4 class="fw-bolder m-0" style="color: var(--brand-blue);">${{ (total_efectivo)|cop }}</h4>
+                <p class="text-muted fw-bold text-uppercase mb-1" style="font-size: 0.75rem;"><i class="fa-solid fa-money-bills text-success me-1"></i> Efectivo Hoy</p>
+                <h4 class="fw-bolder m-0" style="color: var(--text-main);">${{ (total_efectivo)|cop }}</h4>
             </div>
         </div>
     </div>
     
     <div class="col-6 col-md-4 mb-3">
-        <div class="card card-custom h-100" style="border-left: 6px solid var(--brand-pink) !important;">
+        <div class="card vh-kpi-card h-100" style="border-left: 5px solid #FFB300 !important;">
             <div class="card-body py-3 ps-3">
-                <p class="text-muted fw-bold text-uppercase mb-1" style="font-size: 0.75rem;"><i class="fa-solid fa-mobile-button me-1"></i> Transf. Hoy</p>
-                <h4 class="fw-bolder m-0" style="color: var(--brand-pink);">${{ (total_transferencias)|cop }}</h4>
+                <p class="text-muted fw-bold text-uppercase mb-1" style="font-size: 0.75rem;"><i class="fa-solid fa-mobile-button text-warning me-1"></i> Transf. Hoy</p>
+                <h4 class="fw-bolder m-0" style="color: var(--text-main);">${{ (total_transferencias)|cop }}</h4>
             </div>
         </div>
     </div>
 
     <div class="col-12 col-md-4 mb-3">
-        <div class="card card-custom h-100 bg-light">
+        <div class="card vh-kpi-card h-100" style="border-left: 5px solid #64748B !important;">
             <div class="card-body py-3 ps-3 text-center d-flex flex-column justify-content-center">
                 <p class="text-muted fw-bold text-uppercase mb-1" style="font-size: 0.75rem;">Total Facturado Hoy</p>
-                <h3 class="fw-bolder text-brand-black m-0">${{ (total_efectivo + total_transferencias)|cop }}</h3>
+                <h3 class="fw-bolder m-0" style="color: var(--text-main);">${{ (total_efectivo + total_transferencias)|cop }}</h3>
             </div>
         </div>
     </div>
@@ -53,7 +128,7 @@
                     <th>VENDEDOR RESPONSABLE</th>
                     <th class="text-center">VÍA DE PAGO</th>
                     <th class="text-end" width="160">IMPORTE CERRADO</th>
-                    <th class="text-center" width="160">ACCIONES</th>
+                    <th class="text-center" width="210">ACCIONES</th>
                 </tr>
             </thead>
             <tbody>
@@ -86,9 +161,16 @@
                         ${{ (venta.monto_total)|cop }}
                     </td>
                     <td class="text-center align-middle pe-3">
-                        <a href="{{ url_for('sales_bp.imprimir_ticket', sale_id=venta.id) }}" target="_blank" class="btn btn-pink btn-sm rounded-pill px-3 fw-bold shadow-sm">
-                            <i class="fa-solid fa-receipt me-1"></i> Ver Recibo
-                        </a>
+                        <div class="vh-actions">
+                            <a href="{{ url_for('sales_bp.imprimir_ticket', sale_id=venta.id) }}" target="_blank" class="vh-btn-recibo" title="Ver e imprimir recibo">
+                                <i class="fa-solid fa-receipt"></i> Recibo
+                            </a>
+                            {% if venta.monto_total and venta.monto_total > 0 %}
+                            <button type="button" class="vh-btn-pago" data-bs-toggle="modal" data-bs-target="#modalCambiarPagoHoy{{ venta.id }}" title="Cambiar método de pago (sin alterar valor)">
+                                <i class="fa-solid fa-arrows-rotate"></i> Pago
+                            </button>
+                            {% endif %}
+                        </div>
                     </td>
                 </tr>
                 {% else %}
@@ -105,12 +187,199 @@
     </div>
 </div>
 
+<!-- Modales Cambiar Método de Pago (fuera de la tabla para compatibilidad PWA y móvil) -->
+{% for venta in ventas %}
+{% if venta.monto_total and venta.monto_total > 0 %}
+<div class="modal fade text-start" id="modalCambiarPagoHoy{{ venta.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header bg-light border-0 py-3 px-4">
+                <h5 class="modal-title fw-bold text-brand-black mb-0">
+                    <i class="fa-solid fa-arrows-rotate text-warning me-2"></i>Cambiar Método de Pago — Ticket #{{ "%05d"|format(venta.id) }}
+                </h5>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('sales_bp.cambiar_metodo_pago_hoy', sale_id=venta.id) }}" method="POST" onsubmit="return validarCambioPagoHoy({{ venta.id }}, {{ venta.monto_total|int }})">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <div class="modal-body p-4">
+                    <div class="d-flex justify-content-between align-items-center p-3 rounded-3 bg-light border mb-3">
+                        <span class="small fw-bold text-muted text-uppercase">Valor Fijo de la Venta:</span>
+                        <span class="fs-5 fw-bolder font-mono-data text-brand-black">${{ (venta.monto_total)|cop }}</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small text-muted fw-semibold"><i class="fa-solid fa-lock me-1 text-warning"></i>El valor total no se puede modificar.</span>
+                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill fw-bold" onclick="agregarFilaPagoHoy({{ venta.id }}, {{ venta.monto_total|int }})">
+                            <i class="fa-solid fa-plus me-1"></i> Dividir pago
+                        </button>
+                    </div>
+
+                    <div id="contenedorPagosHoy{{ venta.id }}">
+                        {% if venta.pagos and venta.pagos|length > 0 %}
+                            {% for pago in venta.pagos %}
+                            <div class="mb-2 p-2 border rounded-3 bg-light fila-pago-hoy">
+                                <div class="row g-2 align-items-end">
+                                    <div class="col-6">
+                                        <label class="form-label fw-bold small text-muted mb-1">Método</label>
+                                        <select name="payment_method[]" class="form-select form-select-sm fw-semibold" required>
+                                            <option value="efectivo" {% if pago.metodo_pago == 'efectivo' %}selected{% endif %}>💵 Efectivo</option>
+                                            <option value="qr" {% if pago.metodo_pago == 'qr' %}selected{% endif %}>📲 QR</option>
+                                            <option value="datafono" {% if pago.metodo_pago == 'datafono' %}selected{% endif %}>💳 Datáfono</option>
+                                            <option value="cash24_7" {% if pago.metodo_pago == 'cash24_7' %}selected{% endif %}>⚡ Cash24/7</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-4">
+                                        <label class="form-label fw-bold small text-muted mb-1">Valor ($)</label>
+                                        <input type="text" inputmode="numeric" name="payment_amount[]" class="form-control form-control-sm fw-bold text-end font-mono-data input-monto-hoy" value="{{ pago.monto|int }}" {% if venta.pagos|length == 1 %}readonly{% endif %} oninput="formatearMontoHoy(this); actualizarResumenHoy({{ venta.id }}, {{ venta.monto_total|int }});" required>
+                                    </div>
+                                    <div class="col-2 text-end">
+                                        <button type="button" class="btn btn-sm btn-outline-danger w-100 rounded" onclick="eliminarFilaPagoHoy(this, {{ venta.id }}, {{ venta.monto_total|int }})" title="Quitar">
+                                            <i class="fa-solid fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="mb-2 p-2 border rounded-3 bg-light fila-pago-hoy">
+                                <div class="row g-2 align-items-end">
+                                    <div class="col-6">
+                                        <label class="form-label fw-bold small text-muted mb-1">Método</label>
+                                        <select name="payment_method[]" class="form-select form-select-sm fw-semibold" required>
+                                            <option value="efectivo" {% if venta.metodo_pago == 'efectivo' %}selected{% endif %}>💵 Efectivo</option>
+                                            <option value="qr" {% if venta.metodo_pago == 'qr' %}selected{% endif %}>📲 QR</option>
+                                            <option value="datafono" {% if venta.metodo_pago == 'datafono' %}selected{% endif %}>💳 Datáfono</option>
+                                            <option value="cash24_7" {% if venta.metodo_pago == 'cash24_7' %}selected{% endif %}>⚡ Cash24/7</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-4">
+                                        <label class="form-label fw-bold small text-muted mb-1">Valor ($)</label>
+                                        <input type="text" inputmode="numeric" name="payment_amount[]" class="form-control form-control-sm fw-bold text-end font-mono-data input-monto-hoy" value="{{ venta.monto_total|int }}" readonly oninput="formatearMontoHoy(this); actualizarResumenHoy({{ venta.id }}, {{ venta.monto_total|int }});" required>
+                                    </div>
+                                    <div class="col-2 text-end">
+                                        <button type="button" class="btn btn-sm btn-outline-danger w-100 rounded" onclick="eliminarFilaPagoHoy(this, {{ venta.id }}, {{ venta.monto_total|int }})" title="Quitar">
+                                            <i class="fa-solid fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mt-3 p-2 rounded-3 bg-light border">
+                        <span class="small fw-bold text-muted">Suma asignada:</span>
+                        <span class="fw-bold font-mono-data text-success" id="lblResumenHoy{{ venta.id }}">✓ ${{ (venta.monto_total)|cop }}</span>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 bg-light px-4 py-3">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4 fw-bold" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" id="btnGuardarPagoHoy{{ venta.id }}" class="btn btn-ssc-primary rounded-pill px-4 fw-bold">
+                        <i class="fa-solid fa-check me-1"></i> Guardar Método
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endfor %}
+
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
         tooltipTriggerList.map(function (el) {
             return new bootstrap.Tooltip(el);
         });
+        document.querySelectorAll('.input-monto-hoy').forEach(inp => formatearMontoHoy(inp));
     });
+
+    function formatearMontoHoy(input) {
+        const val = (input.value || '').replace(/\D/g, '');
+        input.value = val ? parseInt(val, 10).toLocaleString('es-CO') : '';
+    }
+
+    function actualizarResumenHoy(ventaId, totalFijo) {
+        const cont = document.getElementById(`contenedorPagosHoy${ventaId}`);
+        const lbl = document.getElementById(`lblResumenHoy${ventaId}`);
+        const btn = document.getElementById(`btnGuardarPagoHoy${ventaId}`);
+        if (!cont || !lbl) return;
+
+        const filas = cont.querySelectorAll('.fila-pago-hoy');
+        const inputs = cont.querySelectorAll('.input-monto-hoy');
+        if (filas.length === 1 && inputs[0]) {
+            inputs[0].value = Math.round(totalFijo).toLocaleString('es-CO');
+            inputs[0].readOnly = true;
+        } else {
+            inputs.forEach(inp => { inp.readOnly = false; });
+        }
+
+        let suma = 0;
+        inputs.forEach(inp => {
+            const raw = (inp.value || '').replace(/\D/g, '');
+            if (raw) suma += parseInt(raw, 10);
+        });
+
+        const diff = Math.round(totalFijo) - suma;
+        if (diff === 0) {
+            lbl.className = 'fw-bold font-mono-data text-success';
+            lbl.textContent = `✓ $${suma.toLocaleString('es-CO')}`;
+            if (btn) btn.disabled = false;
+        } else {
+            lbl.className = 'fw-bold font-mono-data text-danger';
+            lbl.textContent = diff > 0
+                ? `$${suma.toLocaleString('es-CO')} (Faltan $${diff.toLocaleString('es-CO')})`
+                : `$${suma.toLocaleString('es-CO')} (Excede por $${Math.abs(diff).toLocaleString('es-CO')})`;
+            if (btn) btn.disabled = true;
+        }
+    }
+
+    function agregarFilaPagoHoy(ventaId, totalFijo) {
+        const cont = document.getElementById(`contenedorPagosHoy${ventaId}`);
+        if (!cont) return;
+        const row = document.createElement('div');
+        row.className = 'mb-2 p-2 border rounded-3 bg-light fila-pago-hoy';
+        row.innerHTML = `
+            <div class="row g-2 align-items-end">
+                <div class="col-6">
+                    <label class="form-label fw-bold small text-muted mb-1">Método</label>
+                    <select name="payment_method[]" class="form-select form-select-sm fw-semibold" required>
+                        <option value="efectivo">💵 Efectivo</option>
+                        <option value="qr" selected>📲 QR</option>
+                        <option value="datafono">💳 Datáfono</option>
+                        <option value="cash24_7">⚡ Cash24/7</option>
+                    </select>
+                </div>
+                <div class="col-4">
+                    <label class="form-label fw-bold small text-muted mb-1">Valor ($)</label>
+                    <input type="text" inputmode="numeric" name="payment_amount[]" class="form-control form-control-sm fw-bold text-end font-mono-data input-monto-hoy" placeholder="0" oninput="formatearMontoHoy(this); actualizarResumenHoy(${ventaId}, ${totalFijo});" required>
+                </div>
+                <div class="col-2 text-end">
+                    <button type="button" class="btn btn-sm btn-outline-danger w-100 rounded" onclick="eliminarFilaPagoHoy(this, ${ventaId}, ${totalFijo})" title="Quitar">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+        `;
+        cont.appendChild(row);
+        actualizarResumenHoy(ventaId, totalFijo);
+    }
+
+    function eliminarFilaPagoHoy(btn, ventaId, totalFijo) {
+        const cont = document.getElementById(`contenedorPagosHoy${ventaId}`);
+        if (!cont) return;
+        const filas = cont.querySelectorAll('.fila-pago-hoy');
+        if (filas.length <= 1) {
+            alert('Debe permanecer al menos un método de pago.');
+            return;
+        }
+        btn.closest('.fila-pago-hoy').remove();
+        actualizarResumenHoy(ventaId, totalFijo);
+    }
+
+    function validarCambioPagoHoy(ventaId, totalFijo) {
+        actualizarResumenHoy(ventaId, totalFijo);
+        const btn = document.getElementById(`btnGuardarPagoHoy${ventaId}`);
+        return !(btn && btn.disabled);
+    }
 </script>
 {% endblock %}

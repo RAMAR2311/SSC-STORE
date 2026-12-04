@@ -8,17 +8,17 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <div class="d-flex align-items-center gap-2 mb-1">
-                <span class="badge rounded-pill px-3 py-1" style="background: rgba(220, 38, 38, 0.1); color: #DC2626; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.5px;">
-                    TECNOLOGÍA · LISTA DE ESPERA
+                <span class="badge rounded-pill px-3 py-1" style="background: rgba(255, 179, 0, 0.14); color: #B45309; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.5px;">
+                    TECNOLOGÍA · CONTROL DE CAMBIOS
                 </span>
             </div>
             <h2 class="fw-bolder m-0 text-brand-black" style="font-size: 1.75rem; letter-spacing: -0.5px;">
-                <i class="fa-solid fa-right-left me-2" style="color: #DC2626;"></i>Cambios
+                <i class="fa-solid fa-right-left me-2" style="color: #D97706;"></i>Cambios
             </h2>
-            <p class="text-muted small mb-0 mt-1">Entrega equipos del inventario activo en cambio, mantén la lista de espera y devuelve o ingresa el equipo recibido.</p>
+            <p class="text-muted small mb-0 mt-1">Controla si el equipo está por entregar al cliente o ya fue entregado y está a la espera de recibir el equipo para ingresarlo a inventario.</p>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
-            <button type="button" class="btn text-white rounded-pill px-4 py-2 fw-bold shadow-sm d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#modalNuevoCambio" style="background: linear-gradient(135deg, #DC2626 0%, #B91C1C 100%); border: none;">
+            <button type="button" class="btn rounded-pill px-4 py-2 fw-bold shadow-sm d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#modalNuevoCambio" style="background: linear-gradient(135deg, #FFB300 0%, #F59E0B 100%); color: #0F172A; border: none;">
                 <i class="fa-solid fa-plus"></i> Registrar Cambio
             </button>
             {% if current_user.rol == 'admin' %}
@@ -31,40 +31,53 @@
 
     <!-- KPIs rápidos -->
     <div class="row g-3 mb-4">
-        <div class="col-md-4 col-12">
-            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+        <div class="col-md-3 col-6">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white" style="border-left: 4px solid #64748B !important;">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        <div class="text-muted extra-small fw-bold text-uppercase">En Lista de Espera</div>
-                        <div class="fs-3 fw-bolder text-warning">{{ en_espera|length }}</div>
+                        <div class="text-muted extra-small fw-bold text-uppercase">Por Entregar</div>
+                        <div class="fs-3 fw-bolder text-dark">{{ esperando_entregar_count }}</div>
                     </div>
-                    <div class="rounded-circle d-flex align-items-center justify-content-center bg-warning-subtle text-warning" style="width: 46px; height: 46px;">
+                    <div class="rounded-circle d-flex align-items-center justify-content-center bg-secondary-subtle text-secondary" style="width: 44px; height: 44px;">
+                        <i class="fa-solid fa-box fs-5"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white" style="border-left: 4px solid #FFB300 !important;">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="text-muted extra-small fw-bold text-uppercase">Entregado · Por Recibir</div>
+                        <div class="fs-3 fw-bolder text-warning">{{ esperando_recibir_count }}</div>
+                    </div>
+                    <div class="rounded-circle d-flex align-items-center justify-content-center bg-warning-subtle text-warning" style="width: 44px; height: 44px;">
                         <i class="fa-solid fa-hourglass-half fs-5"></i>
                     </div>
                 </div>
             </div>
         </div>
-        <div class="col-md-4 col-12">
-            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+        <div class="col-md-3 col-6">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white" style="border-left: 4px solid #10B981 !important;">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
                         <div class="text-muted extra-small fw-bold text-uppercase">Resueltos en Historial</div>
                         <div class="fs-3 fw-bolder text-dark">{{ historial|length }}</div>
                     </div>
-                    <div class="rounded-circle d-flex align-items-center justify-content-center bg-success-subtle text-success" style="width: 46px; height: 46px;">
+                    <div class="rounded-circle d-flex align-items-center justify-content-center bg-success-subtle text-success" style="width: 44px; height: 44px;">
                         <i class="fa-solid fa-check-double fs-5"></i>
                     </div>
                 </div>
             </div>
         </div>
-        <div class="col-md-4 col-12">
-            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+        <div class="col-md-3 col-6">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white" style="border-left: 4px solid #3B82F6 !important;">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
                         <div class="text-muted extra-small fw-bold text-uppercase">Celulares Activos Disponibles</div>
                         <div class="fs-3 fw-bolder text-primary">{{ celulares_activos|length }}</div>
                     </div>
-                    <div class="rounded-circle d-flex align-items-center justify-content-center bg-primary-subtle text-primary" style="width: 46px; height: 46px;">
+                    <div class="rounded-circle d-flex align-items-center justify-content-center bg-primary-subtle text-primary" style="width: 44px; height: 44px;">
                         <i class="fa-solid fa-mobile-screen-button fs-5"></i>
                     </div>
                 </div>
@@ -108,7 +121,19 @@
                                 <td class="ps-4 text-nowrap">
                                     <div class="fw-bold text-dark">{{ c.fecha_registro.strftime('%d/%m/%Y') }}</div>
                                     <small class="text-muted">{{ c.fecha_registro.strftime('%I:%M %p') }}</small>
-                                    <div><span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill mt-1" style="font-size: 0.68rem;">#{{ c.id }} · EN ESPERA</span></div>
+                                    <div class="mt-1">
+                                        {% if c.estado == 'ESPERANDO_ENTREGAR' %}
+                                        <span class="badge bg-secondary-subtle text-dark border border-secondary-subtle rounded-pill" style="font-size: 0.68rem;">
+                                            <i class="fa-solid fa-box me-1"></i>#{{ c.id }} · POR ENTREGAR AL CLIENTE
+                                        </span>
+                                        <div class="extra-small text-muted mt-0.5">Apartado · Aún sin entregar</div>
+                                        {% else %}
+                                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill" style="font-size: 0.68rem;">
+                                            <i class="fa-solid fa-truck-fast me-1"></i>#{{ c.id }} · ENTREGADO · POR RECIBIR
+                                        </span>
+                                        <div class="extra-small text-warning-emphasis fw-semibold mt-0.5">Falta recibir e ingresar a inventario</div>
+                                        {% endif %}
+                                    </div>
                                 </td>
                                 <td>
                                     <div class="fw-bolder text-dark">{{ c.producto.nombre if c.producto else 'N/A' }}</div>
@@ -120,7 +145,7 @@
                                     {% endif %}
                                 </td>
                                 <td>
-                                    <div class="fw-bold text-dark"><i class="fa-regular fa-user me-1 text-danger"></i>{{ c.persona_nombre }}</div>
+                                    <div class="fw-bold text-dark"><i class="fa-regular fa-user me-1 text-warning"></i>{{ c.persona_nombre }}</div>
                                     {% if c.persona_documento %}
                                     <div class="small text-muted">Doc: {{ c.persona_documento }}</div>
                                     {% endif %}
@@ -135,20 +160,36 @@
                                     <span class="small text-muted">{{ c.observaciones or '-' }}</span>
                                 </td>
                                 <td class="pe-4 text-end text-nowrap">
-                                    <div class="d-inline-flex gap-1.5">
+                                    <div class="d-inline-flex align-items-center gap-1.5">
                                         <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 fw-bold" title="Editar información"
                                             onclick="abrirModalEditarCambio({{ c.id }}, '{{ c.persona_nombre|e }}', '{{ (c.persona_documento or '')|e }}', '{{ (c.persona_telefono or '')|e }}', '{{ (c.observaciones or '')|e }}')">
                                             <i class="fa-solid fa-pen-to-square"></i>
                                         </button>
-                                        <form method="POST" action="{{ url_for('celulares_bp.devolver_cambio', id=c.id) }}" class="d-inline" onsubmit="return confirm('¿Devolver este celular al inventario activo? Su stock volverá a 1.');">
+                                        {% if c.estado == 'ESPERANDO_ENTREGAR' %}
+                                        <form method="POST" action="{{ url_for('celulares_bp.entregar_cambio', id=c.id) }}" class="d-inline">
                                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                            <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold">
-                                                <i class="fa-solid fa-rotate-left me-1"></i>Devolver al Inventario
+                                            <button type="submit" class="btn btn-sm rounded-pill px-3 fw-bold shadow-sm" style="background: linear-gradient(135deg, #FFB300 0%, #F59E0B 100%); color: #0F172A; border: none;" title="Confirmar que ya se entregó al cliente (luego deberás ingresar el equipo recibido)">
+                                                <i class="fa-solid fa-handshake me-1"></i>Marcar Entregado
                                             </button>
                                         </form>
-                                        <button type="button" class="btn btn-sm btn-success rounded-pill px-3 fw-bold shadow-sm" onclick="abrirModalDarOtro({{ c.id }}, '{{ (c.producto.nombre if c.producto else '')|e }}', '{{ c.persona_nombre|e }}')">
-                                            <i class="fa-solid fa-mobile-screen-button me-1"></i>Dar otro celular
+                                        <form method="POST" action="{{ url_for('celulares_bp.entregar_cambio', id=c.id) }}" class="d-inline">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <input type="hidden" name="ingresar_ahora" value="1">
+                                            <button type="submit" class="btn btn-sm btn-success rounded-pill px-3 fw-bold shadow-sm" title="Entregar y abrir formulario para ingresar el equipo recibido a inventario">
+                                                <i class="fa-solid fa-boxes-packing me-1"></i>Entregar e Ingresar
+                                            </button>
+                                        </form>
+                                        {% else %}
+                                        <button type="button" class="btn btn-sm btn-success rounded-pill px-3 fw-bold shadow-sm" onclick="abrirModalDarOtro({{ c.id }}, '{{ (c.producto.nombre if c.producto else '')|e }}', '{{ c.persona_nombre|e }}')" title="Registrar el celular recibido e ingresarlo al inventario activo">
+                                            <i class="fa-solid fa-boxes-packing me-1"></i>Ingresar a Inventario
                                         </button>
+                                        {% endif %}
+                                        <form method="POST" action="{{ url_for('celulares_bp.devolver_cambio', id=c.id) }}" class="d-inline" onsubmit="return confirm('¿Cancelar cambio y devolver este equipo al inventario activo? Su stock volverá a 1.');">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" title="Cancelar cambio y regresar este celular al stock disponible">
+                                                <i class="fa-solid fa-rotate-left me-1"></i>Devolver Stock
+                                            </button>
+                                        </form>
                                     </div>
                                 </td>
                             </tr>
@@ -247,7 +288,7 @@
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
             <div class="modal-header border-0 bg-light py-3 px-4">
                 <div class="d-flex align-items-center gap-2">
-                    <i class="fa-solid fa-right-left text-danger fs-5"></i>
+                    <i class="fa-solid fa-right-left text-warning fs-5"></i>
                     <h5 class="modal-title fw-bold text-brand-black mb-0">Registrar Salida de Celular en Cambio</h5>
                 </div>
                 <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -299,6 +340,13 @@
                             <input type="text" name="persona_telefono" class="form-control bg-light border-0 py-2 rounded-3" placeholder="Opcional">
                         </div>
                         <div class="col-12">
+                            <label class="form-label fw-bold small text-dark mb-1">Estado del Cambio <span class="text-danger">*</span></label>
+                            <select name="estado_inicial" class="form-select bg-light border-0 py-2 rounded-3 fw-semibold">
+                                <option value="ENTREGADO_ESPERA_RECIBIR" selected>Ya se entregó al cliente — A la espera de recibir el otro equipo (para ingresar a inventario)</option>
+                                <option value="ESPERANDO_ENTREGAR">Apartado en tienda — A la espera de entregar al cliente</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
                             <label class="form-label fw-bold small text-dark mb-1">Observaciones</label>
                             <textarea name="observaciones" class="form-control bg-light border-0 py-2 rounded-3" rows="2" placeholder="Detalle del acuerdo o estado del cambio..."></textarea>
                         </div>
@@ -306,7 +354,7 @@
                 </div>
                 <div class="modal-footer border-0 bg-light py-3 px-4">
                     <button type="button" class="btn btn-white bg-white border rounded-pill px-4 fw-bold text-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" id="btnGuardarNuevoCambio" class="btn text-white rounded-pill px-4 fw-bold shadow-sm" style="background: linear-gradient(135deg, #DC2626 0%, #B91C1C 100%); border: none;" disabled>
+                    <button type="submit" id="btnGuardarNuevoCambio" class="btn rounded-pill px-4 fw-bold shadow-sm" style="background: linear-gradient(135deg, #FFB300 0%, #F59E0B 100%); color: #0F172A; border: none;" disabled>
                         <i class="fa-solid fa-check me-1"></i> Enviar a Lista de Espera
                     </button>
                 </div>
@@ -322,7 +370,7 @@
             <div class="modal-header border-0 bg-dark text-white py-3 px-4">
                 <div>
                     <h5 class="modal-title fw-bold mb-0">
-                        <i class="fa-solid fa-mobile-screen-button text-danger me-2"></i>Ingresar Otro Celular por Cambio
+                        <i class="fa-solid fa-boxes-packing text-warning me-2"></i>Ingresar Equipo Recibido a Inventario
                     </h5>
                     <small class="text-white-50" id="darOtroSubtitulo">Cambio #--</small>
                 </div>
@@ -332,7 +380,7 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="modal-body p-4" style="max-height: 75vh; overflow-y: auto;">
                     <h6 class="fw-bold text-dark border-bottom pb-2 mb-3">
-                        <i class="fa-solid fa-mobile-screen-button text-danger me-2"></i>Datos Principales y Especificaciones
+                        <i class="fa-solid fa-mobile-screen-button text-warning me-2"></i>Datos Principales y Especificaciones
                     </h6>
 
                     <div class="row g-3 mb-4">
@@ -421,7 +469,7 @@
                     </div>
 
                     <h6 class="fw-bold text-dark border-bottom pb-2 mb-3">
-                        <i class="fa-solid fa-barcode text-danger me-2"></i>Identificación Técnica (IMEI / Serial)
+                        <i class="fa-solid fa-barcode text-warning me-2"></i>Identificación Técnica (IMEI / Serial)
                     </h6>
 
                     <div class="row g-3 mb-4">
@@ -436,21 +484,25 @@
                     </div>
 
                     <h6 class="fw-bold text-dark border-bottom pb-2 mb-3">
-                        <i class="fa-solid fa-hand-holding-dollar text-danger me-2"></i>Esquema de Precios y Rentabilidad
+                        <i class="fa-solid fa-hand-holding-dollar text-warning me-2"></i>Esquema de Precios y Rentabilidad
                     </h6>
 
                     <div class="p-3 rounded-4 border bg-light">
                         <div class="row g-3">
-                            <div class="col-md-4 col-12">
+                            <div class="col-md-3 col-12">
                                 <label class="form-label fw-bold small text-muted text-uppercase">Costo Directo ($)</label>
                                 <input type="text" name="precio_costo" class="form-control format-price-cambio fw-bold" value="0" required>
                             </div>
-                            <div class="col-md-4 col-12">
-                                <label class="form-label fw-bold small text-danger text-uppercase">Precio Mínimo de Venta ($)</label>
+                            <div class="col-md-3 col-12">
+                                <label class="form-label fw-bold small text-danger text-uppercase">Precio Mínimo ($)</label>
                                 <input type="text" name="precio_minimo" class="form-control format-price-cambio fw-bold text-danger" value="0" required>
                             </div>
-                            <div class="col-md-4 col-12">
-                                <label class="form-label fw-bold small text-success text-uppercase">Precio Sugerido al Público ($)</label>
+                            <div class="col-md-3 col-12">
+                                <label class="form-label fw-bold small text-uppercase" style="color: #D97706;">Precio Maneo ($)</label>
+                                <input type="text" name="precio_maneo" class="form-control format-price-cambio fw-bold" style="color: #B45309;" value="0" required>
+                            </div>
+                            <div class="col-md-3 col-12">
+                                <label class="form-label fw-bold small text-success text-uppercase">Precio Sugerido ($)</label>
                                 <input type="text" name="precio_sugerido" class="form-control format-price-cambio fw-bold text-success fs-5" value="0" required>
                             </div>
                         </div>
@@ -517,13 +569,31 @@
         modal.show();
     }
 
+    {% if abrir_ingresar_id %}
+    document.addEventListener('DOMContentLoaded', function () {
+        {% for c in en_espera %}
+            {% if c.id == abrir_ingresar_id %}
+            abrirModalDarOtro({{ c.id }}, '{{ (c.producto.nombre if c.producto else '')|e }}', '{{ c.persona_nombre|e }}');
+            {% endif %}
+        {% endfor %}
+    });
+    {% endif %}
+
     function actualizarBotonesMarcaCambio(marcaActiva) {
-        document.querySelectorAll('.cambio-btn-marca-preset').forEach(btn => {
+        if (cTipoDispositivoSelect) {
+        cTipoDispositivoSelect.addEventListener('change', function () {
+            if (cMarcaSelect.value) {
+                popularModelosCambio(cMarcaSelect.value);
+            }
+        });
+    }
+
+    document.querySelectorAll('.cambio-btn-marca-preset').forEach(btn => {
             if (btn.getAttribute('data-brand') === marcaActiva) {
                 btn.classList.remove('btn-outline-dark');
-                btn.classList.add('btn-danger', 'text-white');
+                btn.classList.add('btn-warning', 'text-dark');
             } else {
-                btn.classList.remove('btn-danger', 'text-white');
+                btn.classList.remove('btn-warning', 'text-dark');
                 btn.classList.add('btn-outline-dark');
             }
         });
@@ -532,9 +602,15 @@
     function popularModelosCambio(marca) {
         cModeloSelect.innerHTML = '<option value="">-- Seleccionar Referencia --</option>';
         cColorSelect.innerHTML = '<option value="">-- Elige primero el Modelo --</option>';
+        const tipoFiltro = cTipoDispositivoSelect ? cTipoDispositivoSelect.value : '';
 
         if (CATALOGO_DISPOSITIVOS[marca]) {
-            Object.keys(CATALOGO_DISPOSITIVOS[marca]).forEach(mod => {
+            const modelos = CATALOGO_DISPOSITIVOS[marca];
+            const modelosFiltrados = Object.keys(modelos).filter(mod => {
+                if (!tipoFiltro || tipoFiltro === 'Otro') return true;
+                return modelos[mod].tipo === tipoFiltro;
+            });
+            modelosFiltrados.forEach(mod => {
                 const opt = document.createElement('option');
                 opt.value = mod;
                 opt.textContent = mod;
@@ -542,9 +618,17 @@
             });
             const optOtra = document.createElement('option');
             optOtra.value = '__OTRA__';
-            optOtra.textContent = '-- Otra Referencia (Manual) --';
+            optOtra.textContent = modelosFiltrados.length > 0
+                ? '-- Otra Referencia (Manual) --'
+                : '-- Sin modelos para este tipo (Manual) --';
             cModeloSelect.appendChild(optOtra);
-            cModeloCustom.classList.add('d-none');
+            if (modelosFiltrados.length === 0) {
+                optOtra.selected = true;
+                cModeloCustom.classList.remove('d-none');
+                popularColoresGenericosCambio();
+            } else {
+                cModeloCustom.classList.add('d-none');
+            }
         } else {
             const optManual = document.createElement('option');
             optManual.value = '__OTRA__';
@@ -591,6 +675,14 @@
         optOtro.value = '__OTRO__';
         optOtro.textContent = '-- Otro Color (Manual) --';
         cColorSelect.appendChild(optOtro);
+    }
+
+    if (cTipoDispositivoSelect) {
+        cTipoDispositivoSelect.addEventListener('change', function () {
+            if (cMarcaSelect.value) {
+                popularModelosCambio(cMarcaSelect.value);
+            }
+        });
     }
 
     document.querySelectorAll('.cambio-btn-marca-preset').forEach(btn => {

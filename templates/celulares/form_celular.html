@@ -19,7 +19,7 @@
         left: 0;
         right: 0;
         height: 3px;
-        background: linear-gradient(90deg, #D91616, rgba(217, 22, 22, 0.3) 60%, transparent 100%);
+        background: linear-gradient(90deg, #FFB300, rgba(255, 179, 0, 0.3) 60%, transparent 100%);
     }
 
     .form-section-title {
@@ -35,7 +35,7 @@
         margin-bottom: 1.35rem;
     }
     .form-section-title i {
-        color: #D91616;
+        color: #D97706;
         font-size: 1.15rem;
     }
 
@@ -60,8 +60,8 @@
         width: 100%;
     }
     .form-control-saas:focus, .form-select-saas:focus {
-        border-color: #D91616;
-        box-shadow: 0 0 0 4px rgba(217, 22, 22, 0.12);
+        border-color: #FFB300;
+        box-shadow: 0 0 0 4px rgba(255, 179, 0, 0.16);
         outline: none;
         background-color: var(--bg-surface);
     }
@@ -90,11 +90,11 @@
         gap: 0.5rem;
     }
     .btn-save-device:hover {
-        background-color: #D91616;
-        border-color: #D91616;
-        color: #ffffff;
+        background: linear-gradient(135deg, #FFB300 0%, #F59E0B 100%);
+        border-color: #FFB300;
+        color: #0F172A;
         transform: translateY(-2px);
-        box-shadow: 0 10px 26px rgba(217, 22, 22, 0.35);
+        box-shadow: 0 10px 26px rgba(255, 179, 0, 0.32);
     }
 </style>
 
@@ -107,7 +107,7 @@
                     <h2 class="fw-bolder text-dark mb-0" style="letter-spacing: -0.6px; font-weight: 850;">
                         {% if celular %}Editar Dispositivo{% else %}Ingresar Dispositivo{% endif %}
                     </h2>
-                    <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill px-2.5 py-1 small fw-bold">
+                    <span class="badge bg-warning bg-opacity-10 text-warning-emphasis border border-warning border-opacity-25 rounded-pill px-2.5 py-1 small fw-bold">
                         {% if celular %}ID #{{ celular.id }}{% else %}Nuevo{% endif %}
                     </span>
                 </div>
@@ -164,7 +164,10 @@
                             {% endif %}
                         {% endif %}
                         <select name="tipo_dispositivo" id="tipo_dispositivo" class="form-select-saas fw-bold" required>
+                            {% if tipo_modulo != 'tecnologia' or current_tipo == 'Celular' %}
                             <option value="Celular" {% if current_tipo == 'Celular' %}selected{% endif %}>📱 Celular / Smartphone</option>
+                            {% endif %}
+                            {% if tipo_modulo == 'tecnologia' or (celular and current_tipo != 'Celular') %}
                             <option value="Computador" {% if current_tipo == 'Computador' %}selected{% endif %}>💻 Computador / Laptop</option>
                             <option value="Tablet" {% if current_tipo == 'Tablet' %}selected{% endif %}>📟 Tablet / iPad</option>
                             <option value="Gafas Inteligentes" {% if current_tipo == 'Gafas Inteligentes' %}selected{% endif %}>👓 Gafas Inteligentes</option>
@@ -172,6 +175,7 @@
                             <option value="Audífonos" {% if current_tipo == 'Audífonos' %}selected{% endif %}>🎧 Audífonos / AirPods</option>
                             <option value="Consola" {% if current_tipo == 'Consola' %}selected{% endif %}>🎮 Consola / Gadget</option>
                             <option value="Otro" {% if current_tipo == 'Otro' %}selected{% endif %}>📦 Otro Dispositivo</option>
+                            {% endif %}
                         </select>
                     </div>
 
@@ -283,17 +287,22 @@
                 
                 <div class="pricing-box-saas mb-4">
                     <div class="row g-3">
-                        <div class="col-md-4 col-12">
+                        <div class="col-md-3 col-12">
                             <label class="form-label-saas text-muted">Costo Directo ($)</label>
                             <input type="text" name="precio_costo" class="form-control-saas format-price fw-bold" value="{{ "%.0f"|format(celular.precio_costo|float) if celular and celular.precio_costo else '0' }}" required>
                             <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">Valor de compra al proveedor</small>
                         </div>
-                        <div class="col-md-4 col-12">
+                        <div class="col-md-3 col-12">
                             <label class="form-label-saas text-danger">Precio Mínimo de Venta ($)</label>
                             <input type="text" name="precio_minimo" class="form-control-saas format-price fw-bold text-danger" value="{{ "%.0f"|format(celular.precio_minimo|float) if celular and celular.precio_minimo else '0' }}" required>
                             <small class="text-danger d-block mt-1" style="font-size: 0.72rem;">Límite para descuentos en caja</small>
                         </div>
-                        <div class="col-md-4 col-12">
+                        <div class="col-md-3 col-12">
+                            <label class="form-label-saas" style="color: #D97706;">Precio Maneo ($) <span class="text-danger">*</span></label>
+                            <input type="text" name="precio_maneo" class="form-control-saas format-price fw-bold" style="color: #B45309;" value="{{ "%.0f"|format(celular.obtener_precio_maneo()|float) if celular else '0' }}" required>
+                            <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">Tarifa fija al prestar en maneo (si es 0 usa costo)</small>
+                        </div>
+                        <div class="col-md-3 col-12">
                             <label class="form-label-saas text-success">Precio Sugerido al Público ($)</label>
                             <input type="text" name="precio_sugerido" class="form-control-saas format-price fw-bold text-success fs-5" value="{{ "%.0f"|format(celular.precio_sugerido|float) if celular and celular.precio_sugerido else '0' }}" required>
                             <small class="text-success d-block mt-1" style="font-size: 0.72rem;">Precio estándar de vitrina</small>
@@ -642,6 +651,22 @@
                     "Titanio natural (Natural Titanium)",
                     "Titanio negro (Black Titanium)"
                 ]
+            },
+            "iPad 10ª Gen": {
+                tipo: "Tablet",
+                colores: ["Plata (Silver)", "Azul (Blue)", "Rosa (Pink)", "Amarillo (Yellow)"]
+            },
+            "iPad Air M2": {
+                tipo: "Tablet",
+                colores: ["Gris espacial (Space Gray)", "Blanco estelar (Starlight)", "Morado (Purple)", "Azul (Blue)"]
+            },
+            "iPad Air M3": {
+                tipo: "Tablet",
+                colores: ["Gris espacial (Space Gray)", "Blanco estelar (Starlight)", "Morado (Purple)", "Azul (Blue)"]
+            },
+            "iPad Pro M4": {
+                tipo: "Tablet",
+                colores: ["Negro espacial (Space Black)", "Plata (Silver)"]
             }
         },
         "SAMSUNG": {
@@ -667,6 +692,14 @@
                     "Gris (Gray)",
                     "Oro Rosa (Pink Gold)"
                 ]
+            },
+            "Galaxy Tab S9": {
+                tipo: "Tablet",
+                colores: ["Grafito (Graphite)", "Beige (Beige)"]
+            },
+            "Galaxy Tab S10 Ultra": {
+                tipo: "Tablet",
+                colores: ["Gris piedra lunar (Moonstone Gray)", "Plata platino (Platinum Silver)"]
             }
         },
         "RAYBAN": {
@@ -749,9 +782,9 @@
         document.querySelectorAll('.btn-marca-preset').forEach(btn => {
             if (btn.getAttribute('data-brand') === marcaActiva) {
                 btn.classList.remove('btn-outline-dark');
-                btn.classList.add('btn-danger', 'text-white');
+                btn.classList.add('btn-warning', 'text-dark');
             } else {
-                btn.classList.remove('btn-danger', 'text-white');
+                btn.classList.remove('btn-warning', 'text-dark');
                 btn.classList.add('btn-outline-dark');
             }
         });
@@ -761,11 +794,28 @@
         modeloSelect.innerHTML = '<option value="">-- Seleccionar Referencia --</option>';
         colorSelect.innerHTML = '<option value="">-- Elige primero el Modelo --</option>';
 
+        const tipoActual = tipoDispositivoSelect ? tipoDispositivoSelect.value : '';
+
         if (CATALOGO_DISPOSITIVOS[marca]) {
             const modelos = CATALOGO_DISPOSITIVOS[marca];
             let encontrado = false;
 
-            Object.keys(modelos).forEach(mod => {
+            // Si estamos editando y el modelo existe en otra categoría, sincronizar primero su tipo
+            if (modeloPreseleccionado) {
+                const modMatch = Object.keys(modelos).find(m => m.toLowerCase() === modeloPreseleccionado.toLowerCase());
+                if (modMatch && modelos[modMatch].tipo && tipoDispositivoSelect) {
+                    const optExiste = Array.from(tipoDispositivoSelect.options).some(o => o.value === modelos[modMatch].tipo);
+                    if (optExiste) tipoDispositivoSelect.value = modelos[modMatch].tipo;
+                }
+            }
+
+            const tipoFiltrado = tipoDispositivoSelect ? tipoDispositivoSelect.value : tipoActual;
+            const modelosFiltrados = Object.keys(modelos).filter(mod => {
+                if (!tipoFiltrado || tipoFiltrado === 'Otro') return true;
+                return modelos[mod].tipo === tipoFiltrado;
+            });
+
+            modelosFiltrados.forEach(mod => {
                 const opt = document.createElement('option');
                 opt.value = mod;
                 opt.textContent = mod;
@@ -778,13 +828,16 @@
 
             const optOtra = document.createElement('option');
             optOtra.value = "__OTRA__";
-            optOtra.textContent = "-- Otra Referencia (Manual) --";
+            optOtra.textContent = modelosFiltrados.length > 0
+                ? "-- Otra Referencia (Manual) --"
+                : "-- Sin modelos para este tipo (Ingrese Manual) --";
             modeloSelect.appendChild(optOtra);
 
-            if (modeloPreseleccionado && !encontrado) {
+            if ((modeloPreseleccionado && !encontrado) || modelosFiltrados.length === 0) {
                 optOtra.selected = true;
-                modeloCustom.value = modeloPreseleccionado;
+                if (modeloPreseleccionado) modeloCustom.value = modeloPreseleccionado;
                 modeloCustom.classList.remove('d-none');
+                popularColoresGenericos(VAL_INICIAL_COLOR);
             } else {
                 modeloCustom.classList.add('d-none');
             }
@@ -881,6 +934,15 @@
             popularModelos(brand);
         });
     });
+
+    // Cambio en Tipo de Dispositivo: refrescar referencias disponibles para ese tipo
+    if (tipoDispositivoSelect) {
+        tipoDispositivoSelect.addEventListener('change', function() {
+            if (marcaSelect.value) {
+                popularModelos(marcaSelect.value);
+            }
+        });
+    }
 
     // Cambio en Select Marca
     marcaSelect.addEventListener('change', function() {

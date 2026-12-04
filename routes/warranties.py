@@ -2,18 +2,15 @@ from flask import Blueprint, render_template, request, jsonify, redirect, url_fo
 from flask_login import login_required, current_user
 from sqlalchemy import or_
 from decimal import Decimal
-from decorators import admin_required
-from models import db, Sale, SaleDetail, SalePayment, Warranty, Product, SaleClient, Maneo, StockAdjustment
+from decorators import admin_required, permiso_required
+from models import db, Sale, SaleDetail, SalePayment, Warranty, Product, SaleClient, Maneo, StockAdjustment, resolver_precio_maneo
 
 warranties_bp = Blueprint('warranties_bp', __name__)
 
 @warranties_bp.route('/')
 @login_required
+@permiso_required('garantias')
 def index():
-    # Solo administradores (o ajusta según tu lógica de permisos)
-    if current_user.rol not in ['admin', 'vendedor']:
-        flash('Acceso denegado.', 'danger')
-        return redirect(url_for('index'))
     
     # Listado de garantías registradas
     warranties = Warranty.query.order_by(Warranty.created_at.desc()).all()
@@ -48,6 +45,8 @@ def search_sale():
             db.or_(
                 Product.imei == query,
                 Product.imei2 == query,
+                Product.imei.ilike(f'%{query}') if len(query) >= 4 else False,
+                Product.imei2.ilike(f'%{query}') if len(query) >= 4 else False,
                 SaleDetail.nombre_manual.ilike(f'%{query}%')
             )
         ).order_by(SaleDetail.id.desc()).first()
@@ -191,6 +190,7 @@ def enviar_inventario(id):
         arreglos_raw = request.form.get('arreglos', '0').replace(',', '').replace('.', '').strip()
         precio_sugerido_raw = request.form.get('precio_sugerido', '').replace(',', '').replace('.', '').strip()
         precio_minimo_raw = request.form.get('precio_minimo', '').replace(',', '').replace('.', '').strip()
+        precio_maneo_raw = request.form.get('precio_maneo', '').replace(',', '').replace('.', '').strip()
 
         if nombre_definitivo:
             producto.nombre = nombre_definitivo
@@ -217,6 +217,7 @@ def enviar_inventario(id):
                 producto.precio_minimo = Decimal(precio_minimo_raw)
             except Exception:
                 pass
+        producto.precio_maneo = Decimal(str(resolver_precio_maneo(precio_maneo_raw, producto.precio_costo or 0)))
 
         stock_anterior = producto.cantidad_stock
         producto.cantidad_stock = 1
@@ -251,26 +252,23 @@ def enviar_inventario(id):
 def api_celulares_disponibles():
     q = request.args.get('q', '').strip()
 
+    # No exponer IMEIs disponibles hasta que se busquen los últimos 4 dígitos o el IMEI completo
+    if len(q) < 4:
+        return jsonify({'success': True, 'celulares': []})
+
     query = Product.query.filter(
         Product.tipo_inventario == 'celulares',
         Product.cantidad_stock > 0,
-        ~Product.maneos.any(Maneo.estado == 'PENDIENTE')
+        ~Product.maneos.any(Maneo.estado == 'PENDIENTE'),
+        or_(
+            Product.imei == q,
+            Product.imei2 == q,
+            Product.imei.ilike(f'%{q}'),
+            Product.imei2.ilike(f'%{q}')
+        )
     )
 
-    if q:
-        query = query.filter(
-            or_(
-                Product.nombre.ilike(f'%{q}%'),
-                Product.marca.ilike(f'%{q}%'),
-                Product.modelo_celular.ilike(f'%{q}%'),
-                Product.imei.ilike(f'%{q}%'),
-                Product.imei2.ilike(f'%{q}%'),
-                Product.color.ilike(f'%{q}%'),
-                Product.memoria.ilike(f'%{q}%')
-            )
-        )
-
-    celulares = query.order_by(Product.fecha_creacion.desc()).limit(50).all()
+    celulares = query.order_by(Product.fecha_creacion.desc()).limit(25).all()
 
     return jsonify({
         'success': True,

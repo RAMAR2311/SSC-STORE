@@ -16,7 +16,11 @@ def run_migrations():
             ("arqueo_caja.diferencia", "ALTER TABLE arqueo_caja ADD COLUMN diferencia NUMERIC(14, 2) DEFAULT 0.0;"),
             ("arqueo_caja.observacion_diferencia", "ALTER TABLE arqueo_caja ADD COLUMN observacion_diferencia TEXT;"),
             ("retomas.drop_unique_imei1", "ALTER TABLE retomas DROP CONSTRAINT IF EXISTS retomas_imei1_key;"),
-            ("retomas.ix_retomas_imei1", "CREATE INDEX IF NOT EXISTS ix_retomas_imei1 ON retomas (imei1);")
+            ("retomas.ix_retomas_imei1", "CREATE INDEX IF NOT EXISTS ix_retomas_imei1 ON retomas (imei1);"),
+            ("products.precio_maneo", "ALTER TABLE products ADD COLUMN precio_maneo NUMERIC(10, 2) NOT NULL DEFAULT 0.00;"),
+            ("product_variants.precio_maneo", "ALTER TABLE product_variants ADD COLUMN precio_maneo NUMERIC(10, 2);"),
+            ("products.backfill_precio_maneo", "UPDATE products SET precio_maneo = precio_costo WHERE precio_maneo IS NULL OR precio_maneo = 0;"),
+            ("product_variants.backfill_precio_maneo", "UPDATE product_variants SET precio_maneo = precio_costo WHERE precio_maneo IS NULL AND precio_costo IS NOT NULL;")
         ]
         
         print("=== ACTUALIZANDO ESQUEMA DE BASE DE DATOS ===")

@@ -1,8 +1,8 @@
 import re
 from flask import Blueprint, request, flash, redirect, render_template, url_for, jsonify
 from flask_login import login_required, current_user
-from models import db, Product, Retoma, obtener_hora_bogota
-from decorators import admin_required
+from models import db, Product, Retoma, obtener_hora_bogota, resolver_precio_maneo
+from decorators import admin_required, permiso_required
 from decimal import Decimal
 from sqlalchemy.orm import joinedload
 from sqlalchemy import or_
@@ -11,7 +11,7 @@ retomas_bp = Blueprint('retomas_bp', __name__)
 
 @retomas_bp.route('/cuarentena', methods=['GET'])
 @login_required
-@admin_required
+@permiso_required('retomas')
 def cuarentena():
     q = request.args.get('q', '').strip()
     page = request.args.get('page', 1, type=int)
@@ -71,6 +71,7 @@ def aprobar_retoma(id):
     nombre_definitivo = request.form.get('nombre_definitivo')
     precio_sugerido = request.form.get('precio_sugerido')
     precio_minimo = request.form.get('precio_minimo', precio_sugerido)
+    precio_maneo_raw = request.form.get('precio_maneo', '').replace(',', '').replace('.', '').strip()
     arreglos = request.form.get('arreglos', '0')
     bateria_input = request.form.get('bateria', retoma.bateria or '').strip()
     inventario_input = request.form.get('inventario', '').strip() or (current_user.sucursal if current_user and hasattr(current_user, 'sucursal') and current_user.sucursal else 'LOCAL 136')
@@ -113,6 +114,7 @@ def aprobar_retoma(id):
         cantidad_stock=1,
         precio_costo=retoma.valor_retoma + arreglos_val,
         precio_minimo=Decimal(precio_minimo),
+        precio_maneo=Decimal(str(resolver_precio_maneo(precio_maneo_raw, retoma.valor_retoma + arreglos_val))),
         precio_sugerido=Decimal(precio_sugerido),
         observacion=retoma.observaciones,
         imei=imei1_val,

@@ -8,12 +8,12 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <div class="d-flex align-items-center gap-2 mb-1">
-                <span class="badge rounded-pill px-3 py-1" style="background: rgba(220, 38, 38, 0.1); color: #DC2626; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.5px;">
+                <span class="badge rounded-pill px-3 py-1" style="background: rgba(255, 179, 0, 0.14); color: #B45309; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.5px;">
                     LABORATORIO & REPARACIONES
                 </span>
             </div>
             <h2 class="fw-bolder m-0 text-brand-black" style="font-size: 1.75rem; letter-spacing: -0.5px;">
-                <i class="fa-solid fa-screwdriver-wrench me-2" style="color: #DC2626;"></i>Soporte Técnico
+                <i class="fa-solid fa-screwdriver-wrench me-2" style="color: #D97706;"></i>Soporte Técnico
             </h2>
             <p class="text-muted small mb-0 mt-1">Control de equipos enviados desde Inventario, Retomas y Garantías con asignación de técnico.</p>
         </div>
@@ -26,7 +26,7 @@
             </button>
             {% if current_user.rol == 'admin' %}
             <button type="button" class="btn btn-outline-dark rounded-pill px-4 py-2 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalTecnicos">
-                <i class="fa-solid fa-user-gear me-1.5 text-danger"></i>Gestionar Técnicos ({{ tecnicos_activos|length }})
+                <i class="fa-solid fa-user-gear me-1.5 text-warning"></i>Gestionar Técnicos ({{ tecnicos_activos|length }})
             </button>
             <a href="{{ url_for('celulares_bp.inventario') }}" class="btn btn-white bg-white border rounded-pill px-4 py-2 fw-bold text-secondary shadow-sm">
                 <i class="fa-solid fa-mobile-screen-button me-1.5"></i>Inventario Celulares
@@ -142,7 +142,7 @@
                                 </td>
                                 <td>
                                     <span class="badge bg-light text-dark border rounded-pill px-3 py-1.5 fw-bold">
-                                        <i class="fa-solid fa-user-gear text-danger me-1"></i>{{ s.tecnico_nombre }}
+                                        <i class="fa-solid fa-user-gear text-warning me-1"></i>{{ s.tecnico_nombre }}
                                     </span>
                                     {% if s.asesor_nombre %}
                                     <div class="extra-small text-muted mt-1">
@@ -183,16 +183,19 @@
                                 <td class="pe-4 text-end text-nowrap">
                                     {% set sede_origen = s.producto.inventario if (s.producto and s.producto.inventario) else ('LOCAL 136') %}
                                     <div class="d-inline-flex gap-1.5">
+                                        {% if s.estado != 'LISTO' %}
                                         <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold"
                                             onclick="abrirModalActualizar({{ s.id }}, '{{ s.equipo_nombre|e }}', '{{ s.origen|upper }}', '{{ (s.imei or 'N/A')|e }}', '{{ (s.falla_reportada or '')|e }}', '{{ sede_origen|e }}', '{{ s.estado }}', '{{ s.tecnico_id or '' }}', '{{ s.asesor_id or '' }}', {{ (s.costo_reparacion or 0)|int }}, '{{ (s.diagnostico or '')|e }}', '{{ (s.trabajo_realizado or '')|e }}')">
                                             <i class="fa-solid fa-wrench me-1"></i>Gestionar
                                         </button>
+                                        {% endif %}
                                         <a href="{{ url_for('sales_bp.caja_visual', soporte_id=s.id) }}" class="btn btn-sm btn-warning text-dark rounded-pill px-2.5 fw-bold shadow-sm" title="Facturar servicio en Caja Registradora">
                                             <i class="fa-solid fa-cash-register me-1"></i>Facturar
                                         </a>
                                         <button type="button" class="btn btn-sm btn-success rounded-pill px-3 fw-bold shadow-sm"
+                                            title="{% if s.origen == 'externo' %}Entregar equipo externo al cliente y cerrar orden{% else %}Finalizar reparación y enviar equipo al Inventario de Celulares{% endif %}"
                                             onclick="abrirModalDevolver({{ s.id }}, '{{ s.origen }}', '{{ s.equipo_nombre|e }}', '{{ (s.trabajo_realizado or '')|e }}', {{ (s.costo_reparacion or 0)|int }})">
-                                            <i class="fa-solid fa-rotate-left me-1"></i>{{ 'Entregar' if s.origen == 'externo' else 'Devolver' }}
+                                            <i class="fa-solid fa-boxes-packing me-1"></i>{% if s.origen == 'externo' %}Entregar al Cliente{% elif s.origen == 'inventario' %}Reingresar Inv.{% else %}Enviar a Inventario{% endif %}
                                         </button>
                                     </div>
                                 </td>

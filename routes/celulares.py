@@ -2,8 +2,8 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash,
 from flask_login import login_required, current_user
 from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
-from models import db, Product, Sale, SaleDetail, SalePayment, ProductVariant, ArqueoCaja, Maneo, StockAdjustment, CambioCelular, SoporteTecnico, SEDE_BODEGA, Cliente, FacturaBodega, FacturaBodegaDetalle, AbonoBodega, SaleClient, registrar_perdida_si_aplica
-from decorators import admin_required
+from models import db, Product, Sale, SaleDetail, SalePayment, ProductVariant, ArqueoCaja, Maneo, StockAdjustment, CambioCelular, SoporteTecnico, SEDE_BODEGA, Cliente, FacturaBodega, FacturaBodegaDetalle, AbonoBodega, SaleClient, registrar_perdida_si_aplica, resolver_precio_maneo
+from decorators import admin_required, admin_or_vendedor_required, permiso_required
 from datetime import datetime
 import pytz
 import os
@@ -20,11 +20,13 @@ def _inventario_redirect_endpoint(tipo_inv):
 
 @celulares_bp.route('/inventario')
 @login_required
+@permiso_required('inv_ver', 'inv_ingresar', 'inv_editar')
 def inventario():
     return _render_inventario_por_tipo('celulares')
 
 @celulares_bp.route('/tecnologia/inventario')
 @login_required
+@permiso_required('inv_ver', 'inv_ingresar', 'inv_editar')
 def inventario_tecnologia():
     return _render_inventario_por_tipo('tecnologia')
 
@@ -226,7 +228,7 @@ def prestar_celular(id):
             product_id=celular.id,
             local_vecino=local_vecino,
             cantidad=1,
-            precio_maneo=celular.precio_sugerido,
+            precio_maneo=float(celular.obtener_precio_maneo()),
             estado='PENDIENTE'
         )
         db.session.add(nuevo_maneo)
@@ -253,7 +255,7 @@ from sqlalchemy.exc import IntegrityError
 
 @celulares_bp.route('/nuevo', methods=['GET', 'POST'])
 @login_required
-@admin_required
+@admin_or_vendedor_required
 def nuevo_celular():
     tipo_modulo = request.values.get('tipo', 'celulares').strip()
     if tipo_modulo not in ('celulares', 'tecnologia'):
@@ -280,6 +282,9 @@ def nuevo_celular():
         precio_costo_str = request.form.get('precio_costo', '0').replace(',', '')
         precio_sugerido_str = request.form.get('precio_sugerido', '0').replace(',', '')
         precio_minimo_str = request.form.get('precio_minimo', '0').replace(',', '')
+        precio_maneo_str = request.form.get('precio_maneo', '').replace(',', '').replace('.', '').strip()
+        costo_val = float(precio_costo_str) if precio_costo_str else 0.0
+        maneo_val = resolver_precio_maneo(precio_maneo_str, costo_val)
         
         default_disp = 'Computador' if tipo_modulo == 'tecnologia' else 'Celular'
         tipo_dispositivo = request.form.get('tipo_dispositivo', default_disp).strip()
@@ -309,8 +314,9 @@ def nuevo_celular():
             tipo_inventario=tipo_modulo,
             sede=sede,
             cantidad_stock=1, # Siempre 1 porque es un registro único
-            precio_costo=float(precio_costo_str) if precio_costo_str else 0.0,
+            precio_costo=costo_val,
             precio_minimo=float(precio_minimo_str) if precio_minimo_str else 0.0,
+            precio_maneo=maneo_val,
             precio_sugerido=float(precio_sugerido_str) if precio_sugerido_str else 0.0,
             marca=marca,
             modelo_celular=modelo_celular,
@@ -341,7 +347,7 @@ def nuevo_celular():
 
 @celulares_bp.route('/editar/<int:id>', methods=['GET', 'POST'])
 @login_required
-@admin_required
+@permiso_required('inv_editar')
 def editar_celular(id):
     celular = Product.query.get_or_404(id)
     if celular.tipo_inventario not in ('celulares', 'tecnologia'):
@@ -380,9 +386,12 @@ def editar_celular(id):
         precio_costo_str = request.form.get('precio_costo', '0').replace(',', '')
         precio_sugerido_str = request.form.get('precio_sugerido', '0').replace(',', '')
         precio_minimo_str = request.form.get('precio_minimo', '0').replace(',', '')
+        precio_maneo_str = request.form.get('precio_maneo', '').replace(',', '').replace('.', '').strip()
         
-        celular.precio_costo = float(precio_costo_str) if precio_costo_str else 0.0
+        costo_val = float(precio_costo_str) if precio_costo_str else 0.0
+        celular.precio_costo = costo_val
         celular.precio_minimo = float(precio_minimo_str) if precio_minimo_str else 0.0
+        celular.precio_maneo = resolver_precio_maneo(precio_maneo_str, costo_val)
         celular.precio_sugerido = float(precio_sugerido_str) if precio_sugerido_str else 0.0
         
         if 'imagen' in request.files:
@@ -411,7 +420,7 @@ def editar_celular(id):
 
 @celulares_bp.route('/eliminar/<int:id>', methods=['POST'])
 @login_required
-@admin_required
+@permiso_required('inv_editar')
 def eliminar_celular(id):
     celular = Product.query.get_or_404(id)
     if celular.tipo_inventario not in ('celulares', 'tecnologia'):
@@ -561,7 +570,7 @@ def precio_masivo_referencia():
     return redirect(request.referrer or url_for('celulares_bp.inventario'))
 
 def _verificar_acceso_clientes():
-    return current_user.rol in ('admin', 'vendedor', 'bodega', 'vendedor_bodega')
+    return current_user.rol == 'admin' or current_user.tiene_permiso('clientes') or current_user.rol in ('bodega', 'vendedor_bodega')
 
 
 @celulares_bp.route('/clientes')
@@ -1602,6 +1611,7 @@ def exportar_excel():
             'Proveedor': p.proveedor or 'N/A',
             'Precio Costo': float(p.precio_costo or 0),
             'Precio Mínimo': float(p.precio_minimo or 0),
+            'Precio Maneo': float(p.obtener_precio_maneo()),
             'Precio Sugerido': float(p.precio_sugerido or 0),
             'Fecha Ingreso': p.fecha_creacion.strftime('%d/%m/%Y %H:%M') if p.fecha_creacion else 'N/A',
             'Ticket Venta': ticket_id,
@@ -1629,25 +1639,183 @@ def exportar_excel():
     )
 
 
+_CATALOGO_DISPOSITIVOS_EXCEL = {
+    "APPLE": {
+        "iPhone 11": ("Celular", ["Negro (Black)", "Blanco (White)", "Verde (Green - tono menta pastel)", "Amarillo (Yellow)", "Morado / Malva (Purple)", "Rojo ((PRODUCT)RED)"]),
+        "iPhone 11 Pro": ("Celular", ["Gris espacial (Space Gray)", "Plata (Silver)", "Oro (Gold)", "Verde noche (Midnight Green)"]),
+        "iPhone 11 Pro Max": ("Celular", ["Gris espacial (Space Gray)", "Plata (Silver)", "Oro (Gold)", "Verde noche (Midnight Green)"]),
+        "iPhone 12": ("Celular", ["Negro (Black)", "Blanco (White)", "Azul (Blue)", "Verde (Green)", "Morado (Purple - lanzado a mitad de ciclo)", "Rojo ((PRODUCT)RED)"]),
+        "iPhone 12 Pro": ("Celular", ["Grafito (Graphite)", "Plata (Silver)", "Oro (Gold)", "Azul pacífico (Pacific Blue)"]),
+        "iPhone 12 Pro Max": ("Celular", ["Grafito (Graphite)", "Plata (Silver)", "Oro (Gold)", "Azul pacífico (Pacific Blue)"]),
+        "iPhone 13": ("Celular", ["Medianoche (Midnight)", "Blanco estelar (Starlight)", "Azul (Blue)", "Rosa (Pink)", "Verde (Green - lanzado a mitad de ciclo)", "Rojo ((PRODUCT)RED)"]),
+        "iPhone 13 Pro": ("Celular", ["Grafito (Graphite)", "Plata (Silver)", "Oro (Gold)", "Azul Sierra (Sierra Blue)", "Verde alpino (Alpine Green - lanzado a mitad de ciclo)"]),
+        "iPhone 13 Pro Max": ("Celular", ["Grafito (Graphite)", "Plata (Silver)", "Oro (Gold)", "Azul Sierra (Sierra Blue)", "Verde alpino (Alpine Green - lanzado a mitad de ciclo)"]),
+        "iPhone 14": ("Celular", ["Medianoche (Midnight)", "Blanco estelar (Starlight)", "Azul (Blue)", "Morado (Purple)", "Amarillo (Yellow)", "Rojo ((PRODUCT)RED)"]),
+        "iPhone 14 Pro": ("Celular", ["Negro espacial (Space Black)", "Plata (Silver)", "Oro (Gold)", "Morado oscuro (Deep Purple)"]),
+        "iPhone 14 Pro Max": ("Celular", ["Negro espacial (Space Black)", "Plata (Silver)", "Oro (Gold)", "Morado oscuro (Deep Purple)"]),
+        "iPhone 15": ("Celular", ["Negro (Black)", "Azul (Blue)", "Verde (Green)", "Amarillo (Yellow)", "Rosa (Pink)"]),
+        "iPhone 15 Pro": ("Celular", ["Titanio negro (Black Titanium)", "Titanio blanco (White Titanium)", "Titanio azul (Blue Titanium)", "Titanio natural (Natural Titanium)"]),
+        "iPhone 15 Pro Max": ("Celular", ["Titanio negro (Black Titanium)", "Titanio blanco (White Titanium)", "Titanio azul (Blue Titanium)", "Titanio natural (Natural Titanium)"]),
+        "iPhone 16": ("Celular", ["Negro (Black)", "Blanco (White)", "Rosa (Pink)", "Verde azulado (Teal)", "Ultramarino (Ultramarine)"]),
+        "iPhone 16 Plus": ("Celular", ["Negro (Black)", "Blanco (White)", "Rosa (Pink)", "Verde azulado (Teal)", "Ultramarino (Ultramarine)"]),
+        "iPhone 16 Pro": ("Celular", ["Titanio negro (Black Titanium)", "Titanio blanco (White Titanium)", "Titanio natural (Natural Titanium)", "Titanio desierto (Desert Titanium)"]),
+        "iPhone 16 Pro Max": ("Celular", ["Titanio negro (Black Titanium)", "Titanio blanco (White Titanium)", "Titanio natural (Natural Titanium)", "Titanio desierto (Desert Titanium)"]),
+        "iPhone 17": ("Celular", ["Lavanda (Lavender)", "Verde salvia (Sage)", "Azul neblina (Mist Blue)", "Blanco (White)", "Negro (Black)"]),
+        "iPhone 17 Air": ("Celular", ["Azul cielo (Sky Blue)", "Dorado claro (Light Gold)", "Blanco nube (Cloud White)", "Negro espacial (Space Black)"]),
+        "iPhone 17 Pro": ("Celular", ["Naranja cósmico (Cosmic Orange)", "Azul oscuro (Dark Blue)", "Plata (Silver)"]),
+        "iPhone 17 Pro Max": ("Celular", ["Naranja cósmico (Cosmic Orange)", "Azul oscuro (Dark Blue)", "Plata (Silver)"]),
+        "iPhone 18 Pro": ("Celular", ["Negro (Black)", "Plata (Silver)", "Glaciar (Glacier)", "Borgoña (Burgundy)"]),
+        "iPhone 18 Pro Max": ("Celular", ["Negro (Black)", "Plata (Silver)", "Glaciar (Glacier)", "Borgoña (Burgundy)"]),
+        "iPhone 18 Duo": ("Celular", ["Blanco estelar (Starlight)", "Cielo nocturno (Night Sky - azul oscuro)"]),
+        "MacBook Air M5": ("Computador", ["Azul cielo (Sky Blue)", "Medianoche (Midnight)", "Blanco estelar (Starlight)", "Plata (Silver)"]),
+        "MacBook Neo": ("Computador", ["Plata (Silver)", "Rosa nube (Cloud Pink)", "Cítrico (Citrus)", "Índigo (Indigo)"]),
+        "MacBook Pro M5": ("Computador", ["Negro espacial (Space Black)", "Plata (Silver)"]),
+        "AirPods Pro 3": ("Audífonos", ["Blanco (White)"]),
+        "AirPods Serie 4": ("Audífonos", ["Blanco (White)"]),
+        "AirPods Serie 5": ("Audífonos", ["Blanco (White)"]),
+        "Apple Watch Serie 11 42mm": ("Smartwatch", ["Aluminio Negro azabache (Jet Black)", "Aluminio Oro rosa (Rose Gold)", "Aluminio Plata (Silver)", "Aluminio Gris espacial (Space Grey)", "Titanio Natural (Natural)", "Titanio Oro (Gold)", "Titanio Pizarra (Slate)"]),
+        "Apple Watch Serie 11 46mm": ("Smartwatch", ["Aluminio Negro azabache (Jet Black)", "Aluminio Oro rosa (Rose Gold)", "Aluminio Plata (Silver)", "Aluminio Gris espacial (Space Grey)", "Titanio Natural (Natural)", "Titanio Oro (Gold)", "Titanio Pizarra (Slate)"]),
+        "Apple Watch Ultra 3 49mm": ("Smartwatch", ["Titanio natural (Natural Titanium)", "Titanio negro (Black Titanium)"]),
+        "iPad 10ª Gen": ("Tablet", ["Plata (Silver)", "Azul (Blue)", "Rosa (Pink)", "Amarillo (Yellow)"]),
+        "iPad Air M2": ("Tablet", ["Gris espacial (Space Gray)", "Blanco estelar (Starlight)", "Morado (Purple)", "Azul (Blue)"]),
+        "iPad Air M3": ("Tablet", ["Gris espacial (Space Gray)", "Blanco estelar (Starlight)", "Morado (Purple)", "Azul (Blue)"]),
+        "iPad Pro M4": ("Tablet", ["Negro espacial (Space Black)", "Plata (Silver)"]),
+    },
+    "SAMSUNG": {
+        "Galaxy S25 Ultra": ("Celular", ["Titanio Negro (Titanium Black)", "Titanio Gris (Titanium Gray)", "Titanio Plata Azul (Titanium Silverblue)", "Titanio Blanco Plata (Titanium Whitesilver)", "Titanio Negro Intenso (Titanium Jetblack)", "Titanio Verde Jade (Titanium Jadegreen)", "Titanio Oro Rosa (Titanium Pinkgold)"]),
+        "Galaxy S26 Ultra": ("Celular", ["Violeta Cobalto (Cobalt Violet)", "Azul Cielo (Sky Blue)", "Negro (Black)", "Blanco (White)", "Gris (Gray)", "Oro Rosa (Pink Gold)"]),
+        "Galaxy Tab S9": ("Tablet", ["Grafito (Graphite)", "Beige (Beige)"]),
+        "Galaxy Tab S10 Ultra": ("Tablet", ["Gris piedra lunar (Moonstone Gray)", "Plata platino (Platinum Silver)"]),
+    },
+    "RAYBAN": {
+        "Skyler gen 2 shiny black clear": ("Gafas Inteligentes", ["Shiny Black (Clear Lenses)"]),
+        "Wayfarer shiny black trs grey gen 3": ("Gafas Inteligentes", ["Shiny Black (Transitions Grey)"]),
+        "Wayfarer transp black trs aquamarine gen 3": ("Gafas Inteligentes", ["Transparent Black (Transitions Aquamarine)"]),
+        "Wayfarer mette black trs g green gen 3": ("Gafas Inteligentes", ["Matte Black (Transitions G-15 Green)"]),
+        "Aviator transp umber trs jade transition gen 3": ("Gafas Inteligentes", ["Transparent Umber (Transitions Jade)"]),
+        "HSTN clear transition grey": ("Gafas Inteligentes", ["Clear Frame (Transitions Grey)"]),
+        "HSTN brown smoke prizm deep water polarized": ("Gafas Inteligentes", ["Brown Smoke (Prizm Deep Water Polarized)"]),
+        "Skyler shiny black green gen 2": ("Gafas Inteligentes", ["Shiny Black (Classic Green G-15)"]),
+        "Headliner shiny black green gen 2": ("Gafas Inteligentes", ["Shiny Black (Classic Green G-15)"]),
+        "Wayfarer shiny black green gen 2": ("Gafas Inteligentes", ["Shiny Black (Classic Green G-15)"]),
+        "Wayfarer mette black grey gen 3": ("Gafas Inteligentes", ["Matte Black (Classic Grey)"]),
+        "HSTN warm grey prizm ruby": ("Gafas Inteligentes", ["Warm Grey (Prizm Ruby)"]),
+        "HSTN black transition amethyst": ("Gafas Inteligentes", ["Black Frame (Transitions Amethyst)"]),
+        "Aviator shiny black trs green transition gen 3": ("Gafas Inteligentes", ["Shiny Black (Transitions Green)"]),
+    },
+}
+
+
 @celulares_bp.route('/descargar_plantilla')
 @login_required
-@admin_required
+@admin_or_vendedor_required
 def descargar_plantilla():
-    # Definir las cabeceras exactas incluyendo TIPO DISPOSITIVO
-    columnas = ['TIPO DISPOSITIVO', 'MARCA', 'REFERENCIA', 'CAPACIDAD', 'BATERIA', 'COLOR', 'IMEI 1', 'IMEI 2', 'PROVEEDOR', 'INVENTARIO', 'COSTO', 'P. MINIMO', 'P. SUGERIDO']
+    from openpyxl.styles import Font, PatternFill, Alignment
+    from openpyxl.worksheet.datavalidation import DataValidation
+
+    tipo_modulo = request.args.get('tipo', 'celulares').strip()
+    if tipo_modulo not in ('celulares', 'tecnologia'):
+        tipo_modulo = 'celulares'
+
+    columnas = ['TIPO DISPOSITIVO', 'MARCA', 'REFERENCIA', 'CAPACIDAD', 'BATERIA', 'COLOR', 'IMEI 1', 'IMEI 2', 'PROVEEDOR', 'INVENTARIO', 'COSTO', 'P. MINIMO', 'P. MANEO', 'P. SUGERIDO']
     df = pd.DataFrame(columns=columnas)
-    
-    # Crear un buffer en memoria
+
+    sheet_main = 'Plantilla Tecnologia' if tipo_modulo == 'tecnologia' else 'Plantilla Celulares'
+    filename = 'plantilla_tecnologia.xlsx' if tipo_modulo == 'tecnologia' else 'plantilla_celulares.xlsx'
+
+    # Construir listas estrictamente separadas por inventario (sin INDIRECT para compatibilidad total con Excel Web, PC y móvil)
+    if tipo_modulo == 'tecnologia':
+        tipos_disp = ['Computador', 'Tablet', 'Gafas Inteligentes', 'Smartwatch', 'Audífonos', 'Consola', 'Otro']
+    else:
+        tipos_disp = ['Celular']
+
+    marcas = []
+    referencias = []
+    colores_unicos = []
+    colores_seen = set()
+    for marca_nombre, modelos_dict in _CATALOGO_DISPOSITIVOS_EXCEL.items():
+        tiene_del_modulo = False
+        for mod_nombre, (mod_tipo, mod_colores) in modelos_dict.items():
+            es_cel = (mod_tipo == 'Celular')
+            incluir = (not es_cel) if tipo_modulo == 'tecnologia' else es_cel
+            if not incluir:
+                continue
+            tiene_del_modulo = True
+            referencias.append(mod_nombre)
+            for col in mod_colores:
+                if col not in colores_seen:
+                    colores_seen.add(col)
+                    colores_unicos.append(col)
+        if tiene_del_modulo:
+            marcas.append(marca_nombre)
+
+    if tipo_modulo == 'tecnologia':
+        capacidades = ['64GB', '128GB', '256GB', '512GB', '1TB', '2TB', '8GB RAM / 256GB', '16GB RAM / 512GB', 'N/A']
+    else:
+        capacidades = ['64GB', '128GB', '256GB', '512GB', '1TB']
+    estados_inv = ['Nuevo', 'Semi Nuevo', 'Usado', 'Exhibición']
+
     output = io.BytesIO()
     with pd.ExcelWriter(output, engine='openpyxl') as writer:
-        df.to_excel(writer, index=False, sheet_name='Plantilla Celulares')
-    
+        df.to_excel(writer, index=False, sheet_name=sheet_main)
+        wb = writer.book
+        ws = writer.sheets[sheet_main]
+
+        # Hoja oculta de catálogo con listas directas compatibles con Excel Online, escritorio y celular
+        ws_cat = wb.create_sheet(title='Catalogo')
+        ws_cat.sheet_state = 'hidden'
+        cat_headers = ['TIPO DISPOSITIVO', 'MARCA', 'REFERENCIA', 'CAPACIDAD', 'COLOR', 'INVENTARIO']
+        for c_idx, h in enumerate(cat_headers, start=1):
+            ws_cat.cell(row=1, column=c_idx, value=h)
+
+        listas_cat = [tipos_disp, marcas, referencias, capacidades, colores_unicos, estados_inv]
+        for c_idx, items in enumerate(listas_cat, start=1):
+            for r_idx, val in enumerate(items, start=2):
+                ws_cat.cell(row=r_idx, column=c_idx, value=val)
+
+        # Estilo de cabecera en hoja principal
+        header_fill = PatternFill(start_color='0F172A', end_color='0F172A', fill_type='solid')
+        header_font = Font(color='FFFFFF', bold=True, size=10)
+        for col_idx in range(1, len(columnas) + 1):
+            cell = ws.cell(row=1, column=col_idx)
+            cell.fill = header_fill
+            cell.font = header_font
+            cell.alignment = Alignment(horizontal='center', vertical='center')
+            col_letter = cell.column_letter
+            ws.column_dimensions[col_letter].width = 20 if col_idx in (1, 2, 3, 6, 7, 8, 9) else 15
+        ws.freeze_panes = 'A2'
+
+        # Validaciones directas con advertencia suave (permite escribir nuevas marcas/modelos manualmente)
+        validaciones = [
+            ('A2:A500', f"Catalogo!$A$2:$A${len(tipos_disp) + 1}", 'Tipo de dispositivo', 'Elige un tipo del módulo o escribe otro manualmente.'),
+            ('B2:B500', f"Catalogo!$B$2:$B${len(marcas) + 1}", 'Marca estandarizada', 'Elige una marca del módulo o escribe una nueva respetando mayúsculas.'),
+            ('C2:C500', f"Catalogo!$C$2:$C${len(referencias) + 1}", 'Referencia / Modelo', 'Solo incluye modelos de este inventario. También puedes escribir otro manualmente.'),
+            ('D2:D500', f"Catalogo!$D$2:$D${len(capacidades) + 1}", 'Capacidad / RAM', 'Elige una capacidad estándar o escribe otra (ej: 8GB RAM).'),
+            ('F2:F500', f"Catalogo!$E$2:$E${len(colores_unicos) + 1}", 'Color estandarizado', 'Elige un color estándar o escribe otro manualmente.'),
+            ('J2:J500', f"Catalogo!$F$2:$F${len(estados_inv) + 1}", 'Estado / Inventario', 'Elige Nuevo, Semi Nuevo, Usado o escribe otro.'),
+        ]
+        for rango, formula, titulo, mensaje in validaciones:
+            dv = DataValidation(
+                type='list',
+                formula1=formula,
+                allow_blank=True,
+                errorStyle='warning',
+                promptTitle=titulo,
+                prompt=mensaje,
+                errorTitle='Valor personalizado',
+                error='Este valor no está en el catálogo sugerido. Puedes continuar si estás seguro de la ortografía.'
+            )
+            dv.showInputMessage = True
+            dv.showErrorMessage = True
+            ws.add_data_validation(dv)
+            dv.add(rango)
+
     output.seek(0)
-    return send_file(output, download_name='plantilla_celulares.xlsx', as_attachment=True, mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    return send_file(output, download_name=filename, as_attachment=True, mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
 
 @celulares_bp.route('/importar_excel', methods=['POST'])
 @login_required
-@admin_required
+@admin_or_vendedor_required
 def importar_excel():
     tipo_modulo = request.form.get('tipo_modulo', 'celulares').strip()
     if tipo_modulo not in ('celulares', 'tecnologia'):
@@ -1672,7 +1840,7 @@ def importar_excel():
         # Limpiar nombres de columnas (quitar espacios extra y pasarlas a mayúsculas)
         df.columns = df.columns.str.strip().str.upper()
         
-        columnas_esperadas = ['MARCA', 'REFERENCIA', 'CAPACIDAD', 'BATERIA', 'COLOR', 'IMEI 1', 'IMEI 2', 'PROVEEDOR', 'INVENTARIO', 'COSTO', 'P. MINIMO', 'P. SUGERIDO']
+        columnas_esperadas = ['MARCA', 'REFERENCIA', 'CAPACIDAD', 'BATERIA', 'COLOR', 'IMEI 1', 'IMEI 2', 'PROVEEDOR', 'INVENTARIO', 'COSTO', 'P. MINIMO', 'P. MANEO', 'P. SUGERIDO']
         
         for col in columnas_esperadas:
             if col not in df.columns:
@@ -1719,8 +1887,17 @@ def importar_excel():
             else:
                 tipo_disp = tipo_disp_raw
 
-            marca = str(row['MARCA']).strip()
-            referencia = str(row['REFERENCIA']).strip()
+            marca_raw = str(row['MARCA']).strip()
+            marca_norm_map = {'APPLE': 'APPLE', 'SAMSUNG': 'SAMSUNG', 'RAYBAN': 'RAYBAN', 'RAY-BAN': 'RAYBAN', 'RAY BAN': 'RAYBAN'}
+            marca = marca_norm_map.get(marca_raw.upper(), marca_raw.upper() if marca_raw else '')
+
+            referencia_raw = str(row['REFERENCIA']).strip()
+            ref_lookup = {
+                m.lower(): m
+                for mods in _CATALOGO_DISPOSITIVOS_EXCEL.values()
+                for m in mods.keys()
+            }
+            referencia = ref_lookup.get(referencia_raw.lower(), referencia_raw)
             memoria = str(row['CAPACIDAD']).strip()
             bateria_raw = str(row['BATERIA']).strip()
             bateria = bateria_raw
@@ -1734,7 +1911,14 @@ def importar_excel():
                             bateria = f"{int(val)}%"
                     except ValueError:
                         pass
-            color = str(row['COLOR']).strip()
+            color_raw = str(row['COLOR']).strip()
+            color_lookup = {
+                c.lower(): c
+                for mods in _CATALOGO_DISPOSITIVOS_EXCEL.values()
+                for _, cols in mods.values()
+                for c in cols
+            }
+            color = color_lookup.get(color_raw.lower(), color_raw)
             
             imei2 = str(row['IMEI 2']).strip()
             if imei2.endswith('.0'):
@@ -1755,6 +1939,7 @@ def importar_excel():
                     
             costo = clean_price(row['COSTO'])
             minimo = clean_price(row['P. MINIMO'])
+            maneo = resolver_precio_maneo(clean_price(row['P. MANEO']), costo)
             sugerido = clean_price(row['P. SUGERIDO'])
             
             if tipo_disp:
@@ -1771,6 +1956,7 @@ def importar_excel():
                 cantidad_stock=1,
                 precio_costo=costo,
                 precio_minimo=minimo,
+                precio_maneo=maneo,
                 precio_sugerido=sugerido,
                 marca=marca,
                 modelo_celular=referencia,
@@ -2005,7 +2191,10 @@ def trazabilidad():
 
 
 def _verificar_acceso_cambios():
-    return current_user.rol in ['admin', 'vendedor']
+    return current_user.rol == 'admin' or current_user.tiene_permiso('cambios')
+
+
+_CAMBIO_ESTADOS_PENDIENTES = ('EN_ESPERA', 'ESPERANDO_ENTREGAR', 'ENTREGADO_ESPERA_RECIBIR')
 
 
 @celulares_bp.route('/cambios', methods=['GET'])
@@ -2015,8 +2204,16 @@ def cambios():
         flash('Acceso denegado.', 'danger')
         return redirect(url_for('index'))
 
-    en_espera = CambioCelular.query.filter_by(estado='EN_ESPERA').order_by(CambioCelular.fecha_registro.desc()).all()
-    historial = CambioCelular.query.filter(CambioCelular.estado != 'EN_ESPERA').order_by(CambioCelular.fecha_resolucion.desc()).limit(100).all()
+    en_espera = CambioCelular.query.filter(
+        CambioCelular.estado.in_(_CAMBIO_ESTADOS_PENDIENTES)
+    ).order_by(CambioCelular.fecha_registro.desc()).all()
+    historial = CambioCelular.query.filter(
+        ~CambioCelular.estado.in_(_CAMBIO_ESTADOS_PENDIENTES)
+    ).order_by(CambioCelular.fecha_resolucion.desc()).limit(100).all()
+
+    esperando_entregar_count = sum(1 for c in en_espera if c.estado == 'ESPERANDO_ENTREGAR')
+    esperando_recibir_count = len(en_espera) - esperando_entregar_count
+    abrir_ingresar_id = request.args.get('abrir_ingresar', type=int)
 
     celulares_activos = Product.query.filter(
         Product.tipo_inventario == 'celulares',
@@ -2028,7 +2225,10 @@ def cambios():
         'celulares/cambios.html',
         en_espera=en_espera,
         historial=historial,
-        celulares_activos=celulares_activos
+        celulares_activos=celulares_activos,
+        esperando_entregar_count=esperando_entregar_count,
+        esperando_recibir_count=esperando_recibir_count,
+        abrir_ingresar_id=abrir_ingresar_id
     )
 
 
@@ -2044,6 +2244,9 @@ def nuevo_cambio():
     persona_documento = request.form.get('persona_documento', '').strip() or None
     persona_telefono = request.form.get('persona_telefono', '').strip() or None
     observaciones = request.form.get('observaciones', '').strip() or None
+    estado_inicial = request.form.get('estado_inicial', 'ENTREGADO_ESPERA_RECIBIR').strip()
+    if estado_inicial not in ('ESPERANDO_ENTREGAR', 'ENTREGADO_ESPERA_RECIBIR'):
+        estado_inicial = 'ENTREGADO_ESPERA_RECIBIR'
 
     if not product_id or not str(product_id).isdigit() or not persona_nombre:
         flash('Debes seleccionar un celular del inventario activo e indicar la persona que lo recibe.', 'danger')
@@ -2065,27 +2268,59 @@ def nuevo_cambio():
             persona_documento=persona_documento,
             persona_telefono=persona_telefono,
             observaciones=observaciones,
-            estado='EN_ESPERA',
+            estado=estado_inicial,
             usuario_id=current_user.id
         )
         db.session.add(nuevo_reg)
         db.session.flush()
 
+        etiqueta_mov = 'Por entregar' if estado_inicial == 'ESPERANDO_ENTREGAR' else 'Entregado - Esperando recibir equipo'
         ajuste = StockAdjustment(
             product_id=producto.id,
             admin_id=current_user.id,
-            tipo_movimiento=f"Salida por Cambio #{nuevo_reg.id} ({persona_nombre})",
+            tipo_movimiento=f"Cambio #{nuevo_reg.id} ({persona_nombre} · {etiqueta_mov})",
             stock_anterior=stock_anterior,
             stock_nuevo=producto.cantidad_stock
         )
         db.session.add(ajuste)
         db.session.commit()
-        flash(f'Cambio #{nuevo_reg.id} registrado. "{producto.nombre}" quedó en lista de espera.', 'success')
+        if estado_inicial == 'ESPERANDO_ENTREGAR':
+            flash(f'Cambio #{nuevo_reg.id} registrado. "{producto.nombre}" quedó a la espera de entregar al cliente.', 'success')
+        else:
+            flash(f'Cambio #{nuevo_reg.id} marcado como ENTREGADO. Queda pendiente recibir el otro equipo e ingresarlo a inventario.', 'success')
     except Exception as e:
         db.session.rollback()
         flash(f'Error al registrar el cambio: {str(e)}', 'danger')
 
     return redirect(url_for('celulares_bp.cambios'))
+
+
+@celulares_bp.route('/cambios/entregar/<int:id>', methods=['POST'])
+@login_required
+def entregar_cambio(id):
+    if not _verificar_acceso_cambios():
+        flash('Acceso denegado.', 'danger')
+        return redirect(url_for('index'))
+
+    cambio = CambioCelular.query.get_or_404(id)
+    if cambio.estado != 'ESPERANDO_ENTREGAR':
+        flash('Este cambio no está pendiente de entrega.', 'warning')
+        return redirect(url_for('celulares_bp.cambios'))
+
+    ingresar_ahora = request.form.get('ingresar_ahora') == '1'
+    try:
+        cambio.estado = 'ENTREGADO_ESPERA_RECIBIR'
+        db.session.commit()
+        if ingresar_ahora:
+            flash(f'Cambio #{cambio.id} entregado. Ahora ingresa el equipo recibido al inventario.', 'success')
+            return redirect(url_for('celulares_bp.cambios', abrir_ingresar=cambio.id))
+        flash(f'Cambio #{cambio.id} marcado como ENTREGADO. Queda a la espera de recibir el equipo e ingresarlo a inventario.', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error al marcar la entrega: {str(e)}', 'danger')
+
+    return redirect(url_for('celulares_bp.cambios'))
+
 
 @celulares_bp.route('/cambios/devolver/<int:id>', methods=['POST'])
 @login_required
@@ -2094,10 +2329,11 @@ def devolver_cambio(id):
         flash('Acceso denegado.', 'danger')
         return redirect(url_for('index'))
 
-    cambio = CambioCelular.query.get_or_404(id)
-    if cambio.estado != 'EN_ESPERA':
+    cambio_dev = CambioCelular.query.get_or_404(id)
+    if cambio_dev.estado not in _CAMBIO_ESTADOS_PENDIENTES:
         flash('Este registro de cambio ya fue resuelto anteriormente.', 'warning')
         return redirect(url_for('celulares_bp.cambios'))
+    cambio = cambio_dev
     producto = Product.query.with_for_update().get(cambio.product_id)
     if not producto:
         flash('No se encontró el celular asociado en la base de datos.', 'danger')
@@ -2140,8 +2376,11 @@ def dar_otro_cambio(id):
         return redirect(url_for('index'))
 
     cambio = CambioCelular.query.get_or_404(id)
-    if cambio.estado != 'EN_ESPERA':
+    if cambio.estado not in _CAMBIO_ESTADOS_PENDIENTES:
         flash('Este registro de cambio ya fue resuelto anteriormente.', 'warning')
+        return redirect(url_for('celulares_bp.cambios'))
+    if cambio.estado == 'ESPERANDO_ENTREGAR':
+        flash('Primero debes marcar el cambio como Entregado antes de ingresar el equipo recibido al inventario.', 'warning')
         return redirect(url_for('celulares_bp.cambios'))
     marca = request.form.get('marca', '').strip()
     modelo_celular = request.form.get('modelo_celular', '').strip()
@@ -2170,6 +2409,9 @@ def dar_otro_cambio(id):
         precio_costo_str = request.form.get('precio_costo', '0').replace(',', '').replace('.', '').strip()
         precio_sugerido_str = request.form.get('precio_sugerido', '0').replace(',', '').replace('.', '').strip()
         precio_minimo_str = request.form.get('precio_minimo', '0').replace(',', '').replace('.', '').strip()
+        precio_maneo_str = request.form.get('precio_maneo', '').replace(',', '').replace('.', '').strip()
+        costo_val = float(precio_costo_str) if precio_costo_str else 0.0
+        maneo_val = resolver_precio_maneo(precio_maneo_str, costo_val)
 
         if tipo_dispositivo and tipo_dispositivo != 'Otro':
             nombre_completo = f"{tipo_dispositivo} {marca} {modelo_celular} {color} {memoria}".strip()
@@ -2195,8 +2437,9 @@ def dar_otro_cambio(id):
             sku=sku_base,
             tipo_inventario='celulares',
             cantidad_stock=1,
-            precio_costo=float(precio_costo_str) if precio_costo_str else 0.0,
+            precio_costo=costo_val,
             precio_minimo=float(precio_minimo_str) if precio_minimo_str else 0.0,
+            precio_maneo=maneo_val,
             precio_sugerido=float(precio_sugerido_str) if precio_sugerido_str else 0.0,
             marca=marca,
             modelo_celular=modelo_celular,

@@ -2,8 +2,8 @@ import os
 from werkzeug.utils import secure_filename
 from flask import current_app, Blueprint, render_template, request, redirect, url_for, flash, abort, send_file, jsonify
 from flask_login import login_required, current_user
-from models import db, Product, StockAdjustment, ProductVariant, SEDE_BODEGA
-from decorators import admin_required, admin_or_bodega_required
+from models import db, Product, StockAdjustment, ProductVariant, SEDE_BODEGA, resolver_precio_maneo
+from decorators import admin_required, admin_or_bodega_required, inventory_read_required, admin_or_vendedor_required, permiso_required
 import pandas as pd
 from io import BytesIO
 
@@ -11,16 +11,20 @@ inventory_bp = Blueprint('inventory_bp', __name__)
 
 @inventory_bp.route('/', methods=['GET'])
 @login_required
-@admin_or_bodega_required
+@inventory_read_required
 def index():
     tipo = 'bodega' if current_user.rol == 'bodega' else 'tienda'
     sede_filtro = request.args.get('sede', '').strip()
+    q_filtro = request.args.get('q', '').strip()
     page = request.args.get('page', 1, type=int)
     per_page = 20
 
     base_q = Product.query.filter_by(tipo_inventario=tipo)
     if sede_filtro:
         base_q = base_q.filter_by(sede=sede_filtro)
+    if q_filtro:
+        from sqlalchemy import or_
+        base_q = base_q.filter(or_(Product.sku.ilike(f'%{q_filtro}%'), Product.nombre.ilike(f'%{q_filtro}%')))
 
     # Paginación del listado principal
     paginacion = base_q.order_by(Product.nombre).paginate(
@@ -60,12 +64,13 @@ def index():
         valor_costo=valor_costo,
         valor_sugerido=valor_sugerido,
         total_unidades_fisicas=total_unidades_fisicas,
-        sede_filtro=sede_filtro
+        sede_filtro=sede_filtro,
+        q_filtro=q_filtro
     )
 
 @inventory_bp.route('/nuevo', methods=['GET', 'POST'])
 @login_required
-@admin_or_bodega_required
+@permiso_required('inv_ingresar', 'inv_editar')
 def nuevo():
     if request.method == 'POST':
         # --- Manejo de Imagen ---
@@ -89,12 +94,15 @@ def nuevo():
         v_stocks = request.form.getlist('v_stock[]')
         v_costos = request.form.getlist('v_costo[]')
         v_mins = request.form.getlist('v_min[]')
+        v_maneos = request.form.getlist('v_maneo[]')
         v_sugs = request.form.getlist('v_sug[]')
 
         # Si hay variantes, el stock base del producto maestro se ignora o se pone en 0
         stock_base = 0 if v_nombres else int(request.form.get('cantidad_stock') or 0)
 
         sede_val = (request.form.get('sede') or SEDE_BODEGA).strip()
+        costo_base = float(request.form.get('precio_costo') or 0.0)
+        maneo_base = resolver_precio_maneo(request.form.get('precio_maneo'), costo_base)
 
         nuevo_prod = Product(
             sku=request.form.get('sku').strip(),
@@ -102,8 +110,9 @@ def nuevo():
             tipo_inventario=tipo,
             sede=sede_val,
             cantidad_stock=stock_base,
-            precio_costo=float(request.form.get('precio_costo') or 0.0),
+            precio_costo=costo_base,
             precio_minimo=float(request.form.get('precio_minimo') or 0.0),
+            precio_maneo=maneo_base,
             precio_sugerido=float(request.form.get('precio_sugerido') or 0.0),
             imagen=imagen_filename,
             observacion=request.form.get('observacion')
@@ -116,12 +125,16 @@ def nuevo():
             # Crear variantes si existen
             for i in range(len(v_nombres)):
                 if not v_nombres[i]: continue
+                costo_v = float(v_costos[i]) if v_costos[i] else nuevo_prod.precio_costo
+                maneo_raw_v = v_maneos[i] if i < len(v_maneos) else None
+                maneo_v = float(maneo_raw_v) if maneo_raw_v and float(maneo_raw_v) > 0 else resolver_precio_maneo(nuevo_prod.precio_maneo, costo_v)
                 nueva_v = ProductVariant(
                     product_id=nuevo_prod.id,
                     nombre_variante=v_nombres[i],
                     cantidad_stock=int(v_stocks[i] or 0),
-                    precio_costo=float(v_costos[i]) if v_costos[i] else nuevo_prod.precio_costo,
+                    precio_costo=costo_v,
                     precio_minimo=float(v_mins[i]) if v_mins[i] else nuevo_prod.precio_minimo,
+                    precio_maneo=maneo_v,
                     precio_sugerido=float(v_sugs[i]) if v_sugs[i] else nuevo_prod.precio_sugerido
                 )
                 db.session.add(nueva_v)
@@ -149,7 +162,7 @@ def nuevo():
 
 @inventory_bp.route('/editar/<int:id>', methods=['GET', 'POST'])
 @login_required
-@admin_or_bodega_required
+@permiso_required('inv_editar')
 def editar_producto(id):
     # get_or_404 protege la ruta en caso de que se envíe un ID inexistente en la URL
     producto = Product.query.get_or_404(id)
@@ -185,8 +198,10 @@ def editar_producto(id):
         producto.nombre = request.form.get('nombre').strip()
         if request.form.get('sede'):
             producto.sede = request.form.get('sede').strip()
-        producto.precio_costo = float(request.form.get('precio_costo') or 0.0)
+        costo_base = float(request.form.get('precio_costo') or 0.0)
+        producto.precio_costo = costo_base
         producto.precio_minimo = float(request.form.get('precio_minimo') or 0.0)
+        producto.precio_maneo = resolver_precio_maneo(request.form.get('precio_maneo'), costo_base)
         producto.precio_sugerido = float(request.form.get('precio_sugerido') or 0.0)
         producto.observacion = request.form.get('observacion')
         
@@ -196,6 +211,7 @@ def editar_producto(id):
         v_stocks = request.form.getlist('v_stock[]')
         v_costos = request.form.getlist('v_costo[]')
         v_mins = request.form.getlist('v_min[]')
+        v_maneos = request.form.getlist('v_maneo[]')
         v_sugs = request.form.getlist('v_sug[]')
 
         ids_en_formulario = [int(vid) for vid in v_ids if vid]
@@ -220,6 +236,8 @@ def editar_producto(id):
                 stock_v = int(v_stocks[i] or 0)
                 costo_v = float(v_costos[i]) if v_costos[i] else producto.precio_costo
                 min_v = float(v_mins[i]) if v_mins[i] else producto.precio_minimo
+                maneo_raw_v = v_maneos[i] if i < len(v_maneos) else None
+                maneo_v = float(maneo_raw_v) if maneo_raw_v and float(maneo_raw_v) > 0 else resolver_precio_maneo(producto.precio_maneo, costo_v)
                 sug_v = float(v_sugs[i]) if v_sugs[i] else producto.precio_sugerido
 
                 if vid:
@@ -230,6 +248,7 @@ def editar_producto(id):
                         v_obj.cantidad_stock = stock_v
                         v_obj.precio_costo = costo_v
                         v_obj.precio_minimo = min_v
+                        v_obj.precio_maneo = maneo_v
                         v_obj.precio_sugerido = sug_v
                 else:
                     # Crear nueva
@@ -239,6 +258,7 @@ def editar_producto(id):
                         cantidad_stock=stock_v,
                         precio_costo=costo_v,
                         precio_minimo=min_v,
+                        precio_maneo=maneo_v,
                         precio_sugerido=sug_v
                     )
                     db.session.add(nueva_v)
@@ -281,18 +301,18 @@ def historial_ajustes():
 
 @inventory_bp.route('/ver/<int:id>', methods=['GET'])
 @login_required
-@admin_or_bodega_required
+@inventory_read_required
 def ver_producto(id):
     producto = Product.query.get_or_404(id)
     tipo = 'bodega' if current_user.rol == 'bodega' else 'tienda'
-    if producto.tipo_inventario != tipo:
+    if current_user.rol != 'admin' and producto.tipo_inventario != tipo:
         abort(403)
     ajustes = StockAdjustment.query.filter_by(product_id=id).order_by(StockAdjustment.fecha_ajuste.desc()).all()
     return render_template('inventory/ver.html', producto=producto, ajustes=ajustes)
 
 @inventory_bp.route('/eliminar/<int:id>', methods=['POST'])
 @login_required
-@admin_or_bodega_required
+@permiso_required('inv_editar')
 def eliminar_producto(id):
     producto = Product.query.get_or_404(id)
     tipo = 'bodega' if current_user.rol == 'bodega' else 'tienda'
@@ -341,18 +361,23 @@ def agregar_variante(id):
     
     precio_costo_req = request.form.get('precio_costo')
     precio_minimo_req = request.form.get('precio_minimo')
+    precio_maneo_req = request.form.get('precio_maneo')
     precio_sugerido_req = request.form.get('precio_sugerido')
 
     if not nombre_variante:
         flash('El nombre de la variante es obligatorio.', 'danger')
         return redirect(url_for('inventory_bp.index'))
 
+    costo_v = float(precio_costo_req) if precio_costo_req else producto.precio_costo
+    maneo_v = float(precio_maneo_req) if precio_maneo_req and float(precio_maneo_req) > 0 else resolver_precio_maneo(producto.precio_maneo, costo_v)
+
     nueva_variante = ProductVariant(
         product_id=producto.id,
         nombre_variante=nombre_variante,
         cantidad_stock=cantidad_stock,
-        precio_costo=float(precio_costo_req) if precio_costo_req else producto.precio_costo,
+        precio_costo=costo_v,
         precio_minimo=float(precio_minimo_req) if precio_minimo_req else producto.precio_minimo,
+        precio_maneo=maneo_v,
         precio_sugerido=float(precio_sugerido_req) if precio_sugerido_req else producto.precio_sugerido
     )
     try:
@@ -398,10 +423,13 @@ def editar_variante(id):
     
     precio_costo_req = request.form.get('precio_costo')
     precio_minimo_req = request.form.get('precio_minimo')
+    precio_maneo_req = request.form.get('precio_maneo')
     precio_sugerido_req = request.form.get('precio_sugerido')
     
     if precio_costo_req: variante.precio_costo = float(precio_costo_req)
     if precio_minimo_req: variante.precio_minimo = float(precio_minimo_req)
+    if precio_maneo_req is not None and str(precio_maneo_req).strip() != '':
+        variante.precio_maneo = resolver_precio_maneo(precio_maneo_req, variante.precio_costo or 0)
     if precio_sugerido_req: variante.precio_sugerido = float(precio_sugerido_req)
     
     try:
@@ -432,6 +460,7 @@ def editar_variantes_masivo(producto_id):
     sumas = request.form.getlist('cantidad_sumar[]')
     costos = request.form.getlist('precio_costo[]')
     minimos = request.form.getlist('precio_minimo[]')
+    maneos = request.form.getlist('precio_maneo[]')
     sugs = request.form.getlist('precio_sugerido[]')
     
     cambios_realizados = 0
@@ -468,6 +497,9 @@ def editar_variantes_masivo(producto_id):
                 cambios_realizados += 1
             if minimos[i] and float(minimos[i]) != variante.precio_minimo:
                 variante.precio_minimo = float(minimos[i])
+                cambios_realizados += 1
+            if i < len(maneos) and maneos[i] != '' and float(maneos[i]) != float(variante.precio_maneo or 0):
+                variante.precio_maneo = resolver_precio_maneo(maneos[i], variante.precio_costo or 0)
                 cambios_realizados += 1
             if sugs[i] and float(sugs[i]) != variante.precio_sugerido:
                 variante.precio_sugerido = float(sugs[i])
@@ -527,25 +559,61 @@ def eliminar_variante(id):
 
 @inventory_bp.route('/plantilla-importacion')
 @login_required
-@admin_or_bodega_required
+@permiso_required('inv_ingresar', 'inv_editar')
 def descargar_plantilla():
+    from openpyxl.styles import Font, PatternFill, Alignment
+    from openpyxl.worksheet.datavalidation import DataValidation
+
     # Crear un DataFrame de estructura requerida
-    df = pd.DataFrame(columns=['sku', 'nombre', 'subcategoria', 'cantidad_stock', 'precio_costo', 'precio_minimo', 'precio_sugerido', 'observacion'])
-    
+    df = pd.DataFrame(columns=['sku', 'nombre', 'subcategoria', 'cantidad_stock', 'precio_costo', 'precio_minimo', 'precio_maneo', 'precio_sugerido', 'observacion'])
+
     # Filas de ejemplo para guiar al usuario
-    df.loc[0] = ['SKU-EJEMPLO-01', 'Audífonos Bluetooth Inalambricos', '', 50, 10000, 14000, 20000, 'Producto sencillo sin variantes']
-    df.loc[1] = ['SKU-EJEMPLO-02', 'Cargador Original Carga Rápida', 'Color Negro', 100, 5000, 7500, 12000, 'Ejemplo de Variante/Subcategoría']
-    df.loc[2] = ['SKU-EJEMPLO-02', 'Cargador Original Carga Rápida', 'Color Blanco', 30, 5000, 7500, 12000, 'Se agrupará al mismo SKU']
-    
+    df.loc[0] = ['SKU-EJEMPLO-01', 'Audífonos Bluetooth Inalambricos', '', 50, 10000, 14000, 12000, 20000, 'Producto sencillo sin variantes']
+    df.loc[1] = ['SKU-EJEMPLO-02', 'Cargador Original Carga Rápida', 'Color Negro', 100, 5000, 7500, 6000, 12000, 'Ejemplo de Variante/Subcategoría']
+    df.loc[2] = ['SKU-EJEMPLO-02', 'Cargador Original Carga Rápida', 'Color Blanco', 30, 5000, 7500, 6000, 12000, 'Se agrupará al mismo SKU']
+
     output = BytesIO()
-    df.to_excel(output, index=False, engine='openpyxl')
+    with pd.ExcelWriter(output, engine='openpyxl') as writer:
+        df.to_excel(writer, index=False, sheet_name='Plantilla Accesorios')
+        wb = writer.book
+        ws = writer.sheets['Plantilla Accesorios']
+
+        ws_cat = wb.create_sheet(title='Catalogo')
+        ws_cat.sheet_state = 'hidden'
+        subcats = ['Única', 'Original', 'Genérico', 'Color Negro', 'Color Blanco', 'Color Azul', 'Tipo C', 'Lightning', 'Micro USB', 'Silicone Case']
+        ws_cat.cell(row=1, column=1, value='SUBCATEGORIA')
+        for r_idx, val in enumerate(subcats, start=2):
+            ws_cat.cell(row=r_idx, column=1, value=val)
+
+        header_fill = PatternFill(start_color='0F172A', end_color='0F172A', fill_type='solid')
+        header_font = Font(color='FFFFFF', bold=True, size=10)
+        for col_idx in range(1, 10):
+            cell = ws.cell(row=1, column=col_idx)
+            cell.fill = header_fill
+            cell.font = header_font
+            cell.alignment = Alignment(horizontal='center', vertical='center')
+            ws.column_dimensions[cell.column_letter].width = 24 if col_idx in (2, 3, 9) else 16
+        ws.freeze_panes = 'A2'
+
+        dv_sub = DataValidation(
+            type='list',
+            formula1=f"Catalogo!$A$2:$A${len(subcats) + 1}",
+            allow_blank=True,
+            errorStyle='warning',
+            promptTitle='Subcategoría / Variante',
+            prompt='Opcional: elige una variante común o escribe otra manualmente.'
+        )
+        dv_sub.showInputMessage = True
+        dv_sub.showErrorMessage = True
+        ws.add_data_validation(dv_sub)
+        dv_sub.add('C2:C500')
+
     output.seek(0)
-    
-    return send_file(output, download_name="plantilla_importacion.xlsx", as_attachment=True)
+    return send_file(output, download_name="plantilla_importacion.xlsx", as_attachment=True, mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
 
 @inventory_bp.route('/importar', methods=['POST'])
 @login_required
-@admin_or_bodega_required
+@permiso_required('inv_ingresar', 'inv_editar')
 def importar_inventario():
     if 'archivo' not in request.files:
         flash('No se seleccionó ningún archivo.', 'danger')
@@ -567,7 +635,7 @@ def importar_inventario():
         else:
             df = pd.read_excel(archivo)
             
-        required_cols = ['sku', 'nombre', 'cantidad_stock', 'precio_costo', 'precio_minimo', 'precio_sugerido', 'observacion']
+        required_cols = ['sku', 'nombre', 'cantidad_stock', 'precio_costo', 'precio_minimo', 'precio_maneo', 'precio_sugerido', 'observacion']
         
         # Limpieza de encabezados para evitar problemas por mayúsculas o espacios accidentales
         df.columns = [str(c).strip().lower() for c in df.columns]
@@ -583,6 +651,7 @@ def importar_inventario():
         tipo = 'bodega' if current_user.rol == 'bodega' else 'tienda'
         creados = 0
         actualizados = 0
+        omitidos_vendedor = 0
         
         for idx, row in df.iterrows():
             sku_raw = str(row['sku']).strip()
@@ -593,6 +662,7 @@ def importar_inventario():
             cant = int(row['cantidad_stock']) if pd.notna(row['cantidad_stock']) else 0
             costo = float(row['precio_costo']) if pd.notna(row['precio_costo']) else 0.0
             minimo = float(row['precio_minimo']) if pd.notna(row['precio_minimo']) else 0.0
+            maneo = resolver_precio_maneo(row['precio_maneo'] if pd.notna(row['precio_maneo']) else None, costo)
             sugerido = float(row['precio_sugerido']) if pd.notna(row['precio_sugerido']) else 0.0
             nombre_val = str(row['nombre']).strip()
             
@@ -606,6 +676,9 @@ def importar_inventario():
             prod = Product.query.filter_by(sku=sku_raw, tipo_inventario=tipo).first()
             
             if prod:
+                if not current_user.tiene_permiso('inv_editar') and current_user.rol != 'admin':
+                    omitidos_vendedor += 1
+                    continue
                 # Si EXISTE el producto padre
                 if subcat_val:
                     variante = ProductVariant.query.filter_by(product_id=prod.id, nombre_variante=subcat_val).first()
@@ -615,6 +688,7 @@ def importar_inventario():
                         variante.cantidad_stock += cant
                         variante.precio_costo = costo
                         variante.precio_minimo = minimo
+                        variante.precio_maneo = maneo
                         variante.precio_sugerido = sugerido
                         
                         if cant > 0:
@@ -635,6 +709,7 @@ def importar_inventario():
                             cantidad_stock=cant,
                             precio_costo=costo,
                             precio_minimo=minimo,
+                            precio_maneo=maneo,
                             precio_sugerido=sugerido
                         )
                         db.session.add(nueva_variante)
@@ -654,6 +729,7 @@ def importar_inventario():
                     prod.cantidad_stock += cant
                     prod.precio_costo = costo
                     prod.precio_minimo = minimo
+                    prod.precio_maneo = maneo
                     prod.precio_sugerido = sugerido
                     prod.nombre = nombre_val 
                     prod.observacion = obs_val
@@ -677,6 +753,7 @@ def importar_inventario():
                     cantidad_stock=cant if not subcat_val else 0, # Si provee subcat, todo el stock se va a la subcat
                     precio_costo=costo,
                     precio_minimo=minimo,
+                    precio_maneo=maneo,
                     precio_sugerido=sugerido,
                     observacion=obs_val
                 )
@@ -691,6 +768,7 @@ def importar_inventario():
                         cantidad_stock=cant,
                         precio_costo=costo,
                         precio_minimo=minimo,
+                        precio_maneo=maneo,
                         precio_sugerido=sugerido
                     )
                     db.session.add(nueva_variante)
@@ -715,7 +793,13 @@ def importar_inventario():
                 creados += 1
                 
         db.session.commit()
-        flash(f'Carga masiva completada exitosamente. Productos creados: {creados} | Agregados a stock existente: {actualizados}.', 'success')
+        if not current_user.tiene_permiso('inv_editar') and current_user.rol != 'admin':
+            msg = f'Carga masiva completada. Productos creados: {creados}.'
+            if omitidos_vendedor > 0:
+                msg += f' ({omitidos_vendedor} SKUs ya existentes omitidos porque este perfil no tiene permiso de editar existentes).'
+            flash(msg, 'success')
+        else:
+            flash(f'Carga masiva completada exitosamente. Productos creados: {creados} | Agregados a stock existente: {actualizados}.', 'success')
         
     except Exception as e:
         db.session.rollback()
@@ -725,7 +809,7 @@ def importar_inventario():
 
 @inventory_bp.route('/api/search')
 @login_required
-@admin_or_bodega_required
+@inventory_read_required
 def api_search():
     query = request.args.get('q', '').strip()
     tipo = 'bodega' if current_user.rol == 'bodega' else 'tienda'

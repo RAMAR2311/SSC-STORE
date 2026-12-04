@@ -84,12 +84,13 @@ def prestar():
         )
         db.session.add(ajuste)
 
-    # 1. Crear el Maneo
+    # 1. Crear el Maneo tomando obligatoriamente el precio_maneo del producto/variante (o costo como respaldo)
     nuevo_maneo = Maneo(
         product_id=producto.id,
         variant_id=variante.id if variante else None,
         local_vecino=local_vecino,
         cantidad=cantidad,
+        precio_maneo=float(producto.obtener_precio_maneo(variante)),
         estado='PENDIENTE'
     )
     db.session.add(nuevo_maneo)
@@ -112,9 +113,12 @@ def facturar(id):
         flash("Este maneo ya fue resuelto.", "warning")
         return redirect(url_for('maneos_bp.index'))
 
-    # Opciones de facturación (puede venir del form)
-    sugerido = maneo.variante.precio_sugerido if maneo.variant_id and maneo.variante else maneo.producto.precio_sugerido
-    precio_unidad = float(request.form.get('precio_unidad', sugerido))
+    # Precio fijo establecido del maneo (o precio_maneo/costo del producto como respaldo)
+    if maneo.precio_maneo is not None and float(maneo.precio_maneo) > 0:
+        precio_unidad = float(maneo.precio_maneo)
+    else:
+        precio_unidad = float(maneo.producto.obtener_precio_maneo(maneo.variante))
+        maneo.precio_maneo = precio_unidad
     metodo_pago = request.form.get('metodo_pago', 'efectivo')
     
     # Datos del cliente

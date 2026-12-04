@@ -45,6 +45,7 @@
                             <th class="ps-4">FECHA PRÉSTAMO</th>
                             <th>LOCAL VECINO</th>
                             <th>PRODUCTO</th>
+                            <th class="text-end">PRECIO MANEO</th>
                             <th class="text-center">CANTIDAD</th>
                             <th class="text-center pe-4">ACCIONES (RESOLVER)</th>
                         </tr>
@@ -58,6 +59,8 @@
                                 <div class="fw-bold">{{ maneo.producto.nombre }}</div>
                                 <div class="small text-muted">SKU: {{ maneo.producto.sku }}</div>
                             </td>
+                            {% set val_maneo = maneo.precio_maneo if (maneo.precio_maneo is not none and maneo.precio_maneo|float > 0) else maneo.producto.obtener_precio_maneo(maneo.variante) %}
+                            <td class="text-end fw-bold text-success">${{ val_maneo|cop }}</td>
                             <td class="text-center fw-bolder fs-5 text-brand-blue">{{ maneo.cantidad }}</td>
                             <td class="text-center pe-4">
                                 <div class="d-flex justify-content-center gap-2">
@@ -78,7 +81,7 @@
                         </tr>
                         {% else %}
                         <tr>
-                            <td colspan="5" class="text-center py-5 text-muted">
+                            <td colspan="6" class="text-center py-5 text-muted">
                                 <i class="fa-solid fa-handshake-slash fs-1 mb-3 opacity-25"></i>
                                 <p class="mb-0">No hay préstamos activos en este momento.</p>
                             </td>
@@ -111,9 +114,10 @@
                                 (x{{ maneo.cantidad }})
                             </p>
                             <div class="mb-3">
-                                <label class="form-label fw-bold small text-muted">Precio Unitario de Venta ($)</label>
-                                <input type="number" step="0.01" name="precio_unidad" class="form-control" value="{{ maneo.variante.precio_sugerido if maneo.variante else maneo.producto.precio_sugerido }}" required>
-                                <small class="text-muted d-block mt-1">Precio Mínimo permitido: ${{ "{:,.0f}".format(maneo.producto.precio_minimo) }}</small>
+                                <label class="form-label fw-bold small text-muted">Precio Maneo Fijo ($)</label>
+                                {% set val_maneo_m = maneo.precio_maneo if (maneo.precio_maneo is not none and maneo.precio_maneo|float > 0) else maneo.producto.obtener_precio_maneo(maneo.variante) %}
+                                <input type="number" step="1" name="precio_unidad" class="form-control fw-bold" value="{{ "%.0f"|format(val_maneo_m|float) }}" readonly>
+                                <small class="text-muted d-block mt-1">Tarifa fija establecida para el maneo (no editable al facturar).</small>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label fw-bold small text-muted">Método de Pago</label>
@@ -168,6 +172,7 @@
                             <th class="ps-4">FECHA RESOLUCIÓN</th>
                             <th>LOCAL VECINO</th>
                             <th>PRODUCTO</th>
+                            <th class="text-end">PRECIO MANEO</th>
                             <th class="text-center">CANTIDAD</th>
                             <th class="text-center pe-4">ESTADO</th>
                         </tr>
@@ -194,7 +199,7 @@
                         </tr>
                         {% else %}
                         <tr>
-                            <td colspan="5" class="text-center py-5 text-muted">No hay historial de maneos.</td>
+                            <td colspan="6" class="text-center py-5 text-muted">No hay historial de maneos.</td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -280,7 +285,8 @@
                 return res.json();
             })
             .then(data => {
-                maneoSkuStatus.textContent = "✓ Producto: " + data.nombre;
+                const pManeo = Number(data.precio_maneo || 0).toLocaleString('es-CO');
+                maneoSkuStatus.textContent = `✓ Producto: ${data.nombre} (Precio Maneo: $${pManeo})`;
                 maneoSkuStatus.className = "text-success d-block mt-1 fw-bold";
                 
                 if(data.variantes && data.variantes.length > 0) {
@@ -288,7 +294,8 @@
                     data.variantes.forEach(v => {
                         const opt = document.createElement('option');
                         opt.value = v.id;
-                        opt.textContent = `${v.nombre} (Stock: ${v.stock})`;
+                        const vManeo = Number(v.precio_maneo ?? data.precio_maneo ?? 0).toLocaleString('es-CO');
+                        opt.textContent = `${v.nombre} (Stock: ${v.stock} · Maneo: $${vManeo})`;
                         // Prevenir selección si no hay stock
                         if(v.stock <= 0) {
                             opt.disabled = true;

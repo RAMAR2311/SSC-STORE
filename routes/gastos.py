@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import login_required, current_user
 from models import db, Expense, obtener_hora_bogota
-from decorators import admin_required
+from decorators import admin_required, permiso_required
 from sqlalchemy import extract
 from datetime import datetime
 
@@ -9,6 +9,7 @@ gastos_bp = Blueprint('gastos_bp', __name__)
 
 @gastos_bp.route('/', methods=['GET', 'POST'])
 @login_required
+@permiso_required('gastos')
 def index():
     if request.method == 'POST':
         tipo_gasto = request.form.get('tipo_gasto')

@@ -1,6 +1,55 @@
 {% extends "base.html" %}
 
-{% block title %}Gestión de Personal - SSC STORE{% endblock %}
+{% block title %}Gestión de Personal - SSC STORE<script>
+    const PERMISOS_DEFECTO = {{ permisos_por_rol | tojson }};
+
+    function aplicarPermisosDefectoAlta(rol) {
+        const msg = document.getElementById('altaPermisosAdminMsg');
+        const lista = document.getElementById('altaPermisosLista');
+        if (rol === 'admin') {
+            msg.classList.remove('d-none');
+            lista.classList.add('d-none');
+            return;
+        }
+        msg.classList.add('d-none');
+        lista.classList.remove('d-none');
+        const defs = new Set(PERMISOS_DEFECTO[rol] || []);
+        document.querySelectorAll('.perm-check-alta').forEach(cb => {
+            cb.checked = defs.has(cb.value);
+        });
+    }
+
+    function toggleAllPermisos(scope, checked) {
+        document.querySelectorAll(`.perm-check-${scope}`).forEach(cb => {
+            cb.checked = checked;
+        });
+    }
+
+    function actualizarPanelPermisosModal(userId, rol) {
+        const msg = document.getElementById(`editPermisosAdminMsg${userId}`);
+        const grid = document.getElementById(`editPermisosGrid${userId}`);
+        const acts = document.getElementById(`editPermsActions${userId}`);
+        if (rol === 'admin') {
+            msg.classList.remove('d-none');
+            grid.classList.add('d-none');
+            if (acts) acts.style.setProperty('display', 'none', 'important');
+        } else {
+            msg.classList.add('d-none');
+            grid.classList.remove('d-none');
+            if (acts) acts.style.removeProperty('display');
+        }
+    }
+
+    function restablecerPorRolModal(userId) {
+        const sel = document.querySelector(`#editModal${userId} select[name="rol"]`);
+        const rol = sel ? sel.value : 'vendedor';
+        const defs = new Set(PERMISOS_DEFECTO[rol] || []);
+        document.querySelectorAll(`.perm-check-edit${userId}`).forEach(cb => {
+            cb.checked = defs.has(cb.value);
+        });
+    }
+</script>
+{% endblock %}
 
 {% block content %}
 <div class="container-fluid px-0 px-md-2 py-3">
@@ -8,12 +57,12 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <div class="d-flex align-items-center gap-2 mb-1">
-                <span class="badge rounded-pill px-3 py-1" style="background: rgba(220, 38, 38, 0.1); color: #DC2626; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.5px;">
+                <span class="badge rounded-pill px-3 py-1" style="background: rgba(255, 179, 0, 0.14); color: #B45309; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.5px;">
                     EQUIPO & ROLES
                 </span>
             </div>
             <h2 class="fw-bolder m-0 text-brand-black" style="font-size: 1.75rem; letter-spacing: -0.5px;">
-                <i class="fa-solid fa-users-gear me-2" style="color: #DC2626;"></i>Gestión de Personal
+                <i class="fa-solid fa-users-gear me-2" style="color: #D97706;"></i>Gestión de Personal
             </h2>
             <p class="text-muted small mb-0 mt-1">Control de accesos, credenciales y perfiles de usuarios para tiendas y bodegas.</p>
         </div>
@@ -31,7 +80,7 @@
             <div class="card border-0 shadow-sm rounded-4 h-100 bg-white" style="box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05) !important;">
                 <div class="card-header bg-white border-0 pt-4 px-4 pb-2">
                     <div class="d-flex align-items-center gap-3">
-                        <div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background: rgba(220, 38, 38, 0.08); color: #DC2626;">
+                        <div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background: rgba(255, 179, 0, 0.14); color: #D97706;">
                             <i class="fa-solid fa-user-shield fs-5"></i>
                         </div>
                         <div>
@@ -72,7 +121,7 @@
                             <label class="form-label text-dark fw-bold small mb-1">Asignar Rol / Perfil <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <span class="input-group-text bg-light border-0 text-muted"><i class="fa-solid fa-id-badge"></i></span>
-                                <select name="rol" class="form-select bg-light border-0 py-2 fw-medium" required style="border-radius: 0 10px 10px 0;">
+                                <select name="rol" id="altaRolSelect" class="form-select bg-light border-0 py-2 fw-medium" required style="border-radius: 0 10px 10px 0;" onchange="aplicarPermisosDefectoAlta(this.value)">
                                     <option value="" disabled selected>Selecciona un perfil...</option>
                                     <option value="admin">Administrador del Sistema</option>
                                     <option value="vendedor">Vendedor (Cajas/Tienda)</option>
@@ -93,16 +142,44 @@
                             </div>
                         </div>
 
-                        <div class="mb-4">
+                        <div class="mb-3">
                             <label class="form-label text-dark fw-bold small mb-1">Contraseña (PIN Inicial) <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <span class="input-group-text bg-light border-0 text-muted"><i class="fa-solid fa-lock"></i></span>
                                 <input type="password" name="password" class="form-control bg-light border-0 py-2 fw-medium" required placeholder="••••••••" style="border-radius: 0 10px 10px 0;">
                             </div>
                         </div>
+
+                        <!-- Permisos y Accesos del Perfil -->
+                        <input type="hidden" name="permisos_configurados" value="1">
+                        <div class="mb-4 rounded-3 border p-3" style="background: var(--bg-subtle);">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="fw-bold small text-dark"><i class="fa-solid fa-key text-warning me-1"></i> Accesos y Permisos</span>
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-bold" style="font-size: 0.72rem;" onclick="toggleAllPermisos('alta', true)">Todos</button>
+                                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-muted fw-bold" style="font-size: 0.72rem;" onclick="toggleAllPermisos('alta', false)">Ninguno</button>
+                                </div>
+                            </div>
+                            <div id="altaPermisosAdminMsg" class="small text-muted d-none py-1">
+                                <i class="fa-solid fa-shield-halved text-warning me-1"></i> El rol Administrador tiene acceso completo a todos los módulos.
+                            </div>
+                            <div id="altaPermisosLista" style="max-height: 230px; overflow-y: auto;">
+                                {% for grupo, items in permisos_grupos %}
+                                <div class="text-uppercase fw-bold text-muted mt-2 mb-1" style="font-size: 0.65rem; letter-spacing: 0.5px;">{{ grupo }}</div>
+                                {% for p in items %}
+                                <div class="form-check form-switch mb-1">
+                                    <input class="form-check-input perm-check-alta" type="checkbox" name="permisos[]" value="{{ p.key }}" id="alta_perm_{{ p.key }}">
+                                    <label class="form-check-label small fw-medium text-dark" for="alta_perm_{{ p.key }}">
+                                        <i class="fa-solid {{ p.icon }} text-muted me-1" style="width: 14px;"></i>{{ p.label }}
+                                    </label>
+                                </div>
+                                {% endfor %}
+                                {% endfor %}
+                            </div>
+                        </div>
                         
                         <div class="d-grid mt-auto pt-2">
-                            <button type="submit" class="btn text-white py-2 fw-bold rounded-3 shadow-sm d-flex align-items-center justify-content-center gap-2" style="background: linear-gradient(135deg, #DC2626 0%, #B91C1C 100%); transition: all 0.2s ease; border: none;">
+                            <button type="submit" class="btn py-2 fw-bold rounded-3 shadow-sm d-flex align-items-center justify-content-center gap-2" style="background: linear-gradient(135deg, #FFB300 0%, #F59E0B 100%); color: #0F172A; transition: all 0.2s ease; border: none;">
                                 <i class="fa-solid fa-user-plus"></i> Otorgar Acceso
                             </button>
                         </div>
@@ -174,11 +251,18 @@
                                             <i class="fa-solid fa-dolly me-1"></i>Vendedor Bodega
                                         </span>
                                     {% elif vendedor.rol == 'admin' %}
-                                        <span class="badge rounded-pill px-3 py-1 fw-bold" style="background: rgba(220, 38, 38, 0.12); color: #DC2626; font-size: 0.8rem;">
+                                        <span class="badge rounded-pill px-3 py-1 fw-bold" style="background: rgba(255, 179, 0, 0.16); color: #B45309; font-size: 0.8rem;">
                                             <i class="fa-solid fa-shield-halved me-1"></i>Administrador
                                         </span>
                                     {% else %}
                                         <span class="badge rounded-pill px-3 py-1 bg-light text-dark fw-bold">{{ vendedor.rol }}</span>
+                                    {% endif %}
+                                    {% if vendedor.rol != 'admin' %}
+                                    {% set perms_u = vendedor.obtener_permisos() %}
+                                    {% set activos_u = perms_u.values() | select | list | length %}
+                                    <div class="extra-small text-muted mt-1" style="font-size: 0.72rem;">
+                                        <i class="fa-solid fa-key text-warning me-1"></i>{{ activos_u }}/{{ permisos_catalogo|length }} accesos activos
+                                    </div>
                                     {% endif %}
                                 </td>
                                 <td class="py-3 text-center">
@@ -203,55 +287,90 @@
                             
                             <!-- Edit Modal for {{ vendedor.nombre }} -->
                             <div class="modal fade" id="editModal{{ vendedor.id }}" tabindex="-1" aria-labelledby="editModalLabel{{ vendedor.id }}" aria-hidden="true">
-                                <div class="modal-dialog modal-dialog-centered">
+                                <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
                                     <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
                                         <div class="modal-header border-0 bg-light py-3 px-4">
                                             <div class="d-flex align-items-center gap-2">
-                                                <i class="fa-solid fa-user-pen text-danger fs-5"></i>
-                                                <h5 class="modal-title fw-bold text-brand-black" id="editModalLabel{{ vendedor.id }}">Editar Trabajador</h5>
+                                                <i class="fa-solid fa-user-pen text-warning fs-5"></i>
+                                                <h5 class="modal-title fw-bold text-brand-black" id="editModalLabel{{ vendedor.id }}">Editar Trabajador y Permisos</h5>
                                             </div>
                                             <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
                                         </div>
                                         <form action="{{ url_for('admin_bp.editar_vendedor', id=vendedor.id) }}" method="POST">
-                                            <div class="modal-body p-4 text-start">
+                                            <div class="modal-body p-4 text-start" style="max-height: 72vh; overflow-y: auto;">
                                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                                                
-                                                <div class="mb-3">
-                                                    <label class="form-label text-dark fw-bold small">Nombre Completo</label>
-                                                    <input type="text" name="nombre" class="form-control bg-light border-0 py-2 fw-medium rounded-3" value="{{ vendedor.nombre }}" required>
-                                                </div>
-                                                
-                                                <div class="mb-3">
-                                                    <label class="form-label text-dark fw-bold small">Celular / Móvil de Contacto</label>
-                                                    <input type="text" name="telefono" class="form-control bg-light border-0 py-2 fw-medium rounded-3" value="{{ vendedor.telefono or '' }}">
-                                                </div>
-                                                
-                                                <div class="mb-3">
-                                                    <label class="form-label text-dark fw-bold small">Asignar Rol / Perfil</label>
-                                                    <select name="rol" class="form-select bg-light border-0 py-2 fw-medium rounded-3" required>
-                                                        <option value="admin" {% if vendedor.rol == 'admin' %}selected{% endif %}>Administrador del Sistema</option>
-                                                        <option value="vendedor" {% if vendedor.rol == 'vendedor' %}selected{% endif %}>Vendedor (Cajas/Tienda)</option>
-                                                        <option value="bodega" {% if vendedor.rol == 'bodega' %}selected{% endif %}>Encargado de Bodega</option>
-                                                        <option value="vendedor_bodega" {% if vendedor.rol == 'vendedor_bodega' %}selected{% endif %}>Vendedor de Bodega</option>
-                                                    </select>
-                                                </div>
-                                                
-                                                <div class="mb-3">
-                                                    <label class="form-label text-dark fw-bold small">Sucursal Asignada</label>
-                                                    <select name="sucursal" class="form-select bg-light border-0 py-2 fw-medium rounded-3" required>
-                                                        <option value="LOCAL 136" {% if vendedor.sucursal == 'LOCAL 136' %}selected{% endif %}>LOCAL 136</option>
-                                                        <option value="LOCAL 197" {% if vendedor.sucursal == 'LOCAL 197' %}selected{% endif %}>LOCAL 197</option>
-                                                    </select>
+                                                <input type="hidden" name="permisos_configurados" value="1"/>
+
+                                                <div class="row g-3 mb-3">
+                                                    <div class="col-md-6">
+                                                        <label class="form-label text-dark fw-bold small">Nombre Completo</label>
+                                                        <input type="text" name="nombre" class="form-control bg-light border-0 py-2 fw-medium rounded-3" value="{{ vendedor.nombre }}" required>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label class="form-label text-dark fw-bold small">Celular / Móvil de Contacto</label>
+                                                        <input type="text" name="telefono" class="form-control bg-light border-0 py-2 fw-medium rounded-3" value="{{ vendedor.telefono or '' }}">
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <label class="form-label text-dark fw-bold small">Asignar Rol / Perfil</label>
+                                                        <select name="rol" class="form-select bg-light border-0 py-2 fw-medium rounded-3" required onchange="actualizarPanelPermisosModal({{ vendedor.id }}, this.value)">
+                                                            <option value="admin" {% if vendedor.rol == 'admin' %}selected{% endif %}>Administrador del Sistema</option>
+                                                            <option value="vendedor" {% if vendedor.rol == 'vendedor' %}selected{% endif %}>Vendedor (Cajas/Tienda)</option>
+                                                            <option value="bodega" {% if vendedor.rol == 'bodega' %}selected{% endif %}>Encargado de Bodega</option>
+                                                            <option value="vendedor_bodega" {% if vendedor.rol == 'vendedor_bodega' %}selected{% endif %}>Vendedor de Bodega</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <label class="form-label text-dark fw-bold small">Sucursal Asignada</label>
+                                                        <select name="sucursal" class="form-select bg-light border-0 py-2 fw-medium rounded-3" required>
+                                                            <option value="LOCAL 136" {% if vendedor.sucursal == 'LOCAL 136' %}selected{% endif %}>LOCAL 136</option>
+                                                            <option value="LOCAL 197" {% if vendedor.sucursal == 'LOCAL 197' %}selected{% endif %}>LOCAL 197</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <label class="form-label text-dark fw-bold small">Nueva Contraseña (Opcional)</label>
+                                                        <input type="password" name="password" class="form-control bg-light border-0 py-2 rounded-3" placeholder="Dejar en blanco">
+                                                    </div>
                                                 </div>
 
-                                                <div class="mb-2">
-                                                    <label class="form-label text-dark fw-bold small">Nueva Contraseña (Opcional)</label>
-                                                    <input type="password" name="password" class="form-control bg-light border-0 py-2 rounded-3" placeholder="Dejar en blanco para no cambiar">
+                                                <hr class="opacity-15 my-3">
+                                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                                    <div>
+                                                        <h6 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-key text-warning me-1.5"></i>Permisos y Accesos del Perfil</h6>
+                                                        <small class="text-muted">Activa o desactiva exactamente qué módulos y acciones puede usar {{ vendedor.nombre }}.</small>
+                                                    </div>
+                                                    <div class="d-flex gap-2" id="editPermsActions{{ vendedor.id }}" style="{% if vendedor.rol == 'admin' %}display:none !important;{% endif %}">
+                                                        <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2.5 fw-bold" onclick="restablecerPorRolModal({{ vendedor.id }})">Por rol</button>
+                                                        <button type="button" class="btn btn-xs btn-outline-success rounded-pill px-2.5 fw-bold" onclick="toggleAllPermisos('edit{{ vendedor.id }}', true)">Todos</button>
+                                                        <button type="button" class="btn btn-xs btn-outline-danger rounded-pill px-2.5 fw-bold" onclick="toggleAllPermisos('edit{{ vendedor.id }}', false)">Ninguno</button>
+                                                    </div>
+                                                </div>
+
+                                                <div id="editPermisosAdminMsg{{ vendedor.id }}" class="alert alert-warning border-0 rounded-3 small mb-0 {% if vendedor.rol != 'admin' %}d-none{% endif %}">
+                                                    <i class="fa-solid fa-shield-halved me-1"></i> Los administradores tienen acceso automático e irrestricto a todos los módulos del sistema.
+                                                </div>
+
+                                                {% set perms_actuales = vendedor.obtener_permisos() %}
+                                                <div id="editPermisosGrid{{ vendedor.id }}" class="row g-3 mt-1 {% if vendedor.rol == 'admin' %}d-none{% endif %}">
+                                                    {% for grupo, items in permisos_grupos %}
+                                                    <div class="col-md-6 col-12">
+                                                        <div class="p-3 rounded-3 border h-100" style="background: var(--bg-subtle);">
+                                                            <div class="text-uppercase fw-bold text-muted mb-2" style="font-size: 0.7rem; letter-spacing: 0.5px;">{{ grupo }}</div>
+                                                            {% for p in items %}
+                                                            <div class="form-check form-switch mb-1.5">
+                                                                <input class="form-check-input perm-check-edit{{ vendedor.id }}" type="checkbox" name="permisos[]" value="{{ p.key }}" id="edit_{{ vendedor.id }}_perm_{{ p.key }}" {% if perms_actuales.get(p.key) %}checked{% endif %}>
+                                                                <label class="form-check-label small fw-semibold text-dark" for="edit_{{ vendedor.id }}_perm_{{ p.key }}">
+                                                                    <i class="fa-solid {{ p.icon }} text-muted me-1" style="width: 15px;"></i>{{ p.label }}
+                                                                </label>
+                                                            </div>
+                                                            {% endfor %}
+                                                        </div>
+                                                    </div>
+                                                    {% endfor %}
                                                 </div>
                                             </div>
                                             <div class="modal-footer border-0 bg-light px-4 py-3">
                                                 <button type="button" class="btn btn-white bg-white border rounded-pill px-4 fw-bold text-secondary" data-bs-dismiss="modal">Cancelar</button>
-                                                <button type="submit" class="btn btn-dark rounded-pill px-4 fw-bold shadow-sm" style="background: #0F172A;">Guardar Cambios</button>
+                                                <button type="submit" class="btn rounded-pill px-4 fw-bold shadow-sm" style="background: linear-gradient(135deg, #FFB300 0%, #F59E0B 100%); color: #0F172A; border: none;">Guardar Cambios y Permisos</button>
                                             </div>
                                         </form>
                                     </div>
@@ -274,4 +393,53 @@
         </div>
     </div>
 </div>
+<script>
+    const PERMISOS_DEFECTO = {{ permisos_por_rol | tojson }};
+
+    function aplicarPermisosDefectoAlta(rol) {
+        const msg = document.getElementById('altaPermisosAdminMsg');
+        const lista = document.getElementById('altaPermisosLista');
+        if (rol === 'admin') {
+            msg.classList.remove('d-none');
+            lista.classList.add('d-none');
+            return;
+        }
+        msg.classList.add('d-none');
+        lista.classList.remove('d-none');
+        const defs = new Set(PERMISOS_DEFECTO[rol] || []);
+        document.querySelectorAll('.perm-check-alta').forEach(cb => {
+            cb.checked = defs.has(cb.value);
+        });
+    }
+
+    function toggleAllPermisos(scope, checked) {
+        document.querySelectorAll(`.perm-check-${scope}`).forEach(cb => {
+            cb.checked = checked;
+        });
+    }
+
+    function actualizarPanelPermisosModal(userId, rol) {
+        const msg = document.getElementById(`editPermisosAdminMsg${userId}`);
+        const grid = document.getElementById(`editPermisosGrid${userId}`);
+        const acts = document.getElementById(`editPermsActions${userId}`);
+        if (rol === 'admin') {
+            msg.classList.remove('d-none');
+            grid.classList.add('d-none');
+            if (acts) acts.style.setProperty('display', 'none', 'important');
+        } else {
+            msg.classList.add('d-none');
+            grid.classList.remove('d-none');
+            if (acts) acts.style.removeProperty('display');
+        }
+    }
+
+    function restablecerPorRolModal(userId) {
+        const sel = document.querySelector(`#editModal${userId} select[name="rol"]`);
+        const rol = sel ? sel.value : 'vendedor';
+        const defs = new Set(PERMISOS_DEFECTO[rol] || []);
+        document.querySelectorAll(`.perm-check-edit${userId}`).forEach(cb => {
+            cb.checked = defs.has(cb.value);
+        });
+    }
+</script>
 {% endblock %}

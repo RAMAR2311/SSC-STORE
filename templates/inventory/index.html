@@ -101,7 +101,7 @@
         letter-spacing: 0.6px;
         text-transform: uppercase;
         padding: 1rem 0.85rem;
-        border-bottom: 2px solid rgba(220, 38, 38, 0.7);
+        border-bottom: 2px solid rgba(255, 179, 0, 0.8);
         vertical-align: middle;
     }
     .saas-table tbody td {
@@ -217,20 +217,33 @@
     <div>
         <div class="d-flex align-items-center gap-2 mb-1">
             <h2 class="fw-bolder text-dark mb-0" style="letter-spacing: -0.6px; font-weight: 850;">
-                <i class="fa-solid fa-boxes-stacked text-danger me-2"></i>Inventario Central de Accesorios
+                <i class="fa-solid fa-boxes-stacked text-warning me-2"></i>Inventario Central de Accesorios
             </h2>
-            <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill px-2.5 py-1 small fw-bold">Stock y Variantes</span>
+            <span class="badge bg-warning bg-opacity-10 text-warning-emphasis border border-warning border-opacity-25 rounded-pill px-2.5 py-1 small fw-bold">Stock y Variantes</span>
         </div>
         <p class="text-muted small mb-0">Control de referencias, subcategorías, costos, precios sugeridos y valorización de inventario</p>
     </div>
-    <div class="d-flex gap-2">
+    {% set puede_ingresar = current_user.tiene_permiso('inv_ingresar') or current_user.tiene_permiso('inv_editar') %}
+    {% set puede_editar = current_user.tiene_permiso('inv_editar') %}
+    {% if puede_ingresar %}
+    <div class="d-flex gap-2 align-items-center flex-wrap">
         <button type="button" class="btn btn-inv-excel" data-bs-toggle="modal" data-bs-target="#importarModal">
             <i class="fa-solid fa-file-excel text-success me-2"></i> Importar Masivo
         </button>
         <a href="/inventory/nuevo" class="btn btn-inv-add">
             <i class="fa-solid fa-plus me-1.5"></i> Nuevo Producto
         </a>
+        {% if not puede_editar %}
+        <span class="badge bg-secondary bg-opacity-10 text-secondary border rounded-pill px-3 py-2 fw-bold" title="Puedes consultar e ingresar nuevos productos, pero no modificar ni eliminar existentes">
+            <i class="fa-solid fa-eye me-1"></i> Ingreso y Lectura
+        </span>
+        {% endif %}
     </div>
+    {% elif current_user.tiene_permiso('inv_ver') %}
+    <span class="badge bg-secondary bg-opacity-10 text-secondary border rounded-pill px-3 py-2 fw-bold">
+        <i class="fa-solid fa-eye me-1"></i> Solo Lectura
+    </span>
+    {% endif %}
 </div>
 
 <!-- Tarjetas Grandes y Llamativas de Valorización de Inventario -->
@@ -262,32 +275,34 @@
         </div>
     </div>
 
-    <!-- 2. Valor Total a Costo -->
+    <!-- 2. Valor Total a Costo (Solo Admin y Bodega) -->
+    {% if current_user.rol in ['admin', 'bodega'] %}
     <div class="col-lg-4 col-md-6 col-12">
-        <div class="card border-0 rounded-4 p-4 h-100 position-relative overflow-hidden shadow-sm" style="background: #FFFFFF; border: 1.5px solid #CBD5E1 !important; border-top: 4px solid #DC2626 !important; box-shadow: 0 12px 30px -8px rgba(15, 23, 42, 0.08) !important; transition: all 0.3s ease;" onmouseover="this.style.transform='translateY(-4px)'; this.style.boxShadow='0 20px 40px -10px rgba(220, 38, 38, 0.18)';" onmouseout="this.style.transform='none'; this.style.boxShadow='0 12px 30px -8px rgba(15, 23, 42, 0.08)';">
+        <div class="card border-0 rounded-4 p-4 h-100 position-relative overflow-hidden shadow-sm" style="background: var(--bg-surface); border: 1.5px solid var(--border-color) !important; border-top: 4px solid #94A3B8 !important; box-shadow: 0 12px 30px -8px rgba(15, 23, 42, 0.08) !important; transition: all 0.3s ease;" onmouseover="this.style.transform='translateY(-4px)'; this.style.boxShadow='0 20px 40px -10px rgba(100, 116, 139, 0.2)';" onmouseout="this.style.transform='none'; this.style.boxShadow='0 12px 30px -8px rgba(15, 23, 42, 0.08)';">
             <div class="d-flex align-items-center justify-content-between mb-3">
                 <div class="d-flex align-items-center gap-2.5">
-                    <div class="rounded-3 d-flex align-items-center justify-content-center text-danger shadow-sm" style="width: 48px; height: 48px; background: #FEF2F2; border: 1px solid #FECACA; font-size: 1.3rem;">
+                    <div class="rounded-3 d-flex align-items-center justify-content-center shadow-sm" style="width: 48px; height: 48px; background: rgba(148, 163, 184, 0.14); border: 1px solid rgba(148, 163, 184, 0.35); color: #64748B; font-size: 1.3rem;">
                         <i class="fa-solid fa-wallet"></i>
                     </div>
                     <div>
                         <span class="text-uppercase fw-bold text-muted d-block" style="font-size: 0.72rem; letter-spacing: 0.06em;">Valorización Contable</span>
-                        <span class="fw-bold text-danger small">Inversión a Costo</span>
+                        <span class="fw-bold small" style="color: #64748B;">Inversión a Costo</span>
                     </div>
                 </div>
-                <span class="badge rounded-pill px-3 py-1.5 fw-bold" style="background: #FEE2E2; color: #DC2626; border: 1px solid #FECACA; font-size: 0.78rem;">
+                <span class="badge rounded-pill px-3 py-1.5 fw-bold" style="background: rgba(148, 163, 184, 0.16); color: #475569; border: 1px solid rgba(148, 163, 184, 0.35); font-size: 0.78rem;">
                     Capital Invertido
                 </span>
             </div>
-            <div class="fs-1 fw-bolder text-danger mb-1" style="font-weight: 850; letter-spacing: -1px; font-size: 2.2rem !important;">
+            <div class="fs-1 fw-bolder mb-1" style="font-weight: 850; letter-spacing: -1px; font-size: 2.2rem !important; color: var(--text-main);">
                 ${{ (valor_costo)|cop }}
             </div>
-            <div class="d-flex align-items-center gap-2 pt-2 border-top text-muted small mt-auto" style="border-color: #F1F5F9 !important;">
-                <i class="fa-solid fa-receipt text-danger"></i>
+            <div class="d-flex align-items-center gap-2 pt-2 border-top text-muted small mt-auto" style="border-color: var(--border-color) !important;">
+                <i class="fa-solid fa-receipt text-muted"></i>
                 <span>Costo real de compra acumulado</span>
             </div>
         </div>
     </div>
+    {% endif %}
 
     <!-- 3. Valor Proyectado a Venta -->
     <div class="col-lg-4 col-md-12 col-12">
@@ -361,8 +376,9 @@
                     <th>PRODUCTO</th>
                     <th width="150" class="text-center">SEDE</th>
                     <th width="140" class="text-center">STOCK</th>
-                    <th width="150" class="text-end">PRECIO COSTO</th>
+                    {% if current_user.rol in ['admin', 'bodega'] %}<th width="150" class="text-end">PRECIO COSTO</th>{% endif %}
                     <th width="150" class="text-end">PRECIO MÍNIMO</th>
+                    <th width="150" class="text-end">PRECIO MANEO</th>
                     <th width="150" class="text-end pe-3">PRECIO SUGERIDO</th>
                     <th width="200" class="text-center pe-3">ACCIONES</th>
                 </tr>
@@ -387,6 +403,7 @@
                             <span class="stock-badge-normal"><i class="fa-solid fa-cubes me-1.5 text-muted"></i> {{ p.total_stock }} uds.</span>
                         {% endif %}
                     </td>
+                    {% if current_user.rol in ['admin', 'bodega'] %}
                     <td class="text-end fw-bold" style="color: #DC2626;">
                         {% if p.rango_costos %}
                             {% if p.rango_costos is number %}
@@ -401,6 +418,7 @@
                             ${{ (p.precio_costo)|cop }}
                         {% endif %}
                     </td>
+                    {% endif %}
                     <td class="text-end text-muted fw-bold">
                         {% if p.rango_minimos %}
                             {% if p.rango_minimos is number %}
@@ -413,6 +431,20 @@
                             {% endif %}
                         {% else %}
                             ${{ (p.precio_minimo)|cop }}
+                        {% endif %}
+                    </td>
+                    <td class="text-end fw-bold" style="color: #D97706;">
+                        {% if p.rango_maneos %}
+                            {% if p.rango_maneos is number %}
+                                ${{ (p.rango_maneos)|cop }}
+                            {% else %}
+                                <div class="small text-muted fw-normal" style="line-height:1; font-size: 0.68rem;">Desde</div>
+                                ${{ (p.rango_maneos[0])|cop }}
+                                <div class="small text-muted fw-normal mt-1" style="line-height:1; font-size: 0.68rem;">hasta</div>
+                                ${{ (p.rango_maneos[1])|cop }}
+                            {% endif %}
+                        {% else %}
+                            ${{ (p.obtener_precio_maneo())|cop }}
                         {% endif %}
                     </td>
                     <td class="text-end fw-bolder text-dark pe-3">
@@ -431,12 +463,15 @@
                     </td>
                     <td class="text-center pe-3">
                         <div class="d-flex justify-content-center align-items-center gap-1.5 text-nowrap">
+                            {% if current_user.tiene_permiso('inv_editar') %}
                             <button type="button" class="btn btn-variantes-pill shadow-2xs" title="Gestionar Subcategorías" data-bs-toggle="modal" data-bs-target="#variantesModal{{ p.id }}">
-                                <i class="fa-solid fa-sitemap me-1 text-danger"></i> Variantes
+                                <i class="fa-solid fa-sitemap me-1 text-warning"></i> Variantes
                             </button>
+                            {% endif %}
                             <a href="{{ url_for('inventory_bp.ver_producto', id=p.id) }}" class="btn-table-action" title="Ver Detalle">
                                 <i class="fa-solid fa-eye" style="font-size: 0.78rem;"></i>
                             </a>
+                            {% if current_user.tiene_permiso('inv_editar') %}
                             <a href="{{ url_for('inventory_bp.editar_producto', id=p.id) }}" class="btn-table-action" title="Editar Maestro">
                                 <i class="fa-solid fa-pen" style="font-size: 0.78rem;"></i>
                             </a>
@@ -446,20 +481,24 @@
                                     <i class="fa-solid fa-trash-can" style="font-size: 0.78rem;"></i>
                                 </button>
                             </form>
+                            {% endif %}
                         </div>
                     </td>
                 </tr>
                 {% if p.variantes %}
                 <tr class="collapse bg-light" id="collapseVariantes{{ p.id }}">
-                    <td colspan="7" class="p-0 border-bottom border-secondary border-opacity-10 shadow-inner">
+                    <td colspan="9" class="p-0 border-bottom border-secondary border-opacity-10 shadow-inner">
                         <div class="p-3 bg-white" style="border-left: 4px solid #DC2626; border-radius: 0 0 14px 14px; background: #FAFAFA;">
                             <table class="table table-sm table-borderless mb-0">
                                 <thead class="text-muted" style="font-size: 0.75rem; border-bottom: 1.5px solid #E2E8F0; text-transform: uppercase; letter-spacing: 0.4px;">
                                     <tr>
                                         <th class="ps-3"><i class="fa-solid fa-arrow-turn-down me-2 text-danger"></i>Subcategoría (Variante)</th>
                                         <th class="text-center">Stock Físico</th>
+                                        {% if current_user.rol in ['admin', 'bodega'] %}
                                         <th class="text-end">Costo Unitario</th>
                                         <th class="text-end text-success">Valor Invertido (Costo)</th>
+                                        {% endif %}
+                                        <th class="text-end" style="color: #D97706;">Precio Maneo</th>
                                         <th class="text-end pe-3">Sugerido</th>
                                     </tr>
                                 </thead>
@@ -474,8 +513,11 @@
                                                 <span class="stock-badge-normal px-2 py-0.5" style="font-size: 0.72rem;">{{ v.cantidad_stock }}</span>
                                             {% endif %}
                                         </td>
+                                        {% if current_user.rol in ['admin', 'bodega'] %}
                                         <td class="text-end text-muted font-monospace">${{ (v.precio_costo or p.precio_costo)|cop }}</td>
                                         <td class="text-end fw-bold text-success font-monospace">${{ ((v.precio_costo or p.precio_costo) * v.cantidad_stock)|cop }}</td>
+                                        {% endif %}
+                                        <td class="text-end fw-bold font-monospace" style="color: #D97706;">${{ (p.obtener_precio_maneo(v))|cop }}</td>
                                         <td class="text-end text-dark fw-bold pe-3 font-monospace">${{ (v.precio_sugerido or p.precio_sugerido)|cop }}</td>
                                     </tr>
                                     {% endfor %}
@@ -569,7 +611,7 @@
                     <div class="text-start mb-2">
                         <label class="form-label fw-bold">2. Subir archivo rellenado</label>
                         <input type="file" name="archivo" accept=".xlsx, .csv" class="form-control bg-light border-0 shadow-sm" required>
-                        <small class="text-muted d-block mt-2"><i class="fa-solid fa-circle-info text-info me-1"></i>Si el código SKU ya existe, su cantidad será <strong>SUMADA</strong> al inventario actual y se pisarán los precios.</small>
+                        <small class="text-muted d-block mt-2"><i class="fa-solid fa-circle-info text-info me-1"></i>Si el código SKU ya existe, su cantidad será <strong>SUMADA</strong> al inventario actual y se pisarán los precios (incluyendo <strong>precio_maneo</strong>).</small>
                     </div>
                 </div>
                 <div class="modal-footer border-0 bg-light rounded-bottom">
@@ -595,7 +637,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Crear fila de "No hay resultados" si no existe
     const noResultsRow = document.createElement('tr');
     noResultsRow.className = 'no-results d-none';
-    noResultsRow.innerHTML = `<td colspan="7" class="text-center py-5 text-muted">
+    noResultsRow.innerHTML = `<td colspan="9" class="text-center py-5 text-muted">
         <i class="fa-solid fa-magnifying-glass-minus fs-1 mb-3 opacity-25"></i>
         <p class="mb-0">No se encontraron productos que coincidan con tu búsqueda.</p>
     </td>`;

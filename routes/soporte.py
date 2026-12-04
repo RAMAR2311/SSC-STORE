@@ -12,7 +12,7 @@ soporte_bp = Blueprint('soporte_bp', __name__)
 
 
 def _acceso_soporte():
-    return current_user.rol in ['admin', 'vendedor']
+    return current_user.rol == 'admin' or current_user.tiene_permiso('soporte')
 
 
 @soporte_bp.route('/', methods=['GET'])
@@ -391,6 +391,7 @@ def _finalizar_y_devolver_orden(orden, sumar_al_costo=True):
                     cantidad_stock=1,
                     precio_costo=costo_total_ret,
                     precio_minimo=costo_total_ret,
+                    precio_maneo=costo_total_ret,
                     precio_sugerido=costo_total_ret + Decimal('50000'),
                     observacion=ret.observaciones,
                     imei=imei1_val,
@@ -447,6 +448,7 @@ def _finalizar_y_devolver_orden(orden, sumar_al_costo=True):
                 cantidad_stock=1,
                 precio_costo=costo_val,
                 precio_minimo=costo_val,
+                precio_maneo=costo_val,
                 precio_sugerido=costo_val,
                 imei=orden.imei
             )

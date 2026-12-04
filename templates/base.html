@@ -414,47 +414,89 @@
         .status-dot-blue { background: #0284C7; box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.2); }
         .status-dot-slate { background: #475569; box-shadow: 0 0 0 2px rgba(71, 85, 105, 0.2); }
 
-        /* SIDEBAR OFFCANVAS SSC STORE (Dual Theme) */
+        /* SIDEBAR OFFCANVAS SSC STORE (Dual Theme Pro) */
+        :root {
+            --sb-bg: #FFFFFF;
+            --sb-header-bg: #F8FAFC;
+            --sb-text: #1E293B;
+            --sb-text-muted: #64748B;
+            --sb-hover-bg: rgba(255, 179, 0, 0.11);
+            --sb-active-bg: linear-gradient(90deg, rgba(255, 179, 0, 0.18) 0%, rgba(255, 179, 0, 0.05) 100%);
+            --sb-parent-open-bg: #FFFBEB;
+            --sb-icon-bg: #F1F5F9;
+            --sb-icon-color: #475569;
+            --sb-sub-bg: #F8FAFC;
+            --sb-sub-hover-bg: #FFFFFF;
+            --sb-logout-bg: #FFF1F2;
+            --sb-logout-border: #FECACA;
+            --sb-logout-text: #DC2626;
+        }
+        .dark,
+        html[data-bs-theme="dark"] {
+            --sb-bg: #161618;
+            --sb-header-bg: #1E1E22;
+            --sb-text: #F1F5F9;
+            --sb-text-muted: #94A3B8;
+            --sb-hover-bg: rgba(255, 179, 0, 0.13);
+            --sb-active-bg: linear-gradient(90deg, rgba(255, 179, 0, 0.22) 0%, rgba(255, 179, 0, 0.06) 100%);
+            --sb-parent-open-bg: rgba(255, 179, 0, 0.10);
+            --sb-icon-bg: #27272C;
+            --sb-icon-color: #CBD5E1;
+            --sb-sub-bg: #1E1E22;
+            --sb-sub-hover-bg: #27272C;
+            --sb-logout-bg: rgba(220, 38, 38, 0.14);
+            --sb-logout-border: rgba(248, 113, 113, 0.35);
+            --sb-logout-text: #FCA5A5;
+        }
         .offcanvas-start {
-            width: 360px !important;
+            width: 336px !important;
             max-width: 88vw !important;
-            background: var(--bg-surface) !important;
+            background: var(--sb-bg) !important;
             border-right: 1px solid var(--border-color) !important;
-            box-shadow: 16px 0 40px -10px rgba(18, 18, 18, 0.12) !important;
-            border-radius: 0 24px 24px 0 !important;
+            box-shadow: 18px 0 42px -10px rgba(15, 23, 42, 0.18) !important;
+            border-radius: 0 22px 22px 0 !important;
+            overflow: hidden !important;
         }
         .offcanvas-header {
-            background: var(--bg-surface) !important;
+            background: var(--sb-header-bg) !important;
             border-bottom: 1px solid var(--border-color) !important;
-            padding: 1.5rem 1.6rem !important;
+            padding: 1.15rem 1.25rem !important;
+            flex-shrink: 0;
+        }
+        html.dark .offcanvas-header .btn-close,
+        html[data-bs-theme="dark"] .offcanvas-header .btn-close {
+            filter: invert(1) grayscale(100%) brightness(200%);
+            opacity: 0.75;
         }
         .offcanvas-user-card {
             display: flex;
             align-items: center;
-            gap: 14px;
+            gap: 12px;
+            min-width: 0;
         }
         .offcanvas-user-avatar {
-            width: 48px;
-            height: 48px;
-            border-radius: 14px;
+            width: 44px;
+            height: 44px;
+            border-radius: 13px;
             background: var(--brand-gradient);
             color: #121212;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.35rem;
+            font-size: 1.2rem;
+            flex-shrink: 0;
             box-shadow: 0 6px 16px rgba(255, 179, 0, 0.28);
         }
         .offcanvas-title {
-            color: var(--text-primary) !important;
+            color: var(--sb-text) !important;
             font-weight: 800 !important;
-            font-size: 1.2rem !important;
-            letter-spacing: -0.3px;
+            font-size: 1.05rem !important;
+            letter-spacing: -0.25px;
             margin: 0;
             line-height: 1.2;
         }
         .offcanvas-subtitle {
-            font-size: 0.76rem;
+            font-size: 0.7rem;
             color: var(--brand-text-accent);
             font-weight: 700;
             text-transform: uppercase;
@@ -462,142 +504,225 @@
             margin: 2px 0 0 0;
         }
         .offcanvas-body {
-            padding: 1.25rem 1.35rem !important;
+            padding: 0 !important;
+            display: flex !important;
+            flex-direction: column !important;
+            overflow: hidden !important;
+            background: var(--sb-bg) !important;
+        }
+        .ssc-sidebar-scroll {
+            flex: 1 1 auto;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 0.85rem 0.9rem 1rem;
             scrollbar-width: thin;
             scrollbar-color: rgba(255, 179, 0, 0.35) transparent;
         }
-        .offcanvas-body::-webkit-scrollbar {
-            width: 6px;
+        .ssc-sidebar-scroll::-webkit-scrollbar {
+            width: 5px;
         }
-        .offcanvas-body::-webkit-scrollbar-thumb {
-            background: rgba(255, 179, 0, 0.3);
+        .ssc-sidebar-scroll::-webkit-scrollbar-thumb {
+            background: rgba(255, 179, 0, 0.35);
             border-radius: 9999px;
         }
+        .ssc-sidebar-section-label {
+            font-size: 0.66rem;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--sb-text-muted);
+            padding: 0.55rem 0.7rem 0.25rem;
+        }
 
-        /* Enlaces del Sidebar con Barra Activa de 3px #FFB300 */
+        /* Enlaces Principales del Sidebar */
         .offcanvas-body .nav-link {
-            color: var(--text-secondary) !important;
-            font-size: 1rem !important;
+            color: var(--sb-text) !important;
+            font-size: 0.92rem !important;
             font-weight: 600 !important;
-            min-height: 46px !important;
-            padding: 0.7rem 1rem !important;
-            border-radius: 10px !important;
-            border-left: 3px solid transparent;
+            min-height: 44px !important;
+            padding: 0.48rem 0.72rem !important;
+            border-radius: 12px !important;
+            border-left: 3px solid transparent !important;
             border-bottom: none !important;
-            transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease !important;
+            transition: all 0.18s ease !important;
             display: flex !important;
             align-items: center !important;
+            gap: 10px !important;
             width: 100% !important;
             box-sizing: border-box !important;
+            margin-bottom: 2px;
         }
-        .offcanvas-body .nav-link > span {
-            display: inline-flex !important;
-            align-items: center !important;
-            flex-grow: 1 !important;
-            font-size: 1.05rem !important;
-            font-weight: 700 !important;
+        .offcanvas-body .nav-link .ssc-nav-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 9px;
+            background: var(--sb-icon-bg);
+            color: var(--sb-icon-color);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.92rem;
+            flex-shrink: 0;
+            transition: all 0.18s ease;
         }
-        .offcanvas-body .nav-link i {
-            font-size: 1.25rem !important;
-            width: 28px !important;
-            min-width: 28px !important;
-            max-width: 28px !important;
-            text-align: center !important;
-            margin-right: 14px !important;
-            flex-shrink: 0 !important;
-            display: inline-block !important;
+        .offcanvas-body .nav-link .ssc-nav-label {
+            flex: 1 1 auto;
+            min-width: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: var(--sb-text);
         }
-        /* Icono chevron con rotación suave */
-        .offcanvas-body .nav-link i.fa-chevron-down {
-            font-size: 0.85rem !important;
-            width: auto !important;
-            min-width: auto !important;
-            max-width: auto !important;
-            margin-right: 0 !important;
-            margin-left: auto !important;
-            transition: transform 0.25s ease !important;
-            color: #94A3B8 !important;
+        .offcanvas-body .nav-link i.ssc-nav-chevron {
+            font-size: 0.72rem !important;
+            width: 18px !important;
+            min-width: 18px !important;
+            margin: 0 !important;
+            text-align: center;
+            color: var(--sb-text-muted) !important;
+            transition: transform 0.25s ease, color 0.2s ease !important;
+            flex-shrink: 0;
         }
-        .offcanvas-body .nav-link[aria-expanded="true"] i.fa-chevron-down {
+        .offcanvas-body .nav-link[aria-expanded="true"] {
+            background: var(--sb-parent-open-bg) !important;
+            border-left-color: #FFB300 !important;
+        }
+        .offcanvas-body .nav-link[aria-expanded="true"] .ssc-nav-icon {
+            background: var(--brand-primary) !important;
+            color: #121212 !important;
+            box-shadow: 0 3px 10px rgba(255, 179, 0, 0.28);
+        }
+        .offcanvas-body .nav-link[aria-expanded="true"] i.ssc-nav-chevron {
             transform: rotate(180deg) !important;
-            color: var(--brand-primary) !important;
-        }
-        /* Iconos con acento dorado/naranja corporativo SSC STORE */
-        .offcanvas-body .nav-link .text-brand-pink {
             color: var(--brand-text-accent) !important;
         }
-        .offcanvas-body .nav-link:hover,
+        .offcanvas-body .nav-link:hover {
+            background: var(--sb-hover-bg) !important;
+            color: var(--sb-text) !important;
+        }
+        .offcanvas-body .nav-link:hover .ssc-nav-icon {
+            background: var(--brand-primary) !important;
+            color: #121212 !important;
+        }
         .offcanvas-body .nav-link.ssc-nav-active {
-            background: var(--brand-active-bg) !important;
-            color: var(--text-primary) !important;
+            background: var(--sb-active-bg) !important;
+            color: var(--sb-text) !important;
             border-left: 3px solid #FFB300 !important;
         }
-        .offcanvas-body .nav-link:hover i:not(.fa-chevron-down),
-        .offcanvas-body .nav-link.ssc-nav-active i:not(.fa-chevron-down) {
-            color: var(--brand-text-accent) !important;
+        .offcanvas-body .nav-link.ssc-nav-active .ssc-nav-label {
+            font-weight: 700 !important;
         }
-        
-        /* Submenús colapsables */
-        .offcanvas-body .collapse ul {
-            border-left: 2px solid var(--border-color) !important;
-            margin-left: 1.4rem !important;
-            padding-left: 0.5rem !important;
-            margin-top: 0.25rem !important;
-            margin-bottom: 0.5rem !important;
+        .offcanvas-body .nav-link.ssc-nav-active .ssc-nav-icon {
+            background: var(--brand-primary) !important;
+            color: #121212 !important;
+            box-shadow: 0 3px 10px rgba(255, 179, 0, 0.30);
+        }
+
+        /* Submenús Desplegables con Jerarquía Clara en Light y Dark (aplica tanto en .collapse como durante .collapsing) */
+        .offcanvas-body .ssc-submenu {
+            background: var(--sb-sub-bg);
+            border: 1px solid var(--border-color);
+            border-left: 2.5px solid #FFB300 !important;
+            border-radius: 12px;
+            margin: 0.25rem 0 0.5rem 0.65rem !important;
+            padding: 0.35rem !important;
             display: flex !important;
             flex-direction: column !important;
             gap: 2px !important;
             list-style: none !important;
         }
-        .offcanvas-body .collapse .nav-link {
-            font-size: 0.96rem !important;
-            font-weight: 600 !important;
-            min-height: 42px !important;
-            padding: 0.55rem 0.95rem !important;
-            color: var(--text-secondary) !important;
-            border-radius: 10px !important;
+        .offcanvas-body .ssc-submenu .nav-link {
+            font-size: 0.85rem !important;
+            font-weight: 500 !important;
+            min-height: 36px !important;
+            padding: 0.42rem 0.7rem !important;
+            color: var(--sb-text-muted) !important;
+            border-radius: 8px !important;
+            border-left: none !important;
+            gap: 9px !important;
+            margin-bottom: 0;
         }
-        .offcanvas-body .collapse .nav-link i {
-            font-size: 1.1rem !important;
-            width: 24px !important;
-            min-width: 24px !important;
-            max-width: 24px !important;
-            margin-right: 12px !important;
+        .offcanvas-body .ssc-submenu .nav-link i {
+            font-size: 0.88rem !important;
+            width: 18px !important;
+            min-width: 18px !important;
+            max-width: 18px !important;
+            text-align: center !important;
+            margin: 0 !important;
+            color: var(--brand-text-accent) !important;
+            opacity: 0.85;
             flex-shrink: 0 !important;
         }
-        .offcanvas-body .collapse .nav-link:hover,
-        .offcanvas-body .collapse .nav-link.ssc-nav-active {
-            background: var(--brand-active-bg) !important;
-            color: var(--text-primary) !important;
-            border-left: 3px solid #FFB300 !important;
+        .offcanvas-body .ssc-submenu .nav-link:hover {
+            background: var(--sb-sub-hover-bg) !important;
+            color: var(--sb-text) !important;
+            transform: translateX(2px);
+        }
+        .offcanvas-body .ssc-submenu .nav-link:hover i {
+            opacity: 1;
+        }
+        .offcanvas-body .ssc-submenu .nav-link.ssc-nav-active {
+            background: var(--sb-active-bg) !important;
+            color: var(--sb-text) !important;
+            font-weight: 700 !important;
+            border-left: none !important;
+            box-shadow: inset 3px 0 0 #FFB300;
+        }
+        .offcanvas-body .ssc-submenu .nav-link.ssc-nav-active i {
+            opacity: 1;
         }
 
-        /* Botón Salir del Sistema Amplio */
-        .btn-sidebar-logout {
-            background: #FFFFFF;
-            color: #DC2626 !important;
-            border: 2px solid #FCA5A5;
+        /* Tarjeta ZENIC IA en Sidebar */
+        .ssc-nav-zenic {
+            background: var(--sb-active-bg) !important;
+            border: 1px solid rgba(255, 179, 0, 0.35) !important;
+            border-left: 3px solid #FFB300 !important;
+        }
+        .ssc-zenic-pill {
+            font-size: 0.62rem;
+            background: #FFB300;
+            color: #121212;
+            padding: 2px 8px;
             border-radius: 9999px;
+            letter-spacing: 0.08em;
             font-weight: 800;
-            font-size: 1.05rem;
-            padding: 0.95rem 1.5rem;
-            transition: all 0.25s ease;
-            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.08);
+            flex-shrink: 0;
+            line-height: 1.3;
+        }
+
+        /* Footer Fijo con Botón Salir del Sistema */
+        .ssc-sidebar-footer {
+            flex-shrink: 0;
+            padding: 0.85rem 1rem 1.05rem;
+            border-top: 1px solid var(--border-color);
+            background: var(--sb-header-bg);
+        }
+        .btn-sidebar-logout {
+            background: var(--sb-logout-bg);
+            color: var(--sb-logout-text) !important;
+            border: 1.5px solid var(--sb-logout-border);
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 0.94rem;
+            padding: 0.72rem 1.25rem;
+            transition: all 0.2s ease;
             display: flex;
             align-items: center;
             justify-content: center;
             text-decoration: none;
-            letter-spacing: 0.3px;
+            letter-spacing: 0.2px;
         }
         .btn-sidebar-logout i {
-            font-size: 1.15rem;
+            font-size: 1rem;
         }
         .btn-sidebar-logout:hover {
             background: #DC2626;
             color: #FFFFFF !important;
             border-color: #DC2626;
-            box-shadow: 0 8px 24px rgba(220, 38, 38, 0.28);
-            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(220, 38, 38, 0.28);
+            transform: translateY(-1px);
         }
 
         /* OPTIMIZACIONES PWA Y MÓVIL (PANTALLAS TÁCTILES) */
@@ -1186,298 +1311,411 @@
     </nav>
 
     {% if current_user.is_authenticated %}
-    <!-- Offcanvas Menú Lateral (Sidebar Moderno SaaS Premium) -->
-    <div class="offcanvas offcanvas-start border-0 shadow" tabindex="-1" id="offcanvasNavbar" aria-labelledby="offcanvasNavbarLabel" style="width: 380px; max-width: 88vw;">
-        <div class="offcanvas-header pb-2">
+    <!-- Offcanvas Menú Lateral (Sidebar Moderno SaaS Dual Theme) -->
+    <div class="offcanvas offcanvas-start border-0 shadow" tabindex="-1" id="offcanvasNavbar" aria-labelledby="offcanvasNavbarLabel">
+        <div class="offcanvas-header">
             <div class="offcanvas-user-card">
                 <div class="offcanvas-user-avatar">
                     <i class="fa-solid fa-user-shield"></i>
                 </div>
-                <div>
-                    <h5 class="offcanvas-title" id="offcanvasNavbarLabel">{{ current_user.nombre or current_user.rol | capitalize }}</h5>
+                <div class="min-w-0">
+                    <h5 class="offcanvas-title text-truncate" id="offcanvasNavbarLabel">{{ current_user.nombre or current_user.rol | capitalize }}</h5>
                     <p class="offcanvas-subtitle">{{ current_user.rol | upper }} &bull; SSC STORE</p>
                 </div>
             </div>
             <button type="button" class="btn-close shadow-none" data-bs-dismiss="offcanvas" aria-label="Close"></button>
         </div>
-        <div class="offcanvas-body d-flex flex-column p-0">
-            <ul class="navbar-nav w-100 mb-auto px-4 py-3 gap-2">
-                {% if current_user.rol == 'admin' %}
-                    <!-- 1. Dashboard -->
-                    <li class="nav-item">
-                        <a class="nav-link" href="/admin/dashboard"><i class="fa-solid fa-chart-pie text-brand-pink"></i> Dashboard</a>
-                    </li>
-                    <!-- 2. Caja Registradora -->
-                    <li class="nav-item">
-                        <a class="nav-link" href="/sales/caja_visual"><i class="fa-solid fa-cash-register text-brand-pink"></i> Caja Registradora</a>
-                    </li>
+        <div class="offcanvas-body">
+            <div class="ssc-sidebar-scroll">
+                <ul class="navbar-nav w-100 gap-1">
+                    {% if current_user.rol == 'admin' %}
+                        <li class="ssc-sidebar-section-label">Principal</li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/admin/dashboard">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-chart-pie"></i></span>
+                                <span class="ssc-nav-label">Dashboard</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/sales/caja_visual">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-cash-register"></i></span>
+                                <span class="ssc-nav-label">Caja Registradora</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('celulares_bp.clientes') }}">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-users"></i></span>
+                                <span class="ssc-nav-label">Clientes</span>
+                            </a>
+                        </li>
 
-                    <!-- 3. Clientes (Principal, arriba de Tecnología) -->
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('celulares_bp.clientes') }}"><i class="fa-solid fa-users text-brand-pink"></i> Clientes</a>
-                    </li>
+                        <li class="ssc-sidebar-section-label">Inventarios &amp; Talleres</li>
+                        <li class="nav-item">
+                            <a class="nav-link" data-bs-toggle="collapse" href="#collapseCelulares" role="button" aria-expanded="false" aria-controls="collapseCelulares">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-laptop"></i></span>
+                                <span class="ssc-nav-label">Tecnología</span>
+                                <i class="fa-solid fa-chevron-down ssc-nav-chevron"></i>
+                            </a>
+                            <div class="collapse" id="collapseCelulares">
+                                <ul class="ssc-submenu">
+                                    <li class="nav-item"><a class="nav-link" href="{{ url_for('celulares_bp.inventario') }}"><i class="fa-solid fa-mobile-screen-button"></i> Inventario Celulares</a></li>
+                                    <li class="nav-item"><a class="nav-link" href="{{ url_for('celulares_bp.inventario_tecnologia') }}"><i class="fa-solid fa-laptop"></i> Inventario Tecnología</a></li>
+                                    <li class="nav-item"><a class="nav-link" href="{{ url_for('celulares_bp.cambios') }}"><i class="fa-solid fa-right-left"></i> Cambios</a></li>
+                                    <li class="nav-item"><a class="nav-link" href="{{ url_for('soporte_bp.index') }}"><i class="fa-solid fa-screwdriver-wrench"></i> Soporte Técnico</a></li>
+                                    <li class="nav-item"><a class="nav-link" href="{{ url_for('externos_bp.inventario') }}"><i class="fa-solid fa-box-open"></i> Productos Externos</a></li>
+                                    <li class="nav-item"><a class="nav-link" href="{{ url_for('retomas_bp.cuarentena') }}"><i class="fa-solid fa-recycle"></i> Retomas</a></li>
+                                    <li class="nav-item"><a class="nav-link" href="{{ url_for('celulares_bp.trazabilidad') }}"><i class="fa-solid fa-timeline"></i> Trazabilidad IMEI</a></li>
+                                </ul>
+                            </div>
+                        </li>
 
-                    <!-- 4. Tecnología (Desplegable -> icono negro) -->
-                    <li class="nav-item">
-                        <a class="nav-link d-flex justify-content-between align-items-center" data-bs-toggle="collapse" href="#collapseCelulares" role="button" aria-expanded="false" aria-controls="collapseCelulares">
-                            <span><i class="fa-solid fa-laptop text-brand-black"></i> Tecnología</span>
-                            <i class="fa-solid fa-chevron-down text-muted" style="font-size: 0.85rem !important; width: auto !important; margin: 0 !important;"></i>
-                        </a>
-                        <div class="collapse" id="collapseCelulares">
-                            <ul class="nav flex-column ms-3 mt-1 mb-2 gap-1 border-start ps-2">
-                                <li class="nav-item">
-                                    <a class="nav-link" href="{{ url_for('celulares_bp.inventario') }}"><i class="fa-solid fa-mobile-screen-button text-brand-pink"></i> Inventario Celulares</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link" href="{{ url_for('celulares_bp.inventario_tecnologia') }}"><i class="fa-solid fa-laptop text-brand-pink"></i> Inventario Tecnología</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link" href="{{ url_for('celulares_bp.cambios') }}"><i class="fa-solid fa-right-left text-brand-pink"></i> Cambios</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link" href="{{ url_for('soporte_bp.index') }}"><i class="fa-solid fa-screwdriver-wrench text-brand-pink"></i> Soporte Técnico</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link" href="{{ url_for('externos_bp.inventario') }}"><i class="fa-solid fa-box-open text-brand-pink"></i> Productos Externos</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link" href="{{ url_for('retomas_bp.cuarentena') }}"><i class="fa-solid fa-recycle text-brand-pink"></i> Retomas</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link" href="{{ url_for('celulares_bp.trazabilidad') }}"><i class="fa-solid fa-timeline text-brand-pink"></i> Trazabilidad IMEI</a>
-                                </li>
-                            </ul>
-                        </div>
-                    </li>
+                        <li class="nav-item">
+                            <a class="nav-link" data-bs-toggle="collapse" href="#collapseAccesorios" role="button" aria-expanded="false" aria-controls="collapseAccesorios">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-headphones"></i></span>
+                                <span class="ssc-nav-label">Accesorios</span>
+                                <i class="fa-solid fa-chevron-down ssc-nav-chevron"></i>
+                            </a>
+                            <div class="collapse" id="collapseAccesorios">
+                                <ul class="ssc-submenu">
+                                    <li class="nav-item"><a class="nav-link" href="/inventory"><i class="fa-solid fa-box-open"></i> Inventario Accesorios</a></li>
+                                    <li class="nav-item"><a class="nav-link" href="{{ url_for('externos_bp.inventario_accesorios') }}"><i class="fa-solid fa-headphones-simple"></i> Accesorios Externos</a></li>
+                                    <li class="nav-item"><a class="nav-link" href="{{ url_for('combos_bp.index') }}"><i class="fa-solid fa-gift"></i> Combos de Regalos</a></li>
+                                </ul>
+                            </div>
+                        </li>
 
-                    <!-- 5. Accesorios (Desplegable -> icono negro) -->
-                    <li class="nav-item">
-                        <a class="nav-link d-flex justify-content-between align-items-center" data-bs-toggle="collapse" href="#collapseAccesorios" role="button" aria-expanded="false" aria-controls="collapseAccesorios">
-                            <span><i class="fa-solid fa-headphones text-brand-black"></i> Accesorios</span>
-                            <i class="fa-solid fa-chevron-down text-muted" style="font-size: 0.85rem !important; width: auto !important; margin: 0 !important;"></i>
-                        </a>
-                        <div class="collapse" id="collapseAccesorios">
-                            <ul class="nav flex-column ms-3 mt-1 mb-2 gap-1 border-start ps-2">
-                                <li class="nav-item">
-                                    <a class="nav-link" href="/inventory"><i class="fa-solid fa-box-open text-brand-pink"></i> Inventario Accesorios</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link" href="{{ url_for('externos_bp.inventario_accesorios') }}"><i class="fa-solid fa-headphones-simple text-brand-pink"></i> Accesorios Externos</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link" href="{{ url_for('combos_bp.index') }}"><i class="fa-solid fa-gift text-brand-pink"></i> Combos de Regalos</a>
-                                </li>
-                            </ul>
-                        </div>
-                    </li>
+                        <li class="ssc-sidebar-section-label">Gestión &amp; Operación</li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/admin/vendedores">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-users-gear"></i></span>
+                                <span class="ssc-nav-label">Perfiles</span>
+                            </a>
+                        </li>
 
-                    <!-- 6. Perfiles -->
-                    <li class="nav-item">
-                        <a class="nav-link" href="/admin/vendedores"><i class="fa-solid fa-users-gear text-brand-pink"></i> Perfiles</a>
-                    </li>
-
-                    <!-- 7. Logística & Compras (Desplegable -> icono negro) -->
-                    <li class="nav-item">
-                        <a class="nav-link d-flex justify-content-between align-items-center" data-bs-toggle="collapse" href="#collapseLogistica" role="button" aria-expanded="false" aria-controls="collapseLogistica">
-                            <span>
-                                <i class="fa-solid fa-boxes-packing text-brand-black"></i> Logística & Compras
+                        <li class="nav-item">
+                            <a class="nav-link" data-bs-toggle="collapse" href="#collapseLogistica" role="button" aria-expanded="false" aria-controls="collapseLogistica">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-boxes-packing"></i></span>
+                                <span class="ssc-nav-label">Logística &amp; Compras</span>
                                 {% if traslados_pendientes_count > 0 %}
-                                <span class="badge rounded-pill font-mono-data ms-1" style="background: var(--brand-primary); color: #121212; font-size: 0.7rem;">{{ traslados_pendientes_count }}</span>
+                                <span class="badge rounded-pill font-mono-data" style="background: var(--brand-primary); color: #121212; font-size: 0.68rem;">{{ traslados_pendientes_count }}</span>
                                 {% endif %}
-                            </span>
-                            <i class="fa-solid fa-chevron-down text-muted" style="font-size: 0.85rem !important; width: auto !important; margin: 0 !important;"></i>
-                        </a>
-                        <div class="collapse" id="collapseLogistica">
-                            <ul class="nav flex-column ms-3 mt-1 mb-2 gap-1 border-start ps-2">
-                                <li class="nav-item">
-                                    <a class="nav-link" href="{{ url_for('compras_bp.index') }}"><i class="fa-solid fa-cart-flatbed text-brand-pink"></i> Compras</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link" href="{{ url_for('providers_bp.list_providers') }}"><i class="fa-solid fa-truck-fast text-brand-pink"></i> Proveedores</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link" href="{{ url_for('admin_bp.aprobaciones') }}"><i class="fa-solid fa-tags text-brand-pink"></i> Aprobaciones</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link d-flex justify-content-between align-items-center" href="{{ url_for('traslados_bp.index') }}">
-                                        <span><i class="fa-solid fa-truck-ramp-box text-brand-pink"></i> Traslados Sedes</span>
-                                        {% if traslados_pendientes_count > 0 %}
-                                        <span class="badge rounded-pill font-mono-data" style="background: var(--brand-primary); color: #121212;">{{ traslados_pendientes_count }}</span>
-                                        {% endif %}
-                                    </a>
-                                </li>
-                            </ul>
-                        </div>
-                    </li>
+                                <i class="fa-solid fa-chevron-down ssc-nav-chevron"></i>
+                            </a>
+                            <div class="collapse" id="collapseLogistica">
+                                <ul class="ssc-submenu">
+                                    <li class="nav-item"><a class="nav-link" href="{{ url_for('compras_bp.index') }}"><i class="fa-solid fa-cart-flatbed"></i> Compras</a></li>
+                                    <li class="nav-item"><a class="nav-link" href="{{ url_for('providers_bp.list_providers') }}"><i class="fa-solid fa-truck-fast"></i> Proveedores</a></li>
+                                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_bp.aprobaciones') }}"><i class="fa-solid fa-tags"></i> Aprobaciones</a></li>
+                                    <li class="nav-item">
+                                        <a class="nav-link justify-content-between" href="{{ url_for('traslados_bp.index') }}">
+                                            <span><i class="fa-solid fa-truck-ramp-box me-2"></i>Traslados Sedes</span>
+                                            {% if traslados_pendientes_count > 0 %}
+                                            <span class="badge rounded-pill font-mono-data" style="background: var(--brand-primary); color: #121212; font-size: 0.68rem;">{{ traslados_pendientes_count }}</span>
+                                            {% endif %}
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </li>
 
-                    <!-- 8. Arqueo de Caja (por fuera) y Operativos (Desplegable -> icono negro) -->
-                    <li class="nav-item">
-                        <a class="nav-link" href="/arqueo/nuevo"><i class="fa-solid fa-calculator text-brand-pink"></i> Arqueo de Caja</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link d-flex justify-content-between align-items-center" data-bs-toggle="collapse" href="#collapseOperativos" role="button" aria-expanded="false" aria-controls="collapseOperativos">
-                            <span><i class="fa-solid fa-sliders text-brand-black"></i> Operativos</span>
-                            <i class="fa-solid fa-chevron-down text-muted" style="font-size: 0.85rem !important; width: auto !important; margin: 0 !important;"></i>
-                        </a>
-                        <div class="collapse" id="collapseOperativos">
-                            <ul class="nav flex-column ms-3 mt-1 mb-2 gap-1 border-start ps-2">
-                                <li class="nav-item">
-                                    <a class="nav-link" href="/sales/catalogo"><i class="fa-solid fa-book-open text-brand-pink"></i> Catálogo Tienda</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link" href="{{ url_for('warranties_bp.index') }}"><i class="fa-solid fa-shield-halved text-brand-pink"></i> Garantías</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link" href="/gastos"><i class="fa-solid fa-money-bill-transfer text-brand-pink"></i> Gastos</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link" href="/admin/maneos"><i class="fa-solid fa-handshake text-brand-pink"></i> Maneos</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link" href="{{ url_for('perdidas_bp.index') }}"><i class="fa-solid fa-arrow-trend-down text-brand-pink"></i> Pérdidas</a>
-                                </li>
-                            </ul>
-                        </div>
-                    </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/arqueo/nuevo">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-calculator"></i></span>
+                                <span class="ssc-nav-label">Arqueo de Caja</span>
+                            </a>
+                        </li>
 
-                    <!-- 9. Auditoría & Finanzas (Desplegable -> icono negro) -->
-                    <li class="nav-item">
-                        <a class="nav-link d-flex justify-content-between align-items-center" data-bs-toggle="collapse" href="#collapseAuditoria" role="button" aria-expanded="false" aria-controls="collapseAuditoria">
-                            <span><i class="fa-solid fa-scale-balanced text-brand-black"></i> Auditoría & Finanzas</span>
-                            <i class="fa-solid fa-chevron-down text-muted" style="font-size: 0.85rem !important; width: auto !important; margin: 0 !important;"></i>
-                        </a>
-                        <div class="collapse" id="collapseAuditoria">
-                            <ul class="nav flex-column ms-3 mt-1 mb-2 gap-1 border-start ps-2">
-                                <li class="nav-item">
-                                    <a class="nav-link" href="/sales/ventas_hoy"><i class="fa-solid fa-list-check text-brand-pink"></i> Ventas de Hoy</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link" href="{{ url_for('arqueo_bp.reporte') }}"><i class="fa-solid fa-file-invoice-dollar text-brand-pink"></i> Reporte Arqueos</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link" href="{{ url_for('arqueo_bp.log_sobrantes') }}"><i class="fa-solid fa-scale-unbalanced-flip text-brand-pink"></i> Log de Sobrantes</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link" href="{{ url_for('arqueo_bp.aperturas') }}"><i class="fa-solid fa-door-open text-brand-pink"></i> Aperturas y Cierres</a>
-                                </li>
-                            </ul>
-                        </div>
-                    </li>
+                        <li class="nav-item">
+                            <a class="nav-link" data-bs-toggle="collapse" href="#collapseOperativos" role="button" aria-expanded="false" aria-controls="collapseOperativos">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-sliders"></i></span>
+                                <span class="ssc-nav-label">Operativos</span>
+                                <i class="fa-solid fa-chevron-down ssc-nav-chevron"></i>
+                            </a>
+                            <div class="collapse" id="collapseOperativos">
+                                <ul class="ssc-submenu">
+                                    <li class="nav-item"><a class="nav-link" href="/sales/catalogo"><i class="fa-solid fa-book-open"></i> Catálogo Tienda</a></li>
+                                    <li class="nav-item"><a class="nav-link" href="{{ url_for('warranties_bp.index') }}"><i class="fa-solid fa-shield-halved"></i> Garantías</a></li>
+                                    <li class="nav-item"><a class="nav-link" href="/gastos"><i class="fa-solid fa-money-bill-transfer"></i> Gastos</a></li>
+                                    <li class="nav-item"><a class="nav-link" href="/admin/maneos"><i class="fa-solid fa-handshake"></i> Maneos</a></li>
+                                    <li class="nav-item"><a class="nav-link" href="{{ url_for('perdidas_bp.index') }}"><i class="fa-solid fa-arrow-trend-down"></i> Pérdidas</a></li>
+                                </ul>
+                            </div>
+                        </li>
 
-                    <!-- 10. ZENIC — Asistente IA -->
-                    <li class="nav-item">
-                        <a class="nav-link rounded-3 px-3 py-2 fw-bold border-bottom d-flex align-items-center gap-2"
-                           href="/zenic"
-                           style="background:var(--brand-active-bg);border-left:3px solid #FFB300 !important;color:var(--brand-text-accent);">
-                            <i class="fa-solid fa-robot text-brand-pink" style="width:20px;text-align:center;"></i>
-                            ZENIC <span style="font-size:.6rem;background:#FFB300;color:#121212;padding:1px 6px;border-radius:10px;margin-left:4px;letter-spacing:1px;font-weight:800;">IA</span>
-                        </a>
-                    </li>
-                    <!-- Protocolo Legal y Protección de Datos (SIC / Ley 1581) -->
-                    <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom d-flex align-items-center justify-content-between" href="{{ url_for('legal_bp.ver_acuerdo') }}">
-                            <span><i class="fa-solid fa-scale-balanced text-brand-pink me-2" style="width:20px; text-align:center;"></i> Protección Datos (SIC)</span>
-                            {% if acuerdo_sic_firmado %}
-                                <span class="badge bg-success rounded-pill" style="font-size: 0.65rem;">Firmado</span>
-                            {% else %}
-                                <span class="badge bg-danger rounded-pill" style="font-size: 0.65rem;">Pendiente</span>
-                            {% endif %}
-                        </a>
-                    </li>
-                {% elif current_user.rol == 'vendedor' %}
-                    <!-- Vistas Estrictamente Operativas (Cajeros) -->
-                    <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="/sales/catalogo"><i class="fa-solid fa-book-open text-brand-pink me-2" style="width:20px; text-align:center;"></i> Catálogo Rápido</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="/sales/caja_visual"><i class="fa-solid fa-cash-register text-brand-pink me-2" style="width:20px; text-align:center;"></i> Caja Registradora</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="/sales/ventas_hoy"><i class="fa-solid fa-list-check me-2" style="color: var(--brand-red); width:20px; text-align:center;"></i> Ventas del Día</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="{{ url_for('celulares_bp.clientes') }}"><i class="fa-solid fa-users text-brand-black me-2" style="width:20px; text-align:center;"></i> Clientes</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="{{ url_for('warranties_bp.index') }}"><i class="fa-solid fa-shield-halved text-brand-black me-2" style="width:20px; text-align:center;"></i> Garantías</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="{{ url_for('celulares_bp.cambios') }}"><i class="fa-solid fa-right-left text-brand-pink me-2" style="width:20px; text-align:center;"></i> Cambios</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="{{ url_for('soporte_bp.index') }}"><i class="fa-solid fa-screwdriver-wrench text-brand-pink me-2" style="width:20px; text-align:center;"></i> Soporte Técnico</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="/admin/maneos"><i class="fa-solid fa-handshake text-brand-pink me-2" style="width:20px; text-align:center;"></i> Maneos</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom d-flex justify-content-between align-items-center" href="{{ url_for('traslados_bp.index') }}">
-                            <span><i class="fa-solid fa-truck-ramp-box text-brand-pink me-2" style="width:20px; text-align:center;"></i> Traslados Sedes</span>
-                            {% if traslados_pendientes_count > 0 %}
-                            <span class="badge rounded-pill font-mono-data" style="background: var(--brand-primary); color: #121212;">{{ traslados_pendientes_count }}</span>
-                            {% endif %}
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="/gastos"><i class="fa-solid fa-money-bill-transfer text-brand-black me-2" style="width:20px; text-align:center;"></i> Gastos</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="{{ url_for('sales_bp.vales_solicitar') }}"><i class="fa-solid fa-receipt text-warning me-2" style="width:20px; text-align:center;"></i> Solicitud de Vales</a>
-                    </li>
-                    <li class="nav-item mt-2">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-bold bg-light border" href="/arqueo/nuevo"><i class="fa-solid fa-calculator text-brand-pink me-2" style="width:20px; text-align:center;"></i> Arqueo</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="{{ url_for('arqueo_bp.log_sobrantes') }}"><i class="fa-solid fa-scale-unbalanced-flip text-warning me-2" style="width:20px; text-align:center;"></i> Log de Sobrantes</a>
-                    </li>
-                {% elif current_user.rol == 'bodega' %}
-                    <!-- Vistas Exclusivas para el Encargado de Bodega -->
-                    <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="{{ url_for('bodega_bp.dashboard') }}"><i class="fa-solid fa-boxes-stacked text-brand-black me-2" style="width:20px; text-align:center;"></i> Bodega</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="{{ url_for('inventory_bp.index') }}"><i class="fa-solid fa-box text-brand-pink me-2" style="width:20px; text-align:center;"></i> Mi Inventario (Bodega)</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="{{ url_for('bodega_bp.clientes') }}"><i class="fa-solid fa-address-book text-brand-black me-2" style="width:20px; text-align:center;"></i> Directorio Clientes</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="{{ url_for('bodega_bp.nuevo_cliente') }}"><i class="fa-solid fa-user-plus text-brand-pink me-2" style="width:20px; text-align:center;"></i> Registrar Cliente</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="{{ url_for('bodega_bp.caja_rapida') }}"><i class="fa-solid fa-store text-brand-black me-2" style="width:20px; text-align:center;"></i> Caja Rápida (POS)</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="{{ url_for('bodega_bp.nueva_factura') }}"><i class="fa-solid fa-file-invoice text-brand-pink me-2" style="width:20px; text-align:center;"></i> Factura Manual</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-bold border-bottom" href="{{ url_for('bodega_bp.modulo_abonos') }}"><i class="fa-solid fa-money-bill-transfer text-brand-black me-2" style="width:20px; text-align:center;"></i> Módulo Abonos</a>
-                    </li>
-                {% elif current_user.rol == 'vendedor_bodega' %}
-                    <!-- Vistas para el Vendedor de Bodega (Sin Inventario) -->
-                    <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="{{ url_for('bodega_bp.dashboard') }}"><i class="fa-solid fa-house-chimney text-brand-pink me-2" style="width:20px; text-align:center;"></i> Mi Panel</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="{{ url_for('bodega_bp.clientes') }}"><i class="fa-solid fa-address-book text-brand-black me-2" style="width:20px; text-align:center;"></i> Mis Clientes</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="{{ url_for('bodega_bp.nuevo_cliente') }}"><i class="fa-solid fa-user-plus text-brand-pink me-2" style="width:20px; text-align:center;"></i> Crear Cliente</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="{{ url_for('bodega_bp.caja_rapida') }}"><i class="fa-solid fa-store text-brand-black me-2" style="width:20px; text-align:center;"></i> Caja Rápida (POS)</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-semibold border-bottom" href="{{ url_for('bodega_bp.nueva_factura') }}"><i class="fa-solid fa-file-invoice text-brand-pink me-2" style="width:20px; text-align:center;"></i> Factura Manual</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-brand-black rounded-3 px-3 py-2 fw-bold border-bottom" href="{{ url_for('bodega_bp.modulo_abonos') }}"><i class="fa-solid fa-money-bill-transfer text-brand-black me-2" style="width:20px; text-align:center;"></i> Registrar Abono</a>
-                    </li>
-                {% endif %}
-            </ul>
-            
-            <!-- Interfaz de Desconexión / Fin de Turno al final del sidebar -->
-            <div class="px-3 pb-4 mt-auto pt-3 border-top">
+                        <li class="nav-item">
+                            <a class="nav-link" data-bs-toggle="collapse" href="#collapseAuditoria" role="button" aria-expanded="false" aria-controls="collapseAuditoria">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-scale-balanced"></i></span>
+                                <span class="ssc-nav-label">Auditoría &amp; Finanzas</span>
+                                <i class="fa-solid fa-chevron-down ssc-nav-chevron"></i>
+                            </a>
+                            <div class="collapse" id="collapseAuditoria">
+                                <ul class="ssc-submenu">
+                                    <li class="nav-item"><a class="nav-link" href="/sales/ventas_hoy"><i class="fa-solid fa-list-check"></i> Ventas de Hoy</a></li>
+                                    <li class="nav-item"><a class="nav-link" href="{{ url_for('sales_bp.historial') }}"><i class="fa-solid fa-clock-rotate-left"></i> Historial Operaciones</a></li>
+                                    <li class="nav-item"><a class="nav-link" href="{{ url_for('arqueo_bp.reporte') }}"><i class="fa-solid fa-file-invoice-dollar"></i> Reporte Arqueos</a></li>
+                                    <li class="nav-item"><a class="nav-link" href="{{ url_for('arqueo_bp.log_sobrantes') }}"><i class="fa-solid fa-scale-unbalanced-flip"></i> Log de Sobrantes</a></li>
+                                    <li class="nav-item"><a class="nav-link" href="{{ url_for('arqueo_bp.aperturas') }}"><i class="fa-solid fa-door-open"></i> Aperturas y Cierres</a></li>
+                                </ul>
+                            </div>
+                        </li>
+
+                        <li class="ssc-sidebar-section-label">Asistente &amp; Legal</li>
+                        <li class="nav-item">
+                            <a class="nav-link ssc-nav-zenic" href="/zenic">
+                                <span class="ssc-nav-icon" style="background: rgba(255, 179, 0, 0.2); color: var(--brand-text-accent);"><i class="fa-solid fa-robot"></i></span>
+                                <span class="ssc-nav-label">ZENIC</span>
+                                <span class="ssc-zenic-pill">IA</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('legal_bp.ver_acuerdo') }}">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-file-signature"></i></span>
+                                <span class="ssc-nav-label">Protección Datos (SIC)</span>
+                                {% if acuerdo_sic_firmado %}
+                                    <span class="badge bg-success rounded-pill flex-shrink-0" style="font-size: 0.64rem;">Firmado</span>
+                                {% else %}
+                                    <span class="badge bg-danger rounded-pill flex-shrink-0" style="font-size: 0.64rem;">Pendiente</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                    {% elif current_user.rol == 'vendedor' %}
+                        <li class="ssc-sidebar-section-label">Operación de Caja</li>
+                        {% if current_user.tiene_permiso('caja') %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="/sales/catalogo">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-book-open"></i></span>
+                                <span class="ssc-nav-label">Catálogo Rápido</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/sales/caja_visual">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-cash-register"></i></span>
+                                <span class="ssc-nav-label">Caja Registradora</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/sales/ventas_hoy">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-list-check"></i></span>
+                                <span class="ssc-nav-label">Ventas del Día</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                        {% if current_user.tiene_permiso('clientes') %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('celulares_bp.clientes') }}">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-users"></i></span>
+                                <span class="ssc-nav-label">Clientes</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                        {% if current_user.tiene_permiso('inv_ver') or current_user.tiene_permiso('inv_ingresar') or current_user.tiene_permiso('inv_editar') %}
+                        <li class="nav-item">
+                            <a class="nav-link" data-bs-toggle="collapse" href="#collapseVendedorInventarios" role="button" aria-expanded="false" aria-controls="collapseVendedorInventarios">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-boxes-stacked"></i></span>
+                                <span class="ssc-nav-label">Inventarios</span>
+                                <i class="fa-solid fa-chevron-down ssc-nav-chevron"></i>
+                            </a>
+                            <div class="collapse" id="collapseVendedorInventarios">
+                                <ul class="ssc-submenu">
+                                    <li class="nav-item"><a class="nav-link" href="{{ url_for('celulares_bp.inventario') }}"><i class="fa-solid fa-mobile-screen-button"></i> Celulares</a></li>
+                                    <li class="nav-item"><a class="nav-link" href="{{ url_for('celulares_bp.inventario_tecnologia') }}"><i class="fa-solid fa-laptop"></i> Tecnología</a></li>
+                                    <li class="nav-item"><a class="nav-link" href="/inventory"><i class="fa-solid fa-headphones"></i> Accesorios</a></li>
+                                    <li class="nav-item"><a class="nav-link" href="{{ url_for('externos_bp.inventario') }}"><i class="fa-solid fa-box-open"></i> Externos</a></li>
+                                </ul>
+                            </div>
+                        </li>
+                        {% endif %}
+                        {% if current_user.tiene_permiso('garantias') %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('warranties_bp.index') }}">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-shield-halved"></i></span>
+                                <span class="ssc-nav-label">Garantías</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                        {% if current_user.tiene_permiso('cambios') %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('celulares_bp.cambios') }}">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-right-left"></i></span>
+                                <span class="ssc-nav-label">Cambios</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                        {% if current_user.tiene_permiso('soporte') %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('soporte_bp.index') }}">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-screwdriver-wrench"></i></span>
+                                <span class="ssc-nav-label">Soporte Técnico</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                        {% if current_user.tiene_permiso('maneos') %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="/admin/maneos">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-handshake"></i></span>
+                                <span class="ssc-nav-label">Maneos</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                        {% if current_user.tiene_permiso('traslados') %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('traslados_bp.index') }}">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-truck-ramp-box"></i></span>
+                                <span class="ssc-nav-label">Traslados Sedes</span>
+                                {% if traslados_pendientes_count > 0 %}
+                                <span class="badge rounded-pill font-mono-data flex-shrink-0" style="background: var(--brand-primary); color: #121212; font-size: 0.68rem;">{{ traslados_pendientes_count }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        {% endif %}
+                        {% if current_user.tiene_permiso('retomas') %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('retomas_bp.cuarentena') }}">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-recycle"></i></span>
+                                <span class="ssc-nav-label">Retomas</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                        {% if current_user.tiene_permiso('gastos') %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="/gastos">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-money-bill-transfer"></i></span>
+                                <span class="ssc-nav-label">Gastos</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                        {% if current_user.tiene_permiso('vales') %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('sales_bp.vales_solicitar') }}">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-receipt"></i></span>
+                                <span class="ssc-nav-label">Solicitud de Vales</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                        {% if current_user.tiene_permiso('arqueo') %}
+                        <li class="nav-item mt-1">
+                            <a class="nav-link" href="/arqueo/nuevo">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-calculator"></i></span>
+                                <span class="ssc-nav-label">Arqueo</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('arqueo_bp.log_sobrantes') }}">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-scale-unbalanced-flip"></i></span>
+                                <span class="ssc-nav-label">Log de Sobrantes</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                        {% if current_user.tiene_permiso('reportes_ventas') %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="/sales/historial">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-clock-rotate-left"></i></span>
+                                <span class="ssc-nav-label">Historial Ventas</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/arqueo/reporte">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-file-invoice-dollar"></i></span>
+                                <span class="ssc-nav-label">Reporte Arqueos</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                        {% if current_user.tiene_permiso('bodega_acceso') %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('bodega_bp.dashboard') }}">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-boxes-stacked"></i></span>
+                                <span class="ssc-nav-label">Bodega Central</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                    {% elif current_user.rol == 'bodega' %}
+                        <li class="ssc-sidebar-section-label">Bodega Central</li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('bodega_bp.dashboard') }}">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-boxes-stacked"></i></span>
+                                <span class="ssc-nav-label">Bodega</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('inventory_bp.index') }}">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-box"></i></span>
+                                <span class="ssc-nav-label">Mi Inventario (Bodega)</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('bodega_bp.clientes') }}">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-address-book"></i></span>
+                                <span class="ssc-nav-label">Directorio Clientes</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('bodega_bp.nuevo_cliente') }}">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-user-plus"></i></span>
+                                <span class="ssc-nav-label">Registrar Cliente</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('bodega_bp.caja_rapida') }}">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-store"></i></span>
+                                <span class="ssc-nav-label">Caja Rápida (POS)</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('bodega_bp.nueva_factura') }}">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-file-invoice"></i></span>
+                                <span class="ssc-nav-label">Factura Manual</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('bodega_bp.modulo_abonos') }}">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-money-bill-transfer"></i></span>
+                                <span class="ssc-nav-label">Módulo Abonos</span>
+                            </a>
+                        </li>
+                    {% elif current_user.rol == 'vendedor_bodega' %}
+                        <li class="ssc-sidebar-section-label">Ventas Bodega</li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('bodega_bp.dashboard') }}">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-house-chimney"></i></span>
+                                <span class="ssc-nav-label">Mi Panel</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('bodega_bp.clientes') }}">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-address-book"></i></span>
+                                <span class="ssc-nav-label">Mis Clientes</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('bodega_bp.nuevo_cliente') }}">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-user-plus"></i></span>
+                                <span class="ssc-nav-label">Crear Cliente</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('bodega_bp.caja_rapida') }}">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-store"></i></span>
+                                <span class="ssc-nav-label">Caja Rápida (POS)</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('bodega_bp.nueva_factura') }}">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-file-invoice"></i></span>
+                                <span class="ssc-nav-label">Factura Manual</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('bodega_bp.modulo_abonos') }}">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-money-bill-transfer"></i></span>
+                                <span class="ssc-nav-label">Registrar Abono</span>
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+
+            <!-- Footer Fijo: Salir del Sistema -->
+            <div class="ssc-sidebar-footer">
                 <a class="btn-sidebar-logout w-100" href="{{ url_for('auth_bp.logout') }}">
                     <i class="fa-solid fa-arrow-right-from-bracket me-2"></i> Salir del Sistema
                 </a>
