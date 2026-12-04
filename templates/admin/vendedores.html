@@ -6,10 +6,19 @@
     function aplicarPermisosDefectoAlta(rol) {
         const msg = document.getElementById('altaPermisosAdminMsg');
         const lista = document.getElementById('altaPermisosLista');
+        const sucSel = document.getElementById('altaSucursalSelect');
+        const optGlobal = document.getElementById('altaOptGlobal');
         if (rol === 'admin') {
+            if (optGlobal) optGlobal.classList.remove('d-none');
+            if (sucSel) sucSel.value = 'GLOBAL';
             msg.classList.remove('d-none');
             lista.classList.add('d-none');
             return;
+        }
+        if (optGlobal) optGlobal.classList.add('d-none');
+        if (sucSel && sucSel.value === 'GLOBAL') {
+            const firstLocal = Array.from(sucSel.options).find(o => o.value !== 'GLOBAL');
+            if (firstLocal) sucSel.value = firstLocal.value;
         }
         msg.classList.add('d-none');
         lista.classList.remove('d-none');
@@ -29,11 +38,20 @@
         const msg = document.getElementById(`editPermisosAdminMsg${userId}`);
         const grid = document.getElementById(`editPermisosGrid${userId}`);
         const acts = document.getElementById(`editPermsActions${userId}`);
+        const sucSel = document.getElementById(`editSucursal${userId}`);
+        const optGlobal = document.getElementById(`editOptGlobal${userId}`);
         if (rol === 'admin') {
+            if (optGlobal) optGlobal.classList.remove('d-none');
+            if (sucSel) sucSel.value = 'GLOBAL';
             msg.classList.remove('d-none');
             grid.classList.add('d-none');
             if (acts) acts.style.setProperty('display', 'none', 'important');
         } else {
+            if (optGlobal) optGlobal.classList.add('d-none');
+            if (sucSel && sucSel.value === 'GLOBAL') {
+                const firstLocal = Array.from(sucSel.options).find(o => o.value !== 'GLOBAL');
+                if (firstLocal) sucSel.value = firstLocal.value;
+            }
             msg.classList.add('d-none');
             grid.classList.remove('d-none');
             if (acts) acts.style.removeProperty('display');
@@ -136,7 +154,8 @@
                             <label class="form-label text-dark fw-bold small mb-1">Sucursal Asignada <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <span class="input-group-text bg-light border-0 text-muted"><i class="fa-solid fa-store"></i></span>
-                                <select name="sucursal" class="form-select bg-light border-0 py-2 fw-medium" required style="border-radius: 0 10px 10px 0;">
+                                <select name="sucursal" id="altaSucursalSelect" class="form-select bg-light border-0 py-2 fw-medium" required style="border-radius: 0 10px 10px 0;">
+                                    <option value="GLOBAL" id="altaOptGlobal" class="d-none">GLOBAL (Todas las Tiendas)</option>
                                     {% for s in sedes_sistema %}
                                     <option value="{{ s }}">{{ s }}</option>
                                     {% endfor %}
@@ -235,9 +254,15 @@
                                     {{ vendedor.email }}
                                 </td>
                                 <td class="py-3">
+                                    {% if vendedor.sucursal == 'GLOBAL' %}
+                                    <span class="badge rounded-pill px-3 py-1 fw-bold" style="background: rgba(59, 130, 246, 0.14); color: #1D4ED8; font-size: 0.78rem;">
+                                        <i class="fa-solid fa-globe me-1"></i>GLOBAL
+                                    </span>
+                                    {% else %}
                                     <span class="badge rounded-pill px-3 py-1 fw-bold" style="background: rgba(15, 23, 42, 0.06); color: #0F172A; font-size: 0.78rem;">
                                         <i class="fa-solid fa-location-dot me-1 text-muted"></i>{{ vendedor.sucursal }}
                                     </span>
+                                    {% endif %}
                                 </td>
                                 <td class="py-3">
                                     {% if vendedor.rol == 'vendedor' %}
@@ -327,7 +352,8 @@
                                                     </div>
                                                     <div class="col-md-4">
                                                         <label class="form-label text-dark fw-bold small">Sucursal Asignada</label>
-                                                        <select name="sucursal" class="form-select bg-light border-0 py-2 fw-medium rounded-3" required>
+                                                        <select name="sucursal" id="editSucursal{{ vendedor.id }}" class="form-select bg-light border-0 py-2 fw-medium rounded-3" required>
+                                                            <option value="GLOBAL" id="editOptGlobal{{ vendedor.id }}" {% if vendedor.sucursal == 'GLOBAL' %}selected{% endif %} {% if vendedor.rol != 'admin' %}class="d-none"{% endif %}>GLOBAL (Todas las Tiendas)</option>
                                                             {% for s in sedes_sistema %}
                                                             <option value="{{ s }}" {% if vendedor.sucursal == s %}selected{% endif %}>{{ s }}</option>
                                                             {% endfor %}
@@ -406,10 +432,19 @@
     function aplicarPermisosDefectoAlta(rol) {
         const msg = document.getElementById('altaPermisosAdminMsg');
         const lista = document.getElementById('altaPermisosLista');
+        const sucSel = document.getElementById('altaSucursalSelect');
+        const optGlobal = document.getElementById('altaOptGlobal');
         if (rol === 'admin') {
+            if (optGlobal) optGlobal.classList.remove('d-none');
+            if (sucSel) sucSel.value = 'GLOBAL';
             msg.classList.remove('d-none');
             lista.classList.add('d-none');
             return;
+        }
+        if (optGlobal) optGlobal.classList.add('d-none');
+        if (sucSel && sucSel.value === 'GLOBAL') {
+            const firstLocal = Array.from(sucSel.options).find(o => o.value !== 'GLOBAL');
+            if (firstLocal) sucSel.value = firstLocal.value;
         }
         msg.classList.add('d-none');
         lista.classList.remove('d-none');
@@ -429,11 +464,20 @@
         const msg = document.getElementById(`editPermisosAdminMsg${userId}`);
         const grid = document.getElementById(`editPermisosGrid${userId}`);
         const acts = document.getElementById(`editPermsActions${userId}`);
+        const sucSel = document.getElementById(`editSucursal${userId}`);
+        const optGlobal = document.getElementById(`editOptGlobal${userId}`);
         if (rol === 'admin') {
+            if (optGlobal) optGlobal.classList.remove('d-none');
+            if (sucSel) sucSel.value = 'GLOBAL';
             msg.classList.remove('d-none');
             grid.classList.add('d-none');
             if (acts) acts.style.setProperty('display', 'none', 'important');
         } else {
+            if (optGlobal) optGlobal.classList.add('d-none');
+            if (sucSel && sucSel.value === 'GLOBAL') {
+                const firstLocal = Array.from(sucSel.options).find(o => o.value !== 'GLOBAL');
+                if (firstLocal) sucSel.value = firstLocal.value;
+            }
             msg.classList.add('d-none');
             grid.classList.remove('d-none');
             if (acts) acts.style.removeProperty('display');

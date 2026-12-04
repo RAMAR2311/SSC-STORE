@@ -33,7 +33,9 @@ def vendedores():
         telefono = request.form.get('telefono')
         password = request.form.get('password')
         rol = request.form.get('rol', 'vendedor')
-        sucursal = request.form.get('sucursal') or obtener_sede_principal()
+        sucursal = request.form.get('sucursal') or ('GLOBAL' if rol == 'admin' else obtener_sede_principal())
+        if rol != 'admin' and sucursal == 'GLOBAL':
+            sucursal = obtener_sede_principal()
         has_perm_flag = request.form.get('permisos_configurados') == '1'
         permisos_sel = request.form.getlist('permisos[]')
         permisos_json = _construir_permisos_json(rol, permisos_sel) if has_perm_flag else None
@@ -137,6 +139,8 @@ def editar_vendedor(id):
             usuario.rol = rol
         if sucursal:
             usuario.sucursal = sucursal
+        if usuario.rol != 'admin' and usuario.sucursal == 'GLOBAL':
+            usuario.sucursal = obtener_sede_principal()
         if password and password.strip():
             usuario.password_hash = generate_password_hash(password)
         if request.form.get('permisos_configurados') == '1':
