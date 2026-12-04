@@ -2,7 +2,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash,
 from flask_login import login_required, current_user
 from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
-from models import db, Product, Sale, SaleDetail, SalePayment, ProductVariant, ArqueoCaja, Maneo, StockAdjustment, CambioCelular, SoporteTecnico, SEDE_BODEGA, Cliente, FacturaBodega, FacturaBodegaDetalle, AbonoBodega, SaleClient, registrar_perdida_si_aplica, resolver_precio_maneo
+from models import db, Product, Sale, SaleDetail, SalePayment, ProductVariant, ArqueoCaja, Maneo, StockAdjustment, CambioCelular, SoporteTecnico, SEDE_BODEGA, obtener_sedes_sistema, Cliente, FacturaBodega, FacturaBodegaDetalle, AbonoBodega, SaleClient, registrar_perdida_si_aplica, resolver_precio_maneo
 from decorators import admin_required, admin_or_vendedor_required, permiso_required
 from datetime import datetime
 import pytz
@@ -1717,7 +1717,7 @@ def descargar_plantilla():
     if tipo_modulo not in ('celulares', 'tecnologia'):
         tipo_modulo = 'celulares'
 
-    columnas = ['TIPO DISPOSITIVO', 'MARCA', 'REFERENCIA', 'CAPACIDAD', 'BATERIA', 'COLOR', 'IMEI 1', 'IMEI 2', 'PROVEEDOR', 'INVENTARIO', 'COSTO', 'P. MINIMO', 'P. MANEO', 'P. SUGERIDO']
+    columnas = ['TIPO DISPOSITIVO', 'MARCA', 'REFERENCIA', 'CAPACIDAD', 'BATERIA', 'COLOR', 'IMEI 1', 'IMEI 2', 'PROVEEDOR', 'INVENTARIO', 'SEDE', 'COSTO', 'P. MINIMO', 'P. MANEO', 'P. SUGERIDO']
     df = pd.DataFrame(columns=columnas)
 
     sheet_main = 'Plantilla Tecnologia' if tipo_modulo == 'tecnologia' else 'Plantilla Celulares'
@@ -1754,6 +1754,7 @@ def descargar_plantilla():
     else:
         capacidades = ['64GB', '128GB', '256GB', '512GB', '1TB']
     estados_inv = ['Nuevo', 'Semi Nuevo', 'Usado', 'Exhibición']
+    sedes_disp = obtener_sedes_sistema()
 
     output = io.BytesIO()
     with pd.ExcelWriter(output, engine='openpyxl') as writer:
@@ -1764,11 +1765,11 @@ def descargar_plantilla():
         # Hoja oculta de catálogo con listas directas compatibles con Excel Online, escritorio y celular
         ws_cat = wb.create_sheet(title='Catalogo')
         ws_cat.sheet_state = 'hidden'
-        cat_headers = ['TIPO DISPOSITIVO', 'MARCA', 'REFERENCIA', 'CAPACIDAD', 'COLOR', 'INVENTARIO']
+        cat_headers = ['TIPO DISPOSITIVO', 'MARCA', 'REFERENCIA', 'CAPACIDAD', 'COLOR', 'INVENTARIO', 'SEDE']
         for c_idx, h in enumerate(cat_headers, start=1):
             ws_cat.cell(row=1, column=c_idx, value=h)
 
-        listas_cat = [tipos_disp, marcas, referencias, capacidades, colores_unicos, estados_inv]
+        listas_cat = [tipos_disp, marcas, referencias, capacidades, colores_unicos, estados_inv, sedes_disp]
         for c_idx, items in enumerate(listas_cat, start=1):
             for r_idx, val in enumerate(items, start=2):
                 ws_cat.cell(row=r_idx, column=c_idx, value=val)
@@ -1782,7 +1783,7 @@ def descargar_plantilla():
             cell.font = header_font
             cell.alignment = Alignment(horizontal='center', vertical='center')
             col_letter = cell.column_letter
-            ws.column_dimensions[col_letter].width = 20 if col_idx in (1, 2, 3, 6, 7, 8, 9) else 15
+            ws.column_dimensions[col_letter].width = 20 if col_idx in (1, 2, 3, 6, 7, 8, 9, 11) else 15
         ws.freeze_panes = 'A2'
 
         # Validaciones directas con advertencia suave (permite escribir nuevas marcas/modelos manualmente)
@@ -1792,7 +1793,8 @@ def descargar_plantilla():
             ('C2:C500', f"Catalogo!$C$2:$C${len(referencias) + 1}", 'Referencia / Modelo', 'Solo incluye modelos de este inventario. También puedes escribir otro manualmente.'),
             ('D2:D500', f"Catalogo!$D$2:$D${len(capacidades) + 1}", 'Capacidad / RAM', 'Elige una capacidad estándar o escribe otra (ej: 8GB RAM).'),
             ('F2:F500', f"Catalogo!$E$2:$E${len(colores_unicos) + 1}", 'Color estandarizado', 'Elige un color estándar o escribe otro manualmente.'),
-            ('J2:J500', f"Catalogo!$F$2:$F${len(estados_inv) + 1}", 'Estado / Inventario', 'Elige Nuevo, Semi Nuevo, Usado o escribe otro.'),
+            ('J2:J500', f"Catalogo!$F$2:$F${len(estados_inv) + 1}", 'Estado / Inventario', 'Elige Nuevo, Semi Nuevo, Usado o escribe otro (ej: LOCAL 136).'),
+            ('K2:K500', f"Catalogo!$G$2:$G${len(sedes_disp) + 1}", 'Sede / Local', 'Elige el local o bodega destino (BODEGA PRINCIPAL, LOCAL 136, LOCAL 197).'),
         ]
         for rango, formula, titulo, mensaje in validaciones:
             dv = DataValidation(
@@ -1928,6 +1930,28 @@ def importar_excel():
                 
             proveedor = str(row['PROVEEDOR']).strip()
             inventario = str(row.get('INVENTARIO', '')).strip()
+            sede_raw = str(row.get('SEDE', '')).strip()
+            sedes_conocidas = {s.upper(): s for s in obtener_sedes_sistema()}
+            sede_val = SEDE_BODEGA
+            for candidato in (sede_raw, inventario):
+                c_up = candidato.upper()
+                if not c_up or c_up in ('NAN', 'NONE'):
+                    continue
+                if c_up in sedes_conocidas:
+                    sede_val = sedes_conocidas[c_up]
+                    break
+                if '136' in c_up:
+                    sede_val = 'LOCAL 136'
+                    break
+                if '197' in c_up:
+                    sede_val = 'LOCAL 197'
+                    break
+                if 'BODEGA' in c_up:
+                    sede_val = SEDE_BODEGA
+                    break
+                if candidato == sede_raw:
+                    sede_val = candidato
+                    break
             
             # Limpiar precios (quitar $ y comas/puntos si vienen como texto)
             def clean_price(val):
@@ -1953,6 +1977,7 @@ def importar_excel():
                 nombre=nombre_completo,
                 sku=sku_base,
                 tipo_inventario=tipo_modulo,
+                sede=sede_val,
                 cantidad_stock=1,
                 precio_costo=costo,
                 precio_minimo=minimo,
