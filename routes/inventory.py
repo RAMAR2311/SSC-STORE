@@ -565,12 +565,12 @@ def descargar_plantilla():
     from openpyxl.worksheet.datavalidation import DataValidation
 
     # Crear un DataFrame de estructura requerida
-    df = pd.DataFrame(columns=['sku', 'nombre', 'subcategoria', 'sede', 'cantidad_stock', 'precio_costo', 'precio_minimo', 'precio_maneo', 'precio_sugerido', 'observacion'])
+    df = pd.DataFrame(columns=['sku', 'nombre', 'subcategoria', 'cantidad_stock', 'precio_costo', 'precio_minimo', 'precio_maneo', 'precio_sugerido', 'observacion'])
 
     # Filas de ejemplo para guiar al usuario
-    df.loc[0] = ['SKU-EJEMPLO-01', 'Audífonos Bluetooth Inalambricos', '', 'LOCAL 136', 50, 10000, 14000, 12000, 20000, 'Producto sencillo sin variantes']
-    df.loc[1] = ['SKU-EJEMPLO-02', 'Cargador Original Carga Rápida', 'Color Negro', 'LOCAL 197', 100, 5000, 7500, 6000, 12000, 'Ejemplo de Variante/Subcategoría']
-    df.loc[2] = ['SKU-EJEMPLO-02', 'Cargador Original Carga Rápida', 'Color Blanco', 'LOCAL 197', 30, 5000, 7500, 6000, 12000, 'Se agrupará al mismo SKU']
+    df.loc[0] = ['SKU-EJEMPLO-01', 'Audífonos Bluetooth Inalambricos', '', 50, 10000, 14000, 12000, 20000, 'Producto sencillo sin variantes']
+    df.loc[1] = ['SKU-EJEMPLO-02', 'Cargador Original Carga Rápida', 'Color Negro', 100, 5000, 7500, 6000, 12000, 'Ejemplo de Variante/Subcategoría']
+    df.loc[2] = ['SKU-EJEMPLO-02', 'Cargador Original Carga Rápida', 'Color Blanco', 30, 5000, 7500, 6000, 12000, 'Se agrupará al mismo SKU']
 
     output = BytesIO()
     with pd.ExcelWriter(output, engine='openpyxl') as writer:
@@ -581,22 +581,18 @@ def descargar_plantilla():
         ws_cat = wb.create_sheet(title='Catalogo')
         ws_cat.sheet_state = 'hidden'
         subcats = ['Única', 'Original', 'Genérico', 'Color Negro', 'Color Blanco', 'Color Azul', 'Tipo C', 'Lightning', 'Micro USB', 'Silicone Case']
-        sedes_disp = obtener_sedes_sistema()
         ws_cat.cell(row=1, column=1, value='SUBCATEGORIA')
-        ws_cat.cell(row=1, column=2, value='SEDE')
         for r_idx, val in enumerate(subcats, start=2):
             ws_cat.cell(row=r_idx, column=1, value=val)
-        for r_idx, val in enumerate(sedes_disp, start=2):
-            ws_cat.cell(row=r_idx, column=2, value=val)
 
         header_fill = PatternFill(start_color='0F172A', end_color='0F172A', fill_type='solid')
         header_font = Font(color='FFFFFF', bold=True, size=10)
-        for col_idx in range(1, 11):
+        for col_idx in range(1, 10):
             cell = ws.cell(row=1, column=col_idx)
             cell.fill = header_fill
             cell.font = header_font
             cell.alignment = Alignment(horizontal='center', vertical='center')
-            ws.column_dimensions[cell.column_letter].width = 24 if col_idx in (2, 3, 10) else 16
+            ws.column_dimensions[cell.column_letter].width = 24 if col_idx in (2, 3, 9) else 16
         ws.freeze_panes = 'A2'
 
         dv_sub = DataValidation(
@@ -611,19 +607,6 @@ def descargar_plantilla():
         dv_sub.showErrorMessage = True
         ws.add_data_validation(dv_sub)
         dv_sub.add('C2:C500')
-
-        dv_sede = DataValidation(
-            type='list',
-            formula1=f"Catalogo!$B$2:$B${len(sedes_disp) + 1}",
-            allow_blank=True,
-            errorStyle='warning',
-            promptTitle='Sede / Local',
-            prompt='Elige el local o bodega destino (LOCAL 136, LOCAL 197, BODEGA PRINCIPAL).'
-        )
-        dv_sede.showInputMessage = True
-        dv_sede.showErrorMessage = True
-        ws.add_data_validation(dv_sede)
-        dv_sede.add('D2:D500')
 
     output.seek(0)
     return send_file(output, download_name="plantilla_importacion.xlsx", as_attachment=True, mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
