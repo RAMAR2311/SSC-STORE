@@ -186,6 +186,71 @@
             color: var(--text-primary) !important;
             font-size: 1.45rem;
             letter-spacing: -0.02em;
+            position: static;
+            transform: none;
+            margin-right: auto !important;
+            flex-shrink: 0;
+        }
+
+        .navbar-custom .navbar-brand img {
+            height: 30px !important;
+            width: auto !important;
+        }
+
+        @media (min-width: 576px) {
+            .navbar-custom .navbar-brand img {
+                height: 36px !important;
+            }
+        }
+
+        @media (min-width: 992px) {
+            .navbar-custom .navbar-brand {
+                position: absolute !important;
+                left: 50% !important;
+                transform: translateX(-50%) !important;
+                margin-right: 0 !important;
+            }
+            .navbar-custom .navbar-brand img {
+                height: 40px !important;
+            }
+        }
+
+        .ssc-nav-actions {
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .ssc-nav-chip {
+            min-height: 32px;
+            padding: 0.25rem 0.55rem !important;
+            font-size: 0.75rem !important;
+            white-space: nowrap;
+        }
+
+        @media (min-width: 576px) {
+            .ssc-nav-actions {
+                gap: 8px;
+            }
+            .ssc-nav-chip {
+                min-height: 34px;
+                padding: 0.32rem 0.8rem !important;
+                font-size: 0.78rem !important;
+            }
+        }
+
+        @media (max-width: 575.98px) {
+            #dropdownSedesMenu,
+            #dropdownVencimientosMenu {
+                position: fixed !important;
+                top: 58px !important;
+                left: 12px !important;
+                right: 12px !important;
+                width: auto !important;
+                min-width: 0 !important;
+                max-width: calc(100vw - 24px) !important;
+                transform: none !important;
+                z-index: 1065 !important;
+            }
         }
 
         .navbar-custom .navbar-toggler i {
@@ -1242,34 +1307,35 @@
 <body>
     <!-- Navbar SSC STORE -->
     <nav class="navbar navbar-custom mb-4 position-relative">
-        <div class="container-fluid px-3 d-flex justify-content-between align-items-center">
+        <div class="container-fluid px-2 px-sm-3 d-flex justify-content-between align-items-center gap-2 flex-nowrap">
             
             {% if current_user.is_authenticated %}
             <!-- Botón Hamburguesa (Izquierda) -->
-            <button class="navbar-toggler border-0 shadow-none p-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasNavbar" aria-controls="offcanvasNavbar" aria-label="Abrir menú">
-                <i class="fa-solid fa-bars fs-3"></i>
+            <button class="navbar-toggler border-0 shadow-none p-1 p-sm-2 flex-shrink-0" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasNavbar" aria-controls="offcanvasNavbar" aria-label="Abrir menú">
+                <i class="fa-solid fa-bars fs-4 fs-sm-3"></i>
             </button>
             {% else %}
             <!-- Spacer if not authenticated -->
-            <div style="width: 40px;"></div>
+            <div style="width: 36px;"></div>
             {% endif %}
 
-            <!-- Brand Logo Dinámico (Centro) -->
-            <a class="navbar-brand d-flex align-items-center m-0 position-absolute start-50 translate-middle-x text-decoration-none" href="{{ url_for('index') }}">
-                <img src="{{ url_for('static', filename='img/logo_light.png') }}" alt="SSC STORE" style="height: 40px; width: auto;" class="brand-logo-light me-2">
-                <img src="{{ url_for('static', filename='img/logo_dark.png') }}" alt="SSC STORE" style="height: 40px; width: auto;" class="brand-logo-dark me-2">
+            <!-- Brand Logo Dinámico (Inline en móvil para no amontonarse, centrado en desktop) -->
+            <a class="navbar-brand d-flex align-items-center m-0 text-decoration-none" href="{{ url_for('index') }}">
+                <img src="{{ url_for('static', filename='img/logo_light.png') }}" alt="SSC STORE" class="brand-logo-light me-1 me-sm-2">
+                <img src="{{ url_for('static', filename='img/logo_dark.png') }}" alt="SSC STORE" class="brand-logo-dark me-1 me-sm-2">
             </a>
 
             <!-- Controles Derecha del Navbar: Selector Local Admin + Recordatorios + Tema + Zenic -->
-            <div class="d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center ssc-nav-actions">
                 {% if current_user.is_authenticated and current_user.rol == 'admin' %}
                 <div class="dropdown">
-                    <button type="button" class="btn btn-sm rounded-pill px-2.5 py-1 fw-bold d-flex align-items-center gap-1.5 shadow-sm" data-bs-toggle="dropdown" aria-expanded="false" title="Cambiar sucursal de trabajo del Administrador" style="background: {{ 'rgba(59, 130, 246, 0.14)' if es_modo_global else 'rgba(255, 179, 0, 0.18)' }}; color: {{ '#1D4ED8' if es_modo_global else '#B45309' }}; border: 1px solid {{ 'rgba(59, 130, 246, 0.35)' if es_modo_global else 'rgba(255, 179, 0, 0.45)' }}; font-size: 0.78rem;">
+                    <button type="button" class="btn btn-sm rounded-pill fw-bold d-flex align-items-center gap-1 shadow-sm ssc-nav-chip" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false" title="Cambiar sucursal de trabajo del Administrador" style="background: {{ 'rgba(59, 130, 246, 0.14)' if es_modo_global else 'rgba(255, 179, 0, 0.18)' }}; color: {{ '#1D4ED8' if es_modo_global else '#B45309' }}; border: 1px solid {{ 'rgba(59, 130, 246, 0.35)' if es_modo_global else 'rgba(255, 179, 0, 0.45)' }};">
                         <i class="fa-solid {{ 'fa-globe' if es_modo_global else 'fa-store' }}"></i>
+                        <span class="d-inline d-sm-none">{{ 'Global' if es_modo_global else (sede_activa_usuario|replace('LOCAL ', '')) }}</span>
                         <span class="d-none d-sm-inline">{{ 'GLOBAL (Todas)' if es_modo_global else sede_activa_usuario }}</span>
                         <i class="fa-solid fa-chevron-down" style="font-size: 0.65rem;"></i>
                     </button>
-                    <div class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-2" style="min-width: 240px; background: var(--bg-surface); border: 1px solid var(--border-color) !important;">
+                    <div id="dropdownSedesMenu" class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-2" style="min-width: 240px; background: var(--bg-surface); border: 1px solid var(--border-color) !important;">
                         <div class="px-2 py-1 text-uppercase fw-bold text-muted" style="font-size: 0.68rem; letter-spacing: 0.5px;">Cambiar Entorno de Trabajo</div>
                         <form action="{{ url_for('admin_bp.cambiar_sede') }}" method="POST" class="m-0 form-cambiar-sede-admin">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
@@ -1299,11 +1365,11 @@
                 {% endif %}
                 {% if current_user.is_authenticated and current_user.rol in ('admin', 'vendedor', 'bodega', 'vendedor_bodega') %}
                 <div class="dropdown">
-                    <button type="button" id="btnVencimientosBell" class="btn btn-sm rounded-pill px-2.5 py-1 fw-semibold position-relative d-flex align-items-center gap-1" data-bs-toggle="dropdown" aria-expanded="false" onclick="cargarDropdownVencimientos()" title="Facturas de Clientes por Cobrar / Vencidas" style="background: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-color); font-size: 0.78rem;">
+                    <button type="button" id="btnVencimientosBell" class="btn btn-sm rounded-pill fw-semibold position-relative d-flex align-items-center gap-1 ssc-nav-chip" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false" onclick="cargarDropdownVencimientos()" title="Facturas de Clientes por Cobrar / Vencidas" style="background: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-color);">
                         <i class="fa-solid fa-bell {% if facturas_vencidas_count > 0 %}text-warning fa-shake{% endif %}"></i>
                         <span id="badgeVencimientosNav" class="badge rounded-pill bg-danger font-mono-data" style="font-size: 0.65rem; {% if facturas_vencidas_count <= 0 %}display:none;{% endif %}">{{ facturas_vencidas_count }}</span>
                     </button>
-                    <div class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-0 overflow-hidden" style="min-width: 330px; max-width: 92vw; background: var(--bg-surface); border: 1px solid var(--border-color) !important;">
+                    <div id="dropdownVencimientosMenu" class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-0 overflow-hidden" style="min-width: 330px; max-width: 92vw; background: var(--bg-surface); border: 1px solid var(--border-color) !important;">
                         <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center" style="background: var(--bg-subtle);">
                             <span class="fw-bold small text-uppercase" style="color: var(--brand-text-accent);"><i class="fa-solid fa-clock me-1"></i> Cobros de Clientes</span>
                             <a href="{{ url_for('celulares_bp.clientes') }}" class="small text-decoration-none fw-bold">Ver Clientes</a>
@@ -1314,30 +1380,30 @@
                     </div>
                 </div>
                 {% endif %}
-                <button type="button" id="btnThemeToggle" onclick="toggleTheme()" aria-label="Cambiar Modo Claro u Oscuro" class="btn btn-sm rounded-pill px-3 py-1 fw-semibold d-flex align-items-center gap-2" title="Cambiar Modo Claro / Oscuro" style="background: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-color); font-size: 0.78rem;">
+                <button type="button" id="btnThemeToggle" onclick="toggleTheme()" aria-label="Cambiar Modo Claro u Oscuro" class="btn btn-sm rounded-pill fw-semibold d-flex align-items-center gap-1 ssc-nav-chip" title="Cambiar Modo Claro / Oscuro" style="background: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-color);">
                     <i class="fa-solid fa-moon" id="themeToggleIcon"></i>
                     <span class="d-none d-md-inline" id="themeToggleText">Noche</span>
                 </button>
                 {% if current_user.is_authenticated and current_user.rol == 'admin' %}
                 {% if servidor_estado == 'pagado' %}
-                <button type="button" class="btn btn-sm rounded-pill px-3 py-1 fw-bold d-flex align-items-center gap-1 shadow-sm" data-bs-toggle="modal" data-bs-target="#modalPagoServidor" style="background: rgba(16, 185, 129, 0.12); color: #059669; border: 1px solid rgba(16, 185, 129, 0.35); font-size: 0.78rem;">
+                <button type="button" class="btn btn-sm rounded-pill fw-bold d-flex align-items-center gap-1 shadow-sm ssc-nav-chip" data-bs-toggle="modal" data-bs-target="#modalPagoServidor" style="background: rgba(16, 185, 129, 0.12); color: #059669; border: 1px solid rgba(16, 185, 129, 0.35);">
                     <i class="fa-solid fa-circle-check text-success"></i>
-                    <span class="d-none d-sm-inline">✓ Zenic: Al día</span>
+                    <span class="d-none d-md-inline">✓ Zenic: Al día</span>
                 </button>
-                {% elif servidor_estado == 'preventivo' %}
-                <button type="button" class="btn btn-sm rounded-pill px-3 py-1 fw-bold d-flex align-items-center gap-1 shadow-sm" data-bs-toggle="modal" data-bs-target="#modalPagoServidor" style="background: rgba(245, 158, 11, 0.15); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.4); font-size: 0.78rem;">
+                {% elif servidor_estado in ['preventivo', 'gabela'] %}
+                <button type="button" class="btn btn-sm rounded-pill fw-bold d-flex align-items-center gap-1 shadow-sm ssc-nav-chip" data-bs-toggle="modal" data-bs-target="#modalPagoServidor" style="background: rgba(245, 158, 11, 0.15); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.4);">
                     <i class="fa-solid fa-clock text-warning"></i>
-                    <span class="d-none d-sm-inline">🕒 Por Vencer</span>
+                    <span class="d-none d-md-inline">{{ '🕒 Por Vencer' if servidor_estado == 'preventivo' else '⏳ Gracia' }}</span>
                 </button>
                 {% elif servidor_estado == 'hoy' %}
-                <button type="button" class="btn btn-sm rounded-pill px-3 py-1 fw-bold d-flex align-items-center gap-1 shadow-sm animate-pulse" data-bs-toggle="modal" data-bs-target="#modalPagoServidor" style="background: rgba(239, 68, 68, 0.15); color: #dc2626; border: 1px solid rgba(239, 68, 68, 0.4); font-size: 0.78rem;">
+                <button type="button" class="btn btn-sm rounded-pill fw-bold d-flex align-items-center gap-1 shadow-sm animate-pulse ssc-nav-chip" data-bs-toggle="modal" data-bs-target="#modalPagoServidor" style="background: rgba(239, 68, 68, 0.15); color: #dc2626; border: 1px solid rgba(239, 68, 68, 0.4);">
                     <i class="fa-solid fa-bell text-danger"></i>
-                    <span class="d-none d-sm-inline">🔔 Vence Hoy</span>
+                    <span class="d-none d-md-inline">🔔 Vence Hoy</span>
                 </button>
                 {% else %}
-                <button type="button" class="btn btn-sm rounded-pill px-3 py-1 fw-bold d-flex align-items-center gap-1 shadow-sm" data-bs-toggle="modal" data-bs-target="#modalPagoServidor" style="background: #dc2626; color: #ffffff; font-size: 0.78rem;">
+                <button type="button" class="btn btn-sm rounded-pill fw-bold d-flex align-items-center gap-1 shadow-sm ssc-nav-chip" data-bs-toggle="modal" data-bs-target="#modalPagoServidor" style="background: #dc2626; color: #ffffff;">
                     <i class="fa-solid fa-triangle-exclamation"></i>
-                    <span class="d-none d-sm-inline">⚠️ Servidor Pendiente</span>
+                    <span class="d-none d-md-inline">⚠️ Servidor Pendiente</span>
                 </button>
                 {% endif %}
                 {% endif %}
@@ -1778,6 +1844,20 @@
             {% endif %}
         {% endwith %}
 
+        {% if current_user.is_authenticated and current_user.rol == 'admin' and servidor_estado in ['preventivo', 'hoy', 'gabela', 'vencido'] %}
+        <div class="alert {{ 'alert-warning border-warning' if servidor_estado in ['preventivo', 'gabela'] else 'alert-danger border-danger' }} border-start border-4 shadow-sm rounded-4 d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 py-2.5 px-3">
+            <div class="d-flex align-items-center gap-2 small fw-semibold">
+                <i class="fa-solid {{ 'fa-clock text-warning' if servidor_estado in ['preventivo', 'gabela'] else 'fa-triangle-exclamation text-danger' }} fs-5"></i>
+                <div>
+                    <strong>Aviso de Renovación del Servidor:</strong> {{ servidor_mensaje }}.
+                </div>
+            </div>
+            <button type="button" class="btn btn-sm {{ 'btn-warning text-dark' if servidor_estado in ['preventivo', 'gabela'] else 'btn-danger' }} rounded-pill fw-bold px-3" data-bs-toggle="modal" data-bs-target="#modalPagoServidor">
+                <i class="fa-solid fa-key me-1"></i> Ver Llaves y Enviar Comprobante
+            </button>
+        </div>
+        {% endif %}
+
         {% block content %}{% endblock %}
     </main>
 
@@ -2172,7 +2252,54 @@
                 </div>
 
                 <div class="modal-body p-4" style="font-size: 0.88rem;">
-                    
+
+                    <!-- CANALES DE PAGO DIRECTOS (DE PRIMERAS Y CON BOTÓN COPIAR) -->
+                    <div class="p-3 p-sm-4 rounded-4 border bg-light mb-4 shadow-sm">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <h6 class="fw-bold text-dark m-0 text-uppercase small d-flex align-items-center gap-2" style="letter-spacing: 0.5px;">
+                                <i class="fa-solid fa-wallet text-warning"></i> Llaves y Canales de Pago Directo
+                            </h6>
+                            <span class="badge bg-dark text-white rounded-pill px-2.5 py-1" style="font-size: 0.72rem;">$100.000 COP / mes</span>
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-sm-6">
+                                <div class="p-3 rounded-3 border bg-white h-100 d-flex flex-column justify-content-between">
+                                    <div>
+                                        <span class="badge bg-primary text-white fw-bold px-2 py-1 mb-2">LLAVE BRE-B</span>
+                                        <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                                            <span class="fw-bold font-monospace fs-5 text-dark user-select-all">@QEI910</span>
+                                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill fw-bold px-2.5 py-1" onclick="copiarDatoPago('@QEI910', this)">
+                                                <i class="fa-regular fa-copy me-1"></i> Copiar
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="text-muted small" style="font-size: 0.72rem;">Titular: ZENIC S.A.S. (NIT 902067639-6)</div>
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="p-3 rounded-3 border bg-white h-100 d-flex flex-column justify-content-between">
+                                    <div>
+                                        <span class="badge bg-dark text-white fw-bold px-2 py-1 mb-2">NEQUI / DAVIPLATA</span>
+                                        <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                                            <span class="fw-bold font-monospace fs-5 text-dark user-select-all">350 542 2186</span>
+                                            <button type="button" class="btn btn-sm btn-outline-dark rounded-pill fw-bold px-2.5 py-1" onclick="copiarDatoPago('3505422186', this)">
+                                                <i class="fa-regular fa-copy me-1"></i> Copiar
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="text-muted small" style="font-size: 0.72rem;">Atención y Tesorería Corporativa</div>
+                                </div>
+                            </div>
+                        </div>
+                        <a href="{{ servidor_whatsapp_url }}" target="_blank" class="btn btn-success rounded-pill fw-bold w-100 py-2.5 shadow-sm d-flex align-items-center justify-content-center gap-2">
+                            <i class="fa-brands fa-whatsapp fs-5"></i>
+                            <span>Enviar Comprobante por WhatsApp para Aprobación</span>
+                        </a>
+                        <small class="text-muted d-block text-center mt-2" style="font-size: 0.72rem;">
+                            El mensaje incluye automáticamente el enlace de aprobación para activar el periodo <strong>{{ servidor_periodo_objetivo }}</strong>.
+                        </small>
+                    </div>
+
                     {% if servidor_es_anualidad %}
                     <!-- Tarjeta Destacada en Verde Esmeralda (Anualidad Prepagada Activa) -->
                     <div class="rounded-4 p-4 mb-4 text-white position-relative overflow-hidden shadow-sm" style="background: linear-gradient(135deg, #059669 0%, #10b981 50%, #047857 100%);">
@@ -2208,14 +2335,14 @@
                     </div>
                     {% else %}
                     <!-- Estado Mensual Regular -->
-                    <div class="alert {% if servidor_estado == 'pagado' %}alert-success{% elif servidor_estado in ['preventivo', 'gabela'] %}alert-warning{% else %}alert-danger{% endif %} border-0 rounded-4 p-4 mb-4">
-                        <h5 class="fw-bold mb-1">{{ servidor_mensaje }}</h5>
-                        <p class="small mb-0">Plan Mensual: <strong>$100.000 COP / mes</strong> &bull; Corte los días {{ servidor_dia_corte }} de cada mes.</p>
+                    <div class="alert {% if servidor_estado == 'pagado' %}alert-success{% elif servidor_estado in ['preventivo', 'gabela'] %}alert-warning{% else %}alert-danger{% endif %} border-0 rounded-4 p-3 p-sm-4 mb-4">
+                        <h6 class="fw-bold mb-1">{{ servidor_mensaje }}</h6>
+                        <p class="small mb-0">Plan Mensual: <strong>$100.000 COP / mes</strong> &bull; Corte los días {{ servidor_dia_corte }} de cada mes (aviso automático 5 días antes + 5 días de gracia).</p>
                     </div>
                     {% endif %}
 
                     <!-- SECCIÓN DE RESPALDO CONTRACTUAL -->
-                    <div class="mb-4">
+                    <div class="mb-2">
                         <h6 class="fw-bold text-dark text-uppercase small mb-3 d-flex align-items-center gap-2" style="letter-spacing: 0.5px;">
                             <i class="fa-solid fa-scale-balanced text-primary"></i> Documentación Legal y Contratos Suscritos
                         </h6>
@@ -2255,47 +2382,39 @@
                         </div>
                     </div>
 
-                    <!-- ACORDEÓN DE CANALES DE PAGO ANTICIPADO / RENOVACIÓN -->
-                    <div class="accordion border rounded-4 overflow-hidden shadow-sm" id="accordionRenovacionServidor">
-                        <div class="accordion-item border-0">
-                            <h2 class="accordion-header" id="headingCanalesPago">
-                                <button class="accordion-button collapsed bg-light text-dark fw-bold py-3" type="button" data-bs-toggle="collapse" data-bs-target="#collapseCanalesPago" aria-expanded="false" aria-controls="collapseCanalesPago" style="font-size: 0.85rem;">
-                                    <i class="fa-solid fa-wallet text-brand-pink me-2"></i> Ver canales de pago anticipado / Renovación
-                                </button>
-                            </h2>
-                            <div id="collapseCanalesPago" class="accordion-collapse collapse" aria-labelledby="headingCanalesPago" data-bs-parent="#accordionRenovacionServidor">
-                                <div class="accordion-body p-4 bg-white" style="font-size: 0.82rem;">
-                                    <p class="text-muted mb-3">
-                                        Si deseas renovar anticipadamente tu servicio o registrar un soporte con el equipo técnico de Zenic S.A.S.:
-                                    </p>
-                                    <div class="row g-3 mb-3">
-                                        <div class="col-sm-6">
-                                            <div class="p-3 rounded-3 border bg-light">
-                                                <span class="badge bg-primary text-white fw-bold px-2 py-1 mb-2">LLAVE BRE-B</span>
-                                                <div class="fw-bold font-monospace fs-6 text-dark">@QEI910</div>
-                                                <div class="text-muted small" style="font-size: 0.72rem;">Titular: ZENIC S.A.S. (NIT 902067639-6)</div>
-                                            </div>
-                                        </div>
-                                        <div class="col-sm-6">
-                                            <div class="p-3 rounded-3 border bg-light">
-                                                <span class="badge bg-dark text-white fw-bold px-2 py-1 mb-2">NEQUI / DAVIPLATA</span>
-                                                <div class="fw-bold font-monospace fs-6 text-dark">350 542 2186</div>
-                                                <div class="text-muted small" style="font-size: 0.72rem;">Atención y Tesorería Corporativa</div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    
-                                    <!-- Botón WhatsApp Directo con Token -->
-                                    <a href="https://wa.me/573505422186?text=Hola%20Zenic%20S.A.S.,%20solicito%20renovaci%C3%B3n%20anticipada%20de%20servidor%20para%20SSC%20STORE%20(Token:%20{{ servidor_token_pago }})" target="_blank" class="btn btn-success rounded-pill fw-bold w-100 py-2 shadow-sm d-flex align-items-center justify-content-center gap-2">
-                                        <i class="fa-brands fa-whatsapp fs-5"></i>
-                                        <span>Notificar Soporte de Pago a WhatsApp Oficial</span>
-                                    </a>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
                 </div>
+
+                <script>
+                    window.copiarDatoPago = function(texto, btn) {
+                        const marcarCopiado = () => {
+                            if (!btn) return;
+                            const original = btn.innerHTML;
+                            btn.innerHTML = '<i class="fa-solid fa-check me-1"></i> Copiado';
+                            btn.classList.add('btn-success', 'text-white');
+                            setTimeout(() => {
+                                btn.innerHTML = original;
+                                btn.classList.remove('btn-success', 'text-white');
+                            }, 1800);
+                        };
+                        if (navigator.clipboard && navigator.clipboard.writeText) {
+                            navigator.clipboard.writeText(texto).then(marcarCopiado).catch(() => {
+                                fallbackCopy(texto, marcarCopiado);
+                            });
+                        } else {
+                            fallbackCopy(texto, marcarCopiado);
+                        }
+                        function fallbackCopy(txt, cb) {
+                            const ta = document.createElement('textarea');
+                            ta.value = txt;
+                            ta.style.position = 'fixed';
+                            ta.style.opacity = '0';
+                            document.body.appendChild(ta);
+                            ta.select();
+                            try { document.execCommand('copy'); cb(); } catch (e) {}
+                            document.body.removeChild(ta);
+                        }
+                    };
+                </script>
 
                 <div class="modal-footer bg-light border-top py-2 px-4 d-flex justify-content-between align-items-center">
                     <span class="text-muted small" style="font-size: 0.75rem;">

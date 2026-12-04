@@ -59,7 +59,7 @@ def confirmar_pago_servidor(token):
     secret_key = current_app.config.get('SECRET_KEY', 'zenic_server_sec_2026')
     s = URLSafeTimedSerializer(secret_key)
     try:
-        data = s.loads(token, salt='pago-servidor-zenic', max_age=86400 * 7) # Validez 7 días
+        data = s.loads(token, salt='pago-servidor-zenic', max_age=86400 * 15) # Validez 15 días
         periodo = data.get('periodo')
         monto = data.get('monto', 100000.0)
         

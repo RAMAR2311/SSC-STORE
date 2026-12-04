@@ -203,10 +203,13 @@ def create_app():
     def inject_pago_servidor():
         """
         Lógica de control y vigencia de servidor Zenic para SSC STORE.
-        Modalidad: Anualidad Prepagada (2026-07-30 al 2027-07-30). Corte día 30.
+        Incluye alerta preventiva 5 días antes del vencimiento, día de corte,
+        5 días de gracia y enlace de aprobación vía WhatsApp.
         """
         from datetime import datetime, date, timedelta
+        import calendar
         import os
+        import urllib.parse
         from itsdangerous import URLSafeTimedSerializer
         from models import obtener_hora_bogota, ServerPayment
 
@@ -220,19 +223,24 @@ def create_app():
         f_inicio = datetime.strptime(fecha_inicio_str, "%Y-%m-%d").date()
         f_fin = datetime.strptime(fecha_fin_str, "%Y-%m-%d").date()
 
-        # Generador de Token Criptográfico de Pago para renovación o confirmación
-        secret_key = app.config.get('SECRET_KEY', 'zenic_server_sec_2026')
-        s = URLSafeTimedSerializer(secret_key)
         periodo_actual = hoy.strftime("%Y-%m")
-        token_pago = s.dumps({'periodo': periodo_actual, 'monto': 100000.0}, salt='pago-servidor-zenic')
+        sig_mes_fecha = date(hoy.year, hoy.month, 28) + timedelta(days=4)
+        periodo_siguiente = sig_mes_fecha.strftime("%Y-%m")
+
+        ultimo_dia_mes = calendar.monthrange(hoy.year, hoy.month)[1]
+        dia_corte_mes = min(max(1, dia_corte), ultimo_dia_mes)
+        fecha_corte_mes = date(hoy.year, hoy.month, dia_corte_mes)
+        dias_para_corte = (fecha_corte_mes - hoy).days
 
         es_anualidad_activa = False
         estado = 'pagado'
-        dias_restantes = 0
+        dias_restantes = max(0, dias_para_corte)
         mensaje_estado = f'Plan Mensual {periodo_actual} Al Día ($100.000/mes)'
+        periodo_token = periodo_actual
 
         # Evaluar pago mensual registrado en ServerPayment ($100.000 COP / mes)
         ultimo_pago = None
+        pago_siguiente = None
         try:
             ultimo_pago = ServerPayment.query.filter_by(periodo_mes=periodo_actual, estado='PAGADO').first()
             if not ultimo_pago and periodo_actual == '2026-12':
@@ -246,22 +254,56 @@ def create_app():
                 )
                 db.session.add(ultimo_pago)
                 db.session.commit()
+            pago_siguiente = ServerPayment.query.filter_by(periodo_mes=periodo_siguiente, estado='PAGADO').first()
         except Exception:
             db.session.rollback()
 
         if ultimo_pago:
-            estado = 'pagado'
-            es_anualidad_activa = False
-            mensaje_estado = f'Plan Mensual {periodo_actual} Al Día ($100.000/mes)'
+            if not pago_siguiente and 1 <= dias_para_corte <= 5:
+                estado = 'preventivo'
+                dias_restantes = dias_para_corte
+                periodo_token = periodo_siguiente
+                mensaje_estado = f'Tu sistema vence en {dias_para_corte} día(s) (corte {fecha_corte_mes.strftime("%d/%m/%Y")})'
+            elif not pago_siguiente and dias_para_corte == 0:
+                estado = 'hoy'
+                dias_restantes = 0
+                periodo_token = periodo_siguiente
+                mensaje_estado = f'¡Tu servicio vence HOY ({fecha_corte_mes.strftime("%d/%m/%Y")})!'
+            else:
+                estado = 'pagado'
+                periodo_token = periodo_siguiente if pago_siguiente is None else periodo_actual
+                mensaje_estado = f'Plan Mensual {periodo_actual} Al Día ($100.000/mes)'
         else:
             dia_actual = hoy.day
+            periodo_token = periodo_actual
             if dia_actual <= 5:
                 estado = 'gabela'
-                dias_gracia = 5 - dia_actual
-                mensaje_estado = f'Periodo de Gracia ({dias_gracia} días restantes)'
+                dias_gracia = max(0, 5 - dia_actual)
+                dias_restantes = dias_gracia
+                mensaje_estado = f'Periodo de Gracia ({dias_gracia} día(s) restantes)'
             else:
                 estado = 'vencido'
-                mensaje_estado = 'Servidor con Pago Pendiente ($100.000/mes)'
+                dias_restantes = 0
+                mensaje_estado = f'Servidor con Pago Pendiente ({periodo_actual} - $100.000/mes)'
+
+        # Generador de Token Criptográfico de Pago para renovación o aprobación
+        secret_key = app.config.get('SECRET_KEY', 'zenic_server_sec_2026')
+        s = URLSafeTimedSerializer(secret_key)
+        token_pago = s.dumps({'periodo': periodo_token, 'monto': 100000.0}, salt='pago-servidor-zenic')
+
+        url_aprobacion = ''
+        try:
+            url_aprobacion = request.url_root.rstrip('/') + url_for('legal_bp.confirmar_pago_servidor', token=token_pago)
+        except Exception:
+            url_aprobacion = url_for('legal_bp.confirmar_pago_servidor', token=token_pago)
+
+        msg_wa = (
+            f"Hola Zenic S.A.S., adjunto comprobante de pago del servidor SSC STORE "
+            f"($100.000 COP - Periodo {periodo_token}).\n\n"
+            f"Para aprobar y confirmar el pago en el sistema, haz clic aquí:\n"
+            f"{url_aprobacion}"
+        )
+        whatsapp_url = f"https://wa.me/573505422186?text={urllib.parse.quote(msg_wa)}"
 
         return {
             'servidor_estado': estado,
@@ -271,6 +313,9 @@ def create_app():
             'servidor_dias_restantes': dias_restantes,
             'servidor_mensaje': mensaje_estado,
             'servidor_token_pago': token_pago,
+            'servidor_periodo_objetivo': periodo_token,
+            'servidor_url_aprobacion': url_aprobacion,
+            'servidor_whatsapp_url': whatsapp_url,
             'servidor_dia_corte': dia_corte
         }
 
