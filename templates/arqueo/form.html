@@ -31,9 +31,10 @@
             <div class="d-flex align-items-center pe-2">
                 <i class="fa-solid fa-store text-danger me-2"></i>
                 <label for="sucursal" class="fw-bold me-1 text-muted small mb-0">Local:</label>
-                <select name="sucursal" id="sucursal" class="form-select form-select-sm border-0 bg-transparent fw-bold text-dark" onchange="this.form.submit()" style="width: 135px; box-shadow: none; padding-right: 25px;">
-                    <option value="LOCAL 136" {% if sucursal_seleccionada == 'LOCAL 136' %}selected{% endif %}>LOCAL 136</option>
-                    <option value="LOCAL 197" {% if sucursal_seleccionada == 'LOCAL 197' %}selected{% endif %}>LOCAL 197</option>
+                <select name="sucursal" id="sucursal" class="form-select form-select-sm border-0 bg-transparent fw-bold text-dark" onchange="this.form.submit()" style="width: 155px; box-shadow: none; padding-right: 25px;">
+                    {% for s in sedes_sistema %}
+                    <option value="{{ s }}" {% if sucursal_seleccionada == s %}selected{% endif %}>{{ s }}</option>
+                    {% endfor %}
                 </select>
             </div>
             {% endif %}

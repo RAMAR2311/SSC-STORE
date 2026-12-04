@@ -41,11 +41,10 @@ PERMISOS_CATALOGO = [
     {'key': 'vales', 'label': 'Solicitud de Vales', 'grupo': 'Finanzas y Control', 'icon': 'fa-receipt'},
     {'key': 'arqueo', 'label': 'Arqueo de Caja y Sobrantes', 'grupo': 'Finanzas y Control', 'icon': 'fa-calculator'},
     {'key': 'reportes_ventas', 'label': 'Historial de Ventas y Reportes Arqueo', 'grupo': 'Finanzas y Control', 'icon': 'fa-clock-rotate-left'},
-    {'key': 'bodega_acceso', 'label': 'Panel y Ventas de Bodega Central', 'grupo': 'Bodega', 'icon': 'fa-boxes-stacked'},
 ]
 
 PERMISOS_POR_ROL = {
-    'admin': [p['key'] for p in PERMISOS_CATALOGO],
+    'admin': [p['key'] for p in PERMISOS_CATALOGO] + ['bodega_acceso'],
     'vendedor': [
         'caja', 'clientes', 'inv_ver', 'inv_ingresar',
         'garantias', 'cambios', 'soporte', 'maneos',
@@ -103,8 +102,9 @@ class User(UserMixin, db.Model):
         if 'sucursal' in kwargs: pass
         super(User, self).__init__(**kwargs)
 
+SEDE_GLOBAL = 'GLOBAL'
 SEDE_BODEGA = 'BODEGA PRINCIPAL'
-SEDES_BASE = ['BODEGA PRINCIPAL', 'LOCAL 136', 'LOCAL 197']
+SEDES_BASE = ['LOCAL 136', 'LOCAL 197']
 
 
 class Sede(db.Model):
@@ -125,22 +125,115 @@ class Sede(db.Model):
 def obtener_sedes_sistema():
     sedes = []
     try:
-        rows_sede = Sede.query.filter_by(activo=True).order_by(Sede.es_bodega.desc(), Sede.nombre.asc()).all()
-        if rows_sede:
+        total_tabla = Sede.query.count()
+        if total_tabla > 0:
+            rows_sede = Sede.query.filter_by(activo=True).order_by(Sede.nombre.asc()).all()
             sedes = [s.nombre for s in rows_sede if s.nombre]
+            return sedes
     except Exception:
         pass
-    if not sedes:
-        sedes = list(SEDES_BASE)
-    try:
-        rows = db.session.query(User.sucursal).filter(User.rol == 'vendedor').distinct().all()
-        for r in rows:
-            s = (r[0] or '').strip()
-            if s and s not in sedes:
-                sedes.append(s)
-    except Exception:
-        pass
-    return sedes
+    return list(SEDES_BASE)
+
+
+def obtener_sede_principal():
+    sedes = obtener_sedes_sistema()
+    if sedes:
+        return sedes[0]
+    return 'LOCAL 136'
+
+
+def obtener_sede_activa(usuario=None):
+    from flask import session, has_request_context
+    from flask_login import current_user as fl_current_user
+
+    usr = usuario if usuario is not None else fl_current_user
+    sedes = obtener_sedes_sistema()
+
+    if not usr or not getattr(usr, 'is_authenticated', False):
+        return SEDE_GLOBAL
+
+    if getattr(usr, 'rol', None) == 'admin':
+        if has_request_context():
+            sel = (session.get('admin_sede_activa') or '').strip()
+            if not sel or sel == SEDE_GLOBAL:
+                return SEDE_GLOBAL
+            if sel in sedes:
+                return sel
+            session['admin_sede_activa'] = SEDE_GLOBAL
+        return SEDE_GLOBAL
+
+    suc = (getattr(usr, 'sucursal', None) or '').strip()
+    if suc:
+        return suc
+    return obtener_sede_principal()
+
+
+def obtener_sede_operativa(usuario=None):
+    from flask_login import current_user as fl_current_user
+    usr = usuario if usuario is not None else fl_current_user
+    activa = obtener_sede_activa(usr)
+    if activa != SEDE_GLOBAL:
+        return activa
+    sedes = obtener_sedes_sistema()
+    suc = (getattr(usr, 'sucursal', None) or '').strip() if usr and getattr(usr, 'is_authenticated', False) else ''
+    if suc and suc in sedes:
+        return suc
+    return obtener_sede_principal()
+
+
+def resolver_sede_desde_valor(valor, sedes_activas=None):
+    import re
+    if valor is None:
+        return None
+    raw = str(valor).strip()
+    if not raw or raw.upper() in ('NAN', 'NONE', 'NULL'):
+        return None
+    # Quitar decimal .0 generado por pandas/Excel en celdas numéricas (ej. "1108.0" -> "1108")
+    raw = re.sub(r'\.0+$', '', raw).strip()
+    c_up = raw.upper()
+    if not c_up:
+        return None
+
+    sedes = sedes_activas if sedes_activas is not None else obtener_sedes_sistema()
+
+    # 1. Coincidencia exacta (case-insensitive)
+    for s in sedes:
+        if s.upper() == c_up:
+            return s
+
+    # 2. Coincidencia compacta sin espacios ni guiones (ej. "LOCAL1108" -> "LOCAL 1108")
+    c_compact = re.sub(r'[\s\-_]+', '', c_up)
+    for s in sedes:
+        if re.sub(r'[\s\-_]+', '', s.upper()) == c_compact:
+            return s
+
+    # 3. Coincidencia por número exacto del local (ej. "1108", "136", "197", "L-1109")
+    nums_val = re.findall(r'\d+', c_up)
+    if nums_val:
+        coincidencias = []
+        for s in sedes:
+            nums_sede = re.findall(r'\d+', s.upper())
+            if nums_sede and set(nums_val).issubset(set(nums_sede)):
+                coincidencias.append(s)
+        if len(coincidencias) == 1:
+            return coincidencias[0]
+        if len(coincidencias) > 1:
+            for s in coincidencias:
+                if re.findall(r'\d+', s.upper()) == nums_val:
+                    return s
+            return coincidencias[0]
+
+    # 4. Coincidencia por palabra clave cuando la sucursal no tiene números (ej. "CENTRO" -> "SEDE CENTRO")
+    condiciones_excluidas = {'NUEVO', 'SEMI NUEVO', 'SEMINUEVO', 'USADO', 'EXHIBICION', 'EXHIBICIÓN', 'TIENDA', 'LOCAL', 'SEDE', 'SUCURSAL'}
+    if c_up not in condiciones_excluidas:
+        coincidencias_txt = [
+            s for s in sedes
+            if re.search(rf'(?<!\w){re.escape(c_up)}(?!\w)', s.upper())
+        ]
+        if len(coincidencias_txt) == 1:
+            return coincidencias_txt[0]
+
+    return None
 
 
 class Product(db.Model):

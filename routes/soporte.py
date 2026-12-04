@@ -383,11 +383,14 @@ def _finalizar_y_devolver_orden(orden, sumar_al_costo=True):
                         db.session.flush()
                 costo_total_ret = Decimal(str(ret.valor_retoma or 0)) + Decimal(str(ret.arreglos or 0))
                 nombre_def = f"{ret.marca or ''} {ret.modelo} {ret.color or ''} {ret.memoria or ''}".strip()
+                from models import obtener_sede_operativa
+                sede_sop = obtener_sede_operativa(current_user)
                 nuevo_prod = Product(
                     nombre=nombre_def,
                     sku=f"RET-{ret.id}-{obtener_hora_bogota().strftime('%Y%m%d%H%M%S')}",
                     tipo_inventario='celulares',
-                    inventario=getattr(current_user, 'sucursal', None) or 'LOCAL 136',
+                    sede=sede_sop,
+                    inventario=sede_sop,
                     cantidad_stock=1,
                     precio_costo=costo_total_ret,
                     precio_minimo=costo_total_ret,
@@ -440,11 +443,14 @@ def _finalizar_y_devolver_orden(orden, sumar_al_costo=True):
                 resumen += f": {detalle_rep}"
             w.admin_notes = f"{w.admin_notes} | {resumen}" if w.admin_notes else resumen
         else:
+            from models import obtener_sede_operativa
+            sede_sop = obtener_sede_operativa(current_user)
             nuevo_prod = Product(
                 nombre=orden.equipo_nombre,
                 sku=f"SOP-{orden.id}-{obtener_hora_bogota().strftime('%Y%m%d%H%M%S')}",
                 tipo_inventario='celulares',
-                inventario=getattr(current_user, 'sucursal', None) or 'LOCAL 136',
+                sede=sede_sop,
+                inventario=sede_sop,
                 cantidad_stock=1,
                 precio_costo=costo_val,
                 precio_minimo=costo_val,

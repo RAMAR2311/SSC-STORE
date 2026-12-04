@@ -10,10 +10,10 @@
                 LOGÍSTICA MULTI-SEDE
             </span>
             <h2 class="fw-bolder m-0 text-brand-black" style="font-size: 1.7rem;">
-                <i class="fa-solid fa-truck-ramp-box me-2" style="color: var(--brand-text-accent);"></i>Traslados entre Bodega y Sedes
+                <i class="fa-solid fa-truck-ramp-box me-2" style="color: var(--brand-text-accent);"></i>Traslados entre Sedes
             </h2>
             <p class="text-muted small mb-0 mt-1">
-                Sede actual: <strong class="badge-dark-code">{{ mi_sede }}</strong> &bull; Envía y acepta inventario con trazabilidad completa.
+                Entorno actual: <strong class="badge-dark-code">{{ 'GLOBAL (Todas las Sedes)' if mi_sede == SEDE_GLOBAL else mi_sede }}</strong> &bull; Envía y acepta inventario con trazabilidad completa.
             </p>
         </div>
     </div>

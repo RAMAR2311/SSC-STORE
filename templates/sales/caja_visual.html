@@ -123,7 +123,19 @@
     <!-- Panel Izquierdo: Catálogo de Productos -->
     <div class="col-lg-8 d-flex flex-column h-100">
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-            <h2 class="fw-bold text-dark m-0"><i class="fa-solid fa-cash-register text-warning me-2"></i> Caja Registradora</h2>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <h2 class="fw-bold text-dark m-0"><i class="fa-solid fa-cash-register text-warning me-2"></i> Caja Registradora</h2>
+                {% if current_user.rol == 'admin' %}
+                <span class="badge rounded-pill px-3 py-1.5 fw-bold" style="background: {{ 'rgba(59, 130, 246, 0.14)' if es_modo_global else 'rgba(255, 179, 0, 0.2)' }}; color: {{ '#1D4ED8' if es_modo_global else '#B45309' }};">
+                    <i class="fa-solid {{ 'fa-globe' if es_modo_global else 'fa-store' }} me-1"></i>
+                    {{ 'GLOBAL (Todas las Tiendas)' if es_modo_global else sede_activa_usuario }}
+                </span>
+                {% else %}
+                <span class="badge rounded-pill px-3 py-1.5 fw-bold bg-light text-dark border">
+                    <i class="fa-solid fa-store me-1 text-warning"></i> {{ sede_activa_usuario }}
+                </span>
+                {% endif %}
+            </div>
             <div class="d-flex align-items-center gap-2 flex-wrap">
                 <button class="btn rounded-pill px-3.5 py-2 fw-bold shadow-sm text-white d-inline-flex align-items-center gap-1.5" style="background: linear-gradient(135deg, #10B981 0%, #059669 100%); border: none; font-size: 0.85rem;" type="button" data-bs-toggle="modal" data-bs-target="#modalProductoExterno" title="Ingresar Producto Externo">
                     <i class="fa-solid fa-mobile-screen-button"></i> Externo

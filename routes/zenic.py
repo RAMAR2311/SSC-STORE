@@ -95,7 +95,8 @@ def _dec(valor, campo='valor') -> Decimal:
 
 
 def _sucursal_default() -> str:
-    return getattr(current_user, 'sucursal', None) or 'LOCAL 136'
+    from models import obtener_sede_operativa
+    return obtener_sede_operativa(current_user)
 
 
 def _normalizar(texto) -> str:

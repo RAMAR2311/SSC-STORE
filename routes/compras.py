@@ -8,7 +8,7 @@ from decorators import admin_required
 from models import (
     db, Compra, CompraDetalle, Product, ProductVariant,
     Provider, ProviderInvoice, StockAdjustment,
-    SEDE_BODEGA, obtener_sedes_sistema, obtener_hora_bogota, resolver_precio_maneo
+    SEDE_BODEGA, obtener_sedes_sistema, obtener_sede_operativa, obtener_sede_principal, obtener_hora_bogota, resolver_precio_maneo
 )
 
 compras_bp = Blueprint('compras_bp', __name__)
@@ -76,7 +76,7 @@ def nueva():
         if not data:
             return jsonify({'error': 'Formato de solicitud inválido (se esperaba JSON).'}), 400
 
-        sede_destino = (data.get('sede_destino') or SEDE_BODEGA).strip()
+        sede_destino = (data.get('sede_destino') or obtener_sede_operativa(current_user)).strip()
         provider_id = data.get('provider_id') or None
         if provider_id:
             try:

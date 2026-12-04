@@ -574,7 +574,7 @@
                             <label class="form-label fw-bold text-dark small">Local / Sede de Salida <span class="text-danger">*</span></label>
                             <select name="sucursal" id="abono_sucursal" class="form-select bg-light fw-semibold" required onchange="actualizarSaldoAbono()">
                                 {% for s in sedes_sistema %}
-                                <option value="{{ s }}" {% if s == (current_user.sucursal or 'LOCAL 136') %}selected{% endif %}>{{ s }}</option>
+                                <option value="{{ s }}" {% if s == sede_operativa_usuario %}selected{% endif %}>{{ s }}</option>
                                 {% endfor %}
                             </select>
                         </div>
@@ -615,7 +615,7 @@
 <script>
     const SALDOS_POR_SEDE = {{ (saldos_por_sede or {}) | tojson }};
     function actualizarSaldoAbono() {
-        const sede = document.getElementById('abono_sucursal')?.value || 'LOCAL 136';
+        const sede = document.getElementById('abono_sucursal')?.value || {{ sede_operativa_usuario|tojson }};
         const metodo = document.getElementById('abono_metodo_pago')?.value || 'efectivo';
         const saldo = (SALDOS_POR_SEDE[sede] && typeof SALDOS_POR_SEDE[sede][metodo] === 'number')
             ? SALDOS_POR_SEDE[sede][metodo]

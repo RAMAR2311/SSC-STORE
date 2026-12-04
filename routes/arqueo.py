@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, jsonify
 from flask_login import login_required, current_user
-from models import db, Sale, SalePayment, ArqueoCaja, AperturaCaja, Expense, SobranteLog
+from models import db, Sale, SalePayment, ArqueoCaja, AperturaCaja, Expense, SobranteLog, obtener_sede_activa, obtener_sede_operativa, obtener_sede_principal, SEDE_GLOBAL
 from sqlalchemy import or_
 from sqlalchemy.orm import joinedload
 from decorators import admin_required, permiso_required
@@ -133,9 +133,11 @@ def nuevo():
         fecha_str = fecha_seleccionada.strftime('%Y-%m-%d')
 
     # Determinar la sucursal a arqueár
-    sucursal_actual = current_user.sucursal
+    sucursal_actual = obtener_sede_operativa(current_user)
     if current_user.rol == 'admin':
-        sucursal_actual = request.values.get('sucursal', current_user.sucursal)
+        sucursal_param = (request.values.get('sucursal') or '').strip()
+        if sucursal_param:
+            sucursal_actual = sucursal_param
 
     # Calcular ventas del día de la sucursal actual
     ventas_del_dia = Sale.query.filter(
@@ -296,6 +298,10 @@ def reporte():
     
     if current_user.rol != 'admin':
         query = query.filter(ArqueoCaja.sucursal == current_user.sucursal)
+    else:
+        sede_activa = obtener_sede_activa(current_user)
+        if sede_activa != SEDE_GLOBAL:
+            query = query.filter(ArqueoCaja.sucursal == sede_activa)
 
     arqueos = query.order_by(ArqueoCaja.fecha_arqueo.desc()).all()
 
@@ -341,9 +347,10 @@ def reporte():
     resumen['total_faltantes'] = sum((Decimal(str(abs(a.diferencia))) for a in arqueos if a.diferencia and a.diferencia < 0), Decimal('0.00'))
 
     # Consolidado por Sucursal / Local
+    sede_def = obtener_sede_principal()
     resumen_por_sucursal = {}
     for a in arqueos:
-        suc = a.sucursal or 'LOCAL 136'
+        suc = a.sucursal or sede_def
         if suc not in resumen_por_sucursal:
             resumen_por_sucursal[suc] = {
                 'total_base': Decimal('0.00'),
@@ -595,7 +602,7 @@ def apertura_caja():
 
         nueva_apertura = AperturaCaja(
             vendedor_id=current_user.id,
-            sucursal=current_user.sucursal or 'LOCAL 136',
+            sucursal=current_user.sucursal or obtener_sede_principal(),
             base_inicial=base_val,
             observaciones=observaciones,
             fecha_apertura=ahora,

@@ -87,23 +87,24 @@ def detail(id):
     facturas = ProviderInvoice.query.filter_by(provider_id=id).order_by(ProviderInvoice.fecha_factura.desc()).all()
     pagos = ProviderPayment.query.filter_by(provider_id=id).order_by(ProviderPayment.fecha_pago.desc()).all()
     
-    from models import Product, SaleDetail, Sale, SalePayment, Expense, User, obtener_sedes_sistema
+    from models import Product, SaleDetail, Sale, SalePayment, Expense, User, obtener_sedes_sistema, obtener_sede_principal
     from sqlalchemy.orm import selectinload, joinedload
     from sqlalchemy import or_, func
 
     sedes_sistema = obtener_sedes_sistema()
+    sede_def = obtener_sede_principal()
     metodos_lista = ['efectivo', 'qr', 'datafono', 'cash24_7']
     saldos_por_sede = {s: {m: 0.0 for m in metodos_lista} for s in sedes_sistema}
     try:
         ventas_rows = db.session.query(
-            User.sucursal,
+            func.coalesce(Sale.sucursal, User.sucursal),
             SalePayment.metodo_pago,
             func.coalesce(func.sum(SalePayment.monto), 0)
         ).join(Sale, SalePayment.sale_id == Sale.id).join(User, Sale.vendedor_id == User.id).group_by(
-            User.sucursal, SalePayment.metodo_pago
+            func.coalesce(Sale.sucursal, User.sucursal), SalePayment.metodo_pago
         ).all()
         for suc, met, total in ventas_rows:
-            s_key = (suc or 'LOCAL 136').strip()
+            s_key = (suc or sede_def).strip()
             m_key = (met or 'efectivo').strip().lower()
             if s_key in saldos_por_sede and m_key in saldos_por_sede[s_key]:
                 saldos_por_sede[s_key][m_key] += float(total or 0)
@@ -114,7 +115,7 @@ def detail(id):
             func.coalesce(func.sum(Expense.monto), 0)
         ).group_by(Expense.sucursal, Expense.metodo_pago).all()
         for suc, met, total in gastos_rows:
-            s_key = (suc or 'LOCAL 136').strip()
+            s_key = (suc or sede_def).strip()
             m_key = (met or 'efectivo').strip().lower()
             if s_key in saldos_por_sede and m_key in saldos_por_sede[s_key]:
                 saldos_por_sede[s_key][m_key] -= float(total or 0)
@@ -248,7 +249,8 @@ def add_payment(id):
         return redirect(url_for('providers_bp.detail', id=id))
 
     observacion = request.form.get('observacion', '').strip()
-    sucursal = (request.form.get('sucursal') or 'LOCAL 136').strip()
+    from models import obtener_sede_operativa
+    sucursal = (request.form.get('sucursal') or obtener_sede_operativa(current_user)).strip()
     metodo_pago = (request.form.get('metodo_pago') or 'efectivo').strip().lower()
     if metodo_pago not in ('efectivo', 'qr', 'datafono', 'cash24_7'):
         metodo_pago = 'efectivo'

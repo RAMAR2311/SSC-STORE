@@ -1,7 +1,7 @@
 import re
 from flask import Blueprint, request, flash, redirect, render_template, url_for, jsonify
 from flask_login import login_required, current_user
-from models import db, Product, Retoma, obtener_hora_bogota, resolver_precio_maneo
+from models import db, Product, Retoma, obtener_hora_bogota, resolver_precio_maneo, obtener_sede_operativa, resolver_sede_desde_valor
 from decorators import admin_required, permiso_required
 from decimal import Decimal
 from sqlalchemy.orm import joinedload
@@ -74,7 +74,9 @@ def aprobar_retoma(id):
     precio_maneo_raw = request.form.get('precio_maneo', '').replace(',', '').replace('.', '').strip()
     arreglos = request.form.get('arreglos', '0')
     bateria_input = request.form.get('bateria', retoma.bateria or '').strip()
-    inventario_input = request.form.get('inventario', '').strip() or (current_user.sucursal if current_user and hasattr(current_user, 'sucursal') and current_user.sucursal else 'LOCAL 136')
+    sede_defecto = obtener_sede_operativa(current_user)
+    inventario_input = request.form.get('inventario', '').strip() or sede_defecto
+    sede_input = resolver_sede_desde_valor(inventario_input) or sede_defecto
     
     if not nombre_definitivo or not precio_sugerido:
         flash('Faltan datos obligatorios para crear el producto.', 'danger')
@@ -110,6 +112,7 @@ def aprobar_retoma(id):
         nombre=nombre_definitivo,
         sku=nuevo_sku,
         tipo_inventario='celulares',
+        sede=sede_input,
         inventario=inventario_input,
         cantidad_stock=1,
         precio_costo=retoma.valor_retoma + arreglos_val,

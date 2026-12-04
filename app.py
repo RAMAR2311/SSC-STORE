@@ -132,18 +132,33 @@ def create_app():
 
     @app.context_processor
     def inject_sedes_y_traslados():
-        from models import obtener_sedes_sistema, SEDE_BODEGA, Traslado, FacturaBodega, obtener_hora_bogota
+        from models import (
+            obtener_sedes_sistema, obtener_sede_principal, obtener_sede_activa,
+            obtener_sede_operativa, SEDE_GLOBAL, SEDE_BODEGA, Traslado, FacturaBodega,
+            obtener_hora_bogota
+        )
         sedes = obtener_sedes_sistema()
+        sede_principal = obtener_sede_principal()
+        sede_activa = SEDE_GLOBAL
+        sede_operativa = sede_principal
         pendientes = 0
         vencidas_count = 0
         try:
             if current_user.is_authenticated:
+                sede_activa = obtener_sede_activa(current_user)
+                sede_operativa = obtener_sede_operativa(current_user)
                 if current_user.rol == 'admin':
-                    pendientes = Traslado.query.filter_by(estado='PENDIENTE').count()
+                    if sede_activa == SEDE_GLOBAL:
+                        pendientes = Traslado.query.filter_by(estado='PENDIENTE').count()
+                    else:
+                        pendientes = Traslado.query.filter_by(
+                            estado='PENDIENTE',
+                            sede_destino=sede_activa
+                        ).count()
                 elif current_user.rol == 'vendedor':
                     pendientes = Traslado.query.filter_by(
                         estado='PENDIENTE',
-                        sede_destino=current_user.sucursal or 'LOCAL 136'
+                        sede_destino=current_user.sucursal or sede_principal
                     ).count()
                 if current_user.rol in ('admin', 'vendedor', 'bodega', 'vendedor_bodega'):
                     hoy_b = obtener_hora_bogota().date()
@@ -157,7 +172,12 @@ def create_app():
             pass
         return {
             'sedes_sistema': sedes,
-            'SEDE_BODEGA': SEDE_BODEGA,
+            'SEDE_BODEGA': sede_principal,
+            'SEDE_PRINCIPAL': sede_principal,
+            'SEDE_GLOBAL': SEDE_GLOBAL,
+            'sede_activa_usuario': sede_activa,
+            'sede_operativa_usuario': sede_operativa,
+            'es_modo_global': (sede_activa == SEDE_GLOBAL),
             'traslados_pendientes_count': pendientes,
             'facturas_vencidas_count': vencidas_count
         }
@@ -372,11 +392,11 @@ def create_app():
                 db.session.rollback()
 
         try:
-            from models import Sede, CambioCelular, Tecnico, SoporteTecnico, ServicioSoporte, AperturaCaja, Traslado, Compra, CompraDetalle, PerdidaVenta, ComboRegalo, ComboRegaloItem, SEDES_BASE, SEDE_BODEGA
+            from models import Sede, CambioCelular, Tecnico, SoporteTecnico, ServicioSoporte, AperturaCaja, Traslado, Compra, CompraDetalle, PerdidaVenta, ComboRegalo, ComboRegaloItem, SEDES_BASE
             Sede.__table__.create(db.engine, checkfirst=True)
             if Sede.query.count() == 0:
                 for s_nombre in SEDES_BASE:
-                    db.session.add(Sede(nombre=s_nombre, es_bodega=(s_nombre == SEDE_BODEGA), activo=True))
+                    db.session.add(Sede(nombre=s_nombre, es_bodega=False, activo=True))
                 db.session.commit()
             ServicioSoporte.__table__.create(db.engine, checkfirst=True)
             CambioCelular.__table__.create(db.engine, checkfirst=True)

@@ -5,7 +5,8 @@ from sqlalchemy import or_
 from sqlalchemy.orm import joinedload
 from models import (
     db, Product, ProductVariant, Traslado, StockAdjustment,
-    SEDE_BODEGA, obtener_sedes_sistema, obtener_hora_bogota
+    SEDE_GLOBAL, obtener_sedes_sistema, obtener_sede_activa, obtener_sede_operativa,
+    obtener_sede_principal, obtener_hora_bogota
 )
 
 traslados_bp = Blueprint('traslados_bp', __name__)
@@ -17,9 +18,7 @@ def _check_traslados_access():
 
 
 def _sede_usuario_actual():
-    if current_user.rol == 'admin':
-        return SEDE_BODEGA
-    return current_user.sucursal or 'LOCAL 136'
+    return obtener_sede_activa(current_user)
 
 
 def _slug_sede(sede_nombre):
@@ -35,8 +34,8 @@ def index():
     sede_filtro = request.args.get('sede', '').strip()
     estado_filtro = request.args.get('estado', '').strip().upper()
 
-    # Pendientes por recibir en mi sede (para admin: BODEGA PRINCIPAL o filtro, para vendedor: su sucursal)
-    if current_user.rol == 'admin':
+    # Pendientes por recibir en mi sede
+    if current_user.rol == 'admin' and mi_sede == SEDE_GLOBAL:
         pendientes_recibir = Traslado.query.options(
             joinedload(Traslado.producto),
             joinedload(Traslado.variante),
@@ -52,14 +51,14 @@ def index():
             Traslado.sede_destino == mi_sede
         ).order_by(Traslado.fecha_envio.desc()).all()
 
-    # Historial completo (admin ve todo; vendedor ve los que envía o recibe su sede)
+    # Historial completo
     hist_query = Traslado.query.options(
         joinedload(Traslado.producto),
         joinedload(Traslado.variante),
         joinedload(Traslado.usuario_envia),
         joinedload(Traslado.usuario_recibe)
     )
-    if current_user.rol != 'admin':
+    if mi_sede != SEDE_GLOBAL:
         hist_query = hist_query.filter(
             or_(Traslado.sede_origen == mi_sede, Traslado.sede_destino == mi_sede)
         )
@@ -77,9 +76,10 @@ def index():
     prod_query = Product.query.options(joinedload(Product.variantes)).filter(
         Product.tipo_inventario.in_(['tienda', 'celulares', 'tecnologia'])
     )
-    if current_user.rol != 'admin':
+    if mi_sede != SEDE_GLOBAL:
         prod_query = prod_query.filter(Product.sede == mi_sede)
 
+    sede_def = obtener_sede_principal()
     productos_raw = prod_query.order_by(Product.nombre.asc()).all()
     productos_disponibles = []
     for p in productos_raw:
@@ -95,7 +95,7 @@ def index():
             'sku': p.sku,
             'imei': p.imei or '',
             'tipo_inventario': p.tipo_inventario,
-            'sede': p.sede or SEDE_BODEGA,
+            'sede': p.sede or sede_def,
             'stock': p.total_stock,
             'variantes': variantes_list
         })
@@ -133,8 +133,8 @@ def enviar():
         flash('Este tipo de producto no está habilitado para traslados entre sedes.', 'danger')
         return redirect(url_for('traslados_bp.index'))
 
-    sede_origen = producto.sede or SEDE_BODEGA
-    if current_user.rol != 'admin' and sede_origen != mi_sede:
+    sede_origen = producto.sede or obtener_sede_principal()
+    if mi_sede != SEDE_GLOBAL and sede_origen != mi_sede:
         flash('Solo puedes trasladar productos que se encuentren actualmente en tu sede.', 'danger')
         return redirect(url_for('traslados_bp.index'))
 

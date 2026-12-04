@@ -265,7 +265,7 @@
             </span>
             <div>
                 <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.68rem; letter-spacing: 0.5px;">Sedes Activas</div>
-                <div class="fw-bolder text-dark" style="font-size: 0.95rem;">Local 136 & 197</div>
+                <div class="fw-bolder text-dark" style="font-size: 0.95rem;">{{ sedes_sistema|join(' · ') }}</div>
             </div>
         </div>
         <div class="vr opacity-25 d-none d-md-block" style="height: 32px;"></div>
@@ -320,9 +320,10 @@
               <div class="mb-3">
                   <label class="form-label fw-bold text-dark small text-uppercase" style="font-size: 0.72rem;">Punto de Venta / Local</label>
                   <select name="ambito" class="form-select bg-light border-1 rounded-3">
-                      <option value="consolidado" selected>Consolidado General (Ambos Locales: 136 + 197)</option>
-                      <option value="local_136">Local 136</option>
-                      <option value="local_197">Local 197</option>
+                      <option value="consolidado" selected>Consolidado General (Todas las Tiendas)</option>
+                      {% for s in sedes_sistema %}
+                      <option value="{{ s }}">{{ s }}</option>
+                      {% endfor %}
                   </select>
               </div>
               <div class="row g-2 mb-4">

@@ -1,8 +1,9 @@
 import os
+import re
 from werkzeug.utils import secure_filename
 from flask import current_app, Blueprint, render_template, request, redirect, url_for, flash, abort, send_file, jsonify
 from flask_login import login_required, current_user
-from models import db, Product, StockAdjustment, ProductVariant, SEDE_BODEGA, obtener_sedes_sistema, resolver_precio_maneo
+from models import db, Product, StockAdjustment, ProductVariant, SEDE_BODEGA, obtener_sedes_sistema, obtener_sede_operativa, resolver_sede_desde_valor, resolver_precio_maneo
 from decorators import admin_required, admin_or_bodega_required, inventory_read_required, admin_or_vendedor_required, permiso_required
 import pandas as pd
 from io import BytesIO
@@ -100,7 +101,7 @@ def nuevo():
         # Si hay variantes, el stock base del producto maestro se ignora o se pone en 0
         stock_base = 0 if v_nombres else int(request.form.get('cantidad_stock') or 0)
 
-        sede_val = (request.form.get('sede') or SEDE_BODEGA).strip()
+        sede_val = (request.form.get('sede') or obtener_sede_operativa(current_user)).strip()
         costo_base = float(request.form.get('precio_costo') or 0.0)
         maneo_base = resolver_precio_maneo(request.form.get('precio_maneo'), costo_base)
 
@@ -565,12 +566,14 @@ def descargar_plantilla():
     from openpyxl.worksheet.datavalidation import DataValidation
 
     # Crear un DataFrame de estructura requerida
-    df = pd.DataFrame(columns=['sku', 'nombre', 'subcategoria', 'cantidad_stock', 'precio_costo', 'precio_minimo', 'precio_maneo', 'precio_sugerido', 'observacion'])
+    sedes_activas = obtener_sedes_sistema()
+    sede_ej = sedes_activas[0] if sedes_activas else 'LOCAL 136'
+    df = pd.DataFrame(columns=['sku', 'nombre', 'subcategoria', 'inventario', 'cantidad_stock', 'precio_costo', 'precio_minimo', 'precio_maneo', 'precio_sugerido', 'observacion'])
 
     # Filas de ejemplo para guiar al usuario
-    df.loc[0] = ['SKU-EJEMPLO-01', 'Audífonos Bluetooth Inalambricos', '', 50, 10000, 14000, 12000, 20000, 'Producto sencillo sin variantes']
-    df.loc[1] = ['SKU-EJEMPLO-02', 'Cargador Original Carga Rápida', 'Color Negro', 100, 5000, 7500, 6000, 12000, 'Ejemplo de Variante/Subcategoría']
-    df.loc[2] = ['SKU-EJEMPLO-02', 'Cargador Original Carga Rápida', 'Color Blanco', 30, 5000, 7500, 6000, 12000, 'Se agrupará al mismo SKU']
+    df.loc[0] = ['SKU-EJEMPLO-01', 'Audífonos Bluetooth Inalambricos', '', sede_ej, 50, 10000, 14000, 12000, 20000, 'Producto sencillo sin variantes']
+    df.loc[1] = ['SKU-EJEMPLO-02', 'Cargador Original Carga Rápida', 'Color Negro', sede_ej, 100, 5000, 7500, 6000, 12000, 'Ejemplo de Variante/Subcategoría']
+    df.loc[2] = ['SKU-EJEMPLO-02', 'Cargador Original Carga Rápida', 'Color Blanco', sede_ej, 30, 5000, 7500, 6000, 12000, 'Se agrupará al mismo SKU']
 
     output = BytesIO()
     with pd.ExcelWriter(output, engine='openpyxl') as writer:
@@ -584,15 +587,18 @@ def descargar_plantilla():
         ws_cat.cell(row=1, column=1, value='SUBCATEGORIA')
         for r_idx, val in enumerate(subcats, start=2):
             ws_cat.cell(row=r_idx, column=1, value=val)
+        ws_cat.cell(row=1, column=2, value='INVENTARIO')
+        for r_idx, val in enumerate(sedes_activas, start=2):
+            ws_cat.cell(row=r_idx, column=2, value=val)
 
         header_fill = PatternFill(start_color='0F172A', end_color='0F172A', fill_type='solid')
         header_font = Font(color='FFFFFF', bold=True, size=10)
-        for col_idx in range(1, 10):
+        for col_idx in range(1, 11):
             cell = ws.cell(row=1, column=col_idx)
             cell.fill = header_fill
             cell.font = header_font
             cell.alignment = Alignment(horizontal='center', vertical='center')
-            ws.column_dimensions[cell.column_letter].width = 24 if col_idx in (2, 3, 9) else 16
+            ws.column_dimensions[cell.column_letter].width = 24 if col_idx in (2, 3, 10) else 16
         ws.freeze_panes = 'A2'
 
         dv_sub = DataValidation(
@@ -607,6 +613,20 @@ def descargar_plantilla():
         dv_sub.showErrorMessage = True
         ws.add_data_validation(dv_sub)
         dv_sub.add('C2:C500')
+
+        if sedes_activas:
+            dv_inv = DataValidation(
+                type='list',
+                formula1=f"Catalogo!$B$2:$B${len(sedes_activas) + 1}",
+                allow_blank=True,
+                errorStyle='warning',
+                promptTitle='Inventario / Local',
+                prompt='Elige el local o escribe solo el número (ej: 136, 1108).'
+            )
+            dv_inv.showInputMessage = True
+            dv_inv.showErrorMessage = True
+            ws.add_data_validation(dv_inv)
+            dv_inv.add('D2:D500')
 
     output.seek(0)
     return send_file(output, download_name="plantilla_importacion.xlsx", as_attachment=True, mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
@@ -652,6 +672,9 @@ def importar_inventario():
         creados = 0
         actualizados = 0
         omitidos_vendedor = 0
+        conteo_por_sede = {}
+        sedes_activas = obtener_sedes_sistema()
+        sede_defecto = (request.form.get('sede_defecto') or '').strip() or obtener_sede_operativa(current_user)
         
         for idx, row in df.iterrows():
             sku_raw = str(row['sku']).strip()
@@ -673,20 +696,23 @@ def importar_inventario():
             if obs_val.lower() == 'nan':
                 obs_val = ''
 
-            sede_raw = str(row.get('sede', '')).strip() if 'sede' in df.columns and pd.notna(row.get('sede')) else ''
-            if sede_raw.lower() == 'nan':
-                sede_raw = ''
-            sede_up = sede_raw.upper()
-            if '136' in sede_up:
-                sede_val = 'LOCAL 136'
-            elif '197' in sede_up:
-                sede_val = 'LOCAL 197'
-            elif 'BODEGA' in sede_up or not sede_raw:
-                sede_val = SEDE_BODEGA
-            else:
-                sede_val = sede_raw
+            sede_val = None
+            for col_cand in ('sede', 'inventario', 'local', 'sucursal'):
+                if col_cand in df.columns and pd.notna(row.get(col_cand)):
+                    cand_str = str(row.get(col_cand)).strip()
+                    if cand_str and cand_str.lower() != 'nan':
+                        sede_res = resolver_sede_desde_valor(cand_str, sedes_activas)
+                        sede_val = sede_res or cand_str.upper()
+                        break
+            if not sede_val:
+                sede_val = sede_defecto
 
-            prod = Product.query.filter_by(sku=sku_raw, tipo_inventario=tipo).first()
+            slug_sede = re.sub(r'[^A-Z0-9]+', '', sede_val.upper())[:10] or 'SEDE'
+            sku_sede = f"{sku_raw[:38]}-{slug_sede}"
+
+            prod = Product.query.filter_by(sku=sku_raw, tipo_inventario=tipo, sede=sede_val).first()
+            if not prod:
+                prod = Product.query.filter_by(sku=sku_sede, tipo_inventario=tipo, sede=sede_val).first()
             
             if prod:
                 if not current_user.tiene_permiso('inv_editar') and current_user.rol != 'admin':
@@ -759,11 +785,21 @@ def importar_inventario():
                     actualizados += 1
             else:
                 # CREAR NUEVO PRODUCTO MAESTRO
+                sku_final = sku_raw
+                if Product.query.filter_by(sku=sku_final).first():
+                    sku_final = sku_sede
+                    cnt_sku = 1
+                    while Product.query.filter_by(sku=sku_final).first():
+                        suf = f"-{cnt_sku}"
+                        sku_final = f"{sku_sede[:50 - len(suf)]}{suf}"
+                        cnt_sku += 1
+
                 nuevo_prod = Product(
-                    sku=sku_raw,
+                    sku=sku_final,
                     nombre=nombre_val,
                     tipo_inventario=tipo,
                     sede=sede_val,
+                    inventario=sede_val,
                     cantidad_stock=cant if not subcat_val else 0, # Si provee subcat, todo el stock se va a la subcat
                     precio_costo=costo,
                     precio_minimo=minimo,
@@ -805,15 +841,22 @@ def importar_inventario():
                     )
                     db.session.add(ajuste)
                 creados += 1
+            conteo_por_sede[sede_val] = conteo_por_sede.get(sede_val, 0) + 1
                 
         db.session.commit()
+        resumen_sedes = ", ".join(f"{k}: {v}" for k, v in conteo_por_sede.items())
         if not current_user.tiene_permiso('inv_editar') and current_user.rol != 'admin':
             msg = f'Carga masiva completada. Productos creados: {creados}.'
+            if resumen_sedes:
+                msg += f' ({resumen_sedes})'
             if omitidos_vendedor > 0:
                 msg += f' ({omitidos_vendedor} SKUs ya existentes omitidos porque este perfil no tiene permiso de editar existentes).'
             flash(msg, 'success')
         else:
-            flash(f'Carga masiva completada exitosamente. Productos creados: {creados} | Agregados a stock existente: {actualizados}.', 'success')
+            msg = f'Carga masiva completada exitosamente. Productos creados: {creados} | Agregados a stock existente: {actualizados}.'
+            if resumen_sedes:
+                msg += f' ({resumen_sedes})'
+            flash(msg, 'success')
         
     except Exception as e:
         db.session.rollback()

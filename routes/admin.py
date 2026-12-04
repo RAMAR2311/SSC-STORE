@@ -1,7 +1,12 @@
 import json
-from flask import Blueprint, render_template, abort, request, redirect, url_for, flash
+from flask import Blueprint, render_template, abort, request, redirect, url_for, flash, session
 from flask_login import login_required, current_user
-from models import db, Product, ProductVariant, Sale, User, Maneo, SaleDetail, SalePayment, StockAdjustment, Expense, obtener_hora_bogota, Asesor, Vale, Sede, obtener_sedes_sistema, PERMISOS_CATALOGO, PERMISOS_POR_ROL
+from models import (
+    db, Product, ProductVariant, Sale, User, Maneo, SaleDetail, SalePayment,
+    StockAdjustment, Expense, obtener_hora_bogota, Asesor, Vale, Sede,
+    obtener_sedes_sistema, obtener_sede_activa, obtener_sede_operativa,
+    obtener_sede_principal, SEDE_GLOBAL, PERMISOS_CATALOGO, PERMISOS_POR_ROL
+)
 from sqlalchemy.sql import func
 from werkzeug.security import generate_password_hash
 from decorators import admin_required, permiso_required
@@ -28,7 +33,7 @@ def vendedores():
         telefono = request.form.get('telefono')
         password = request.form.get('password')
         rol = request.form.get('rol', 'vendedor')
-        sucursal = request.form.get('sucursal', 'LOCAL 136')
+        sucursal = request.form.get('sucursal') or obtener_sede_principal()
         has_perm_flag = request.form.get('permisos_configurados') == '1'
         permisos_sel = request.form.getlist('permisos[]')
         permisos_json = _construir_permisos_json(rol, permisos_sel) if has_perm_flag else None
@@ -137,6 +142,46 @@ def editar_vendedor(id):
         
     return redirect(url_for('admin_bp.vendedores'))
 
+def _reasignar_referencias_sede(nombre_origen, nombre_destino):
+    from models import ArqueoCaja, AperturaCaja, SobranteLog, FacturaBodega, PerdidaVenta, Compra, ComboRegalo, Traslado
+    User.query.filter_by(sucursal=nombre_origen).update({'sucursal': nombre_destino})
+    Product.query.filter_by(sede=nombre_origen).update({'sede': nombre_destino})
+    Expense.query.filter_by(sucursal=nombre_origen).update({'sucursal': nombre_destino})
+    Sale.query.filter_by(sucursal=nombre_origen).update({'sucursal': nombre_destino})
+    ArqueoCaja.query.filter_by(sucursal=nombre_origen).update({'sucursal': nombre_destino})
+    AperturaCaja.query.filter_by(sucursal=nombre_origen).update({'sucursal': nombre_destino})
+    SobranteLog.query.filter_by(sucursal=nombre_origen).update({'sucursal': nombre_destino})
+    FacturaBodega.query.filter_by(sucursal=nombre_origen).update({'sucursal': nombre_destino})
+    PerdidaVenta.query.filter_by(sede=nombre_origen).update({'sede': nombre_destino})
+    Compra.query.filter_by(sede_destino=nombre_origen).update({'sede_destino': nombre_destino})
+    ComboRegalo.query.filter_by(sede=nombre_origen).update({'sede': nombre_destino})
+    Traslado.query.filter_by(sede_origen=nombre_origen).update({'sede_origen': nombre_destino})
+    Traslado.query.filter_by(sede_destino=nombre_origen).update({'sede_destino': nombre_destino})
+
+
+@admin_bp.route('/cambiar-sede', methods=['POST'])
+@login_required
+@admin_required
+def cambiar_sede():
+    sede_sel = (request.form.get('sede') or SEDE_GLOBAL).strip()
+    next_url = (request.form.get('next') or '').strip()
+
+    if sede_sel == SEDE_GLOBAL or sede_sel.upper() == 'GLOBAL':
+        session['admin_sede_activa'] = SEDE_GLOBAL
+        flash("Modo GLOBAL activado: puedes consultar y facturar de todas las sucursales.", "info")
+    else:
+        sede_obj = Sede.query.filter_by(nombre=sede_sel, activo=True).first()
+        if not sede_obj:
+            flash("La sucursal seleccionada no existe o está inactiva.", "warning")
+        else:
+            session['admin_sede_activa'] = sede_obj.nombre
+            flash(f"Local activo cambiado a '{sede_obj.nombre}'.", "success")
+
+    if next_url and next_url.startswith('/'):
+        return redirect(next_url)
+    return redirect(request.referrer or url_for('admin_bp.dashboard'))
+
+
 @admin_bp.route('/locales', methods=['GET', 'POST'])
 @login_required
 @admin_required
@@ -172,8 +217,28 @@ def locales():
 
         return redirect(url_for('admin_bp.locales'))
 
-    sedes = Sede.query.order_by(Sede.es_bodega.desc(), Sede.nombre.asc()).all()
-    return render_template('admin/locales.html', sedes=sedes)
+    from models import ArqueoCaja, Traslado
+    sedes = Sede.query.order_by(Sede.nombre.asc()).all()
+    dependencias = {}
+    for s in sedes:
+        n_prod = Product.query.filter_by(sede=s.nombre).count()
+        n_usr = User.query.filter(User.sucursal == s.nombre, User.rol != 'eliminado').count()
+        n_ven = Sale.query.filter_by(sucursal=s.nombre).count()
+        n_gas = Expense.query.filter_by(sucursal=s.nombre).count()
+        n_arq = ArqueoCaja.query.filter_by(sucursal=s.nombre).count()
+        n_tras = Traslado.query.filter((Traslado.sede_origen == s.nombre) | (Traslado.sede_destino == s.nombre)).count()
+        dependencias[s.id] = {
+            'productos': n_prod,
+            'usuarios': n_usr,
+            'ventas': n_ven,
+            'gastos': n_gas,
+            'arqueos': n_arq,
+            'traslados': n_tras,
+            'total': n_prod + n_usr + n_ven + n_gas + n_arq + n_tras
+        }
+
+    total_activas = sum(1 for s in sedes if s.activo)
+    return render_template('admin/locales.html', sedes=sedes, dependencias=dependencias, total_activas=total_activas)
 
 @admin_bp.route('/locales/<int:id>/editar', methods=['POST'])
 @login_required
@@ -188,10 +253,6 @@ def editar_local(id):
         flash("El nombre del local no puede estar vacío.", "danger")
         return redirect(url_for('admin_bp.locales'))
 
-    if sede.es_bodega and nuevo_nombre != sede.nombre:
-        flash("No se puede renombrar la Bodega Principal.", "warning")
-        nuevo_nombre = sede.nombre
-
     duplicado = Sede.query.filter(db.func.upper(Sede.nombre) == nuevo_nombre, Sede.id != sede.id).first()
     if duplicado:
         flash(f"Ya existe otro local llamado '{nuevo_nombre}'.", "warning")
@@ -200,13 +261,14 @@ def editar_local(id):
     try:
         nombre_anterior = sede.nombre
         sede.nombre = nuevo_nombre
+        sede.es_bodega = False
         sede.direccion = direccion or None
         sede.telefono = telefono or None
 
         if nombre_anterior != nuevo_nombre:
-            User.query.filter_by(sucursal=nombre_anterior).update({'sucursal': nuevo_nombre})
-            Product.query.filter_by(sede=nombre_anterior).update({'sede': nuevo_nombre})
-            Expense.query.filter_by(sucursal=nombre_anterior).update({'sucursal': nuevo_nombre})
+            _reasignar_referencias_sede(nombre_anterior, nuevo_nombre)
+            if session.get('admin_sede_activa') == nombre_anterior:
+                session['admin_sede_activa'] = nuevo_nombre
 
         db.session.commit()
         flash(f"¡Local '{sede.nombre}' actualizado exitosamente!", "success")
@@ -221,18 +283,67 @@ def editar_local(id):
 @admin_required
 def toggle_local(id):
     sede = Sede.query.get_or_404(id)
-    if sede.es_bodega:
-        flash("La Bodega Principal no se puede desactivar.", "warning")
-        return redirect(url_for('admin_bp.locales'))
+    if sede.activo:
+        otras_activas = Sede.query.filter(Sede.activo == True, Sede.id != sede.id).count()
+        if otras_activas == 0:
+            flash("Debe quedar al menos una sucursal activa en el sistema.", "warning")
+            return redirect(url_for('admin_bp.locales'))
 
     try:
         sede.activo = not sede.activo
+        if not sede.activo and session.get('admin_sede_activa') == sede.nombre:
+            session['admin_sede_activa'] = SEDE_GLOBAL
         db.session.commit()
         estado = "activado" if sede.activo else "desactivado"
         flash(f"Local '{sede.nombre}' {estado} correctamente.", "info")
     except Exception:
         db.session.rollback()
         flash("Ocurrió un error al cambiar el estado del local.", "danger")
+
+    return redirect(url_for('admin_bp.locales'))
+
+@admin_bp.route('/locales/<int:id>/eliminar', methods=['POST'])
+@login_required
+@admin_required
+def eliminar_local(id):
+    sede = Sede.query.get_or_404(id)
+    otras_activas = Sede.query.filter(Sede.activo == True, Sede.id != sede.id).all()
+    if not otras_activas:
+        flash("No puedes eliminar la última sucursal activa. Crea o activa otra sucursal primero.", "warning")
+        return redirect(url_for('admin_bp.locales'))
+
+    sede_reemplazo = (request.form.get('sede_reemplazo') or '').strip()
+    from models import ArqueoCaja, Traslado
+    tiene_refs = (
+        Product.query.filter_by(sede=sede.nombre).count() > 0 or
+        User.query.filter(User.sucursal == sede.nombre, User.rol != 'eliminado').count() > 0 or
+        Sale.query.filter_by(sucursal=sede.nombre).count() > 0 or
+        Expense.query.filter_by(sucursal=sede.nombre).count() > 0 or
+        ArqueoCaja.query.filter_by(sucursal=sede.nombre).count() > 0 or
+        Traslado.query.filter((Traslado.sede_origen == sede.nombre) | (Traslado.sede_destino == sede.nombre)).count() > 0
+    )
+
+    if tiene_refs:
+        destino_obj = Sede.query.filter(Sede.nombre == sede_reemplazo, Sede.id != sede.id).first()
+        if not destino_obj:
+            flash("Debes seleccionar una sucursal destino válida para reasignar el inventario y registros asociados.", "danger")
+            return redirect(url_for('admin_bp.locales'))
+
+    try:
+        nombre_eliminado = sede.nombre
+        if tiene_refs:
+            _reasignar_referencias_sede(nombre_eliminado, sede_reemplazo)
+        if session.get('admin_sede_activa') == nombre_eliminado:
+            session['admin_sede_activa'] = SEDE_GLOBAL
+        db.session.delete(sede)
+        db.session.commit()
+        if tiene_refs:
+            flash(f"Sucursal '{nombre_eliminado}' eliminada y sus registros fueron reasignados a '{sede_reemplazo}'.", "success")
+        else:
+            flash(f"Sucursal '{nombre_eliminado}' eliminada permanentemente.", "success")
+    except Exception as e:
+        db.session.rollback()
+        flash(f"Ocurrió un error al eliminar la sucursal: {str(e)}", "danger")
 
     return redirect(url_for('admin_bp.locales'))
 
@@ -521,7 +632,7 @@ def maneos_facturar(id):
 
         metodo_principal = pagos_finales[0][0] if len(pagos_finales) == 1 else 'mixto'
 
-        sucursal_actual = getattr(current_user, 'sucursal', 'LOCAL 136') or 'LOCAL 136'
+        sucursal_actual = obtener_sede_operativa(current_user)
         es_celular = (maneo.producto.tipo_inventario == 'celulares' or bool(maneo.producto.imei))
 
         # Registrar la venta real del Maneo
@@ -682,20 +793,26 @@ def balance_financiero():
     from models import Retoma, Cliente, Provider, Expense, Sale, SaleDetail, Product
 
     # ----------------------------------------------------
-    # VALIDAR ÁMBITO (Consolidado, Local 136, Local 197)
+    # VALIDAR ÁMBITO (Consolidado / Global o cualquier sucursal)
     # ----------------------------------------------------
-    ambito = request.args.get('ambito', 'consolidado').strip().lower()
-    if ambito not in ['consolidado', 'local_136', 'local_197']:
+    sedes_sistema = obtener_sedes_sistema()
+    sede_defecto = obtener_sede_principal()
+    ambito_raw = (request.args.get('ambito') or 'consolidado').strip()
+    if ambito_raw.lower() in ('consolidado', 'global', ''):
+        ambito = 'consolidado'
+    elif ambito_raw.lower() == 'local_136' and 'LOCAL 136' in sedes_sistema:
+        ambito = 'LOCAL 136'
+    elif ambito_raw.lower() == 'local_197' and 'LOCAL 197' in sedes_sistema:
+        ambito = 'LOCAL 197'
+    elif ambito_raw in sedes_sistema:
+        ambito = ambito_raw
+    else:
         ambito = 'consolidado'
 
     # ----------------------------------------------------
     # 1. CARGA DE VENTAS SEGÚN PERÍODO
     # ----------------------------------------------------
     ventas_query = Sale.query.filter(Sale.fecha_venta >= inicio_dt, Sale.fecha_venta < fin_dt_query).all()
-
-    # Clasificar ventas por local
-    ventas_136 = [v for v in ventas_query if '197' not in (v.sucursal or '')]
-    ventas_197 = [v for v in ventas_query if '197' in (v.sucursal or '')]
 
     def calcular_metricas_ventas(lista_ventas):
         brutas = Decimal('0.00')
@@ -751,38 +868,33 @@ def balance_financiero():
             'cantidad_ventas': len(lista_ventas)
         }
 
-    res_136 = calcular_metricas_ventas(ventas_136)
-    res_197 = calcular_metricas_ventas(ventas_197)
-    res_consolidado = calcular_metricas_ventas(ventas_query)
+    ventas_por_sede = {s: [] for s in sedes_sistema}
+    for v in ventas_query:
+        s_v = (v.sucursal or '').strip() or sede_defecto
+        if s_v not in ventas_por_sede:
+            ventas_por_sede[s_v] = []
+        ventas_por_sede[s_v].append(v)
 
-    if ambito == 'local_136':
-        res_activo = res_136
-    elif ambito == 'local_197':
-        res_activo = res_197
-    else:
-        res_activo = res_consolidado
+    resumen_ventas_sede = {s: calcular_metricas_ventas(lst) for s, lst in ventas_por_sede.items()}
+    res_consolidado = calcular_metricas_ventas(ventas_query)
+    res_activo = res_consolidado if ambito == 'consolidado' else resumen_ventas_sede.get(ambito, calcular_metricas_ventas([]))
 
     # ----------------------------------------------------
     # 2. GASTOS Y COSTOS INDIRECTOS
     # ----------------------------------------------------
     gastos_base = Expense.query.filter(Expense.fecha_gasto >= inicio_dt, Expense.fecha_gasto < fin_dt_query).all()
 
-    def es_gasto_197(g):
-        if g.sucursal and '197' in g.sucursal:
-            return True
-        if g.usuario and g.usuario.sucursal and '197' in g.usuario.sucursal:
-            return True
-        return False
+    def _sede_gasto(g):
+        if g.sucursal and g.sucursal.strip():
+            return g.sucursal.strip()
+        if g.usuario and g.usuario.sucursal:
+            return g.usuario.sucursal.strip()
+        return sede_defecto
 
-    gastos_197 = [g for g in gastos_base if es_gasto_197(g)]
-    gastos_136 = [g for g in gastos_base if not es_gasto_197(g)]
-
-    if ambito == 'local_136':
-        gastos_auditar = gastos_136
-    elif ambito == 'local_197':
-        gastos_auditar = gastos_197
-    else:
+    if ambito == 'consolidado':
         gastos_auditar = gastos_base
+    else:
+        gastos_auditar = [g for g in gastos_base if _sede_gasto(g) == ambito]
 
     costos_indirectos = sum(Decimal(str(g.monto or 0)) for g in gastos_auditar if g.tipo_gasto == 'Costo Indirecto')
     gastos_operacionales = sum(
@@ -805,8 +917,7 @@ def balance_financiero():
     # ----------------------------------------------------
     # 4. BALANCE GENERAL PATRIMONIAL (SITUACIÓN A LA FECHA)
     # ----------------------------------------------------
-    inventario_136 = Decimal('0.00')
-    inventario_197 = Decimal('0.00')
+    inventario_por_sede = {s: Decimal('0.00') for s in sedes_sistema}
     inventario_celulares_propios = Decimal('0.00')
     inventario_celulares_externos = Decimal('0.00')
     inventario_accesorios = Decimal('0.00')
@@ -822,10 +933,15 @@ def balance_financiero():
         else:
             val_p = Decimal(str(p.precio_costo or 0)) * p.cantidad_stock
 
-        if p.inventario and '197' in p.inventario:
-            inventario_197 += val_p
-        else:
-            inventario_136 += val_p
+        sede_p = (p.sede or '').strip()
+        if not sede_p or sede_p == 'BODEGA PRINCIPAL':
+            sede_p = (p.inventario or '').strip() if (p.inventario and p.inventario.strip() in sedes_sistema) else sede_defecto
+        if sede_p not in inventario_por_sede:
+            inventario_por_sede[sede_p] = Decimal('0.00')
+        inventario_por_sede[sede_p] += val_p
+
+        if ambito != 'consolidado' and sede_p != ambito:
+            continue
 
         # Clasificación transparente:
         # 1. Celulares Externos (consignación/prestados no enviados al inventario propio)
@@ -848,7 +964,7 @@ def balance_financiero():
                             'stock': v.cantidad_stock,
                             'costo_u': c_u,
                             'costo_total': c_u * v.cantidad_stock,
-                            'inventario': p.inventario or 'LOCAL 136'
+                            'inventario': sede_p
                         })
             else:
                 c_u = float(p.precio_costo or 0)
@@ -859,18 +975,12 @@ def balance_financiero():
                     'stock': p.cantidad_stock,
                     'costo_u': c_u,
                     'costo_total': c_u * p.cantidad_stock,
-                    'inventario': p.inventario or 'LOCAL 136'
+                    'inventario': sede_p
                 })
 
     inventario_celulares_total = inventario_celulares_propios + inventario_celulares_externos
-    inventario_total = inventario_136 + inventario_197
-
-    if ambito == 'local_136':
-        inventario_activo = inventario_136
-    elif ambito == 'local_197':
-        inventario_activo = inventario_197
-    else:
-        inventario_activo = inventario_total
+    inventario_total = sum(inventario_por_sede.values(), Decimal('0.00'))
+    inventario_activo = inventario_total if ambito == 'consolidado' else inventario_por_sede.get(ambito, Decimal('0.00'))
 
     cartera_clientes = sum(Decimal(str(c.deuda_total or 0)) for c in Cliente.query.all() if (c.deuda_total or 0) > 0)
     cuentas_por_pagar_proveedores = sum(
@@ -881,8 +991,13 @@ def balance_financiero():
     total_pasivos = cuentas_por_pagar_proveedores
     patrimonio_neto = total_activos - total_pasivos
 
+    sedes_ordenadas = list(dict.fromkeys(list(sedes_sistema) + list(resumen_ventas_sede.keys()) + list(inventario_por_sede.keys())))
+
     datos_financieros = {
         'ambito': ambito,
+        'sedes_lista': sedes_ordenadas,
+        'resumen_por_sede': resumen_ventas_sede,
+        'inventario_por_sede': {k: float(v) for k, v in inventario_por_sede.items()},
         # Métricas del ámbito activo
         'total_ingresos': float(total_ingresos),
         'ventas_efectivo': res_activo['ventas_efectivo'],
@@ -897,13 +1012,8 @@ def balance_financiero():
         'total_salidas': float(total_salidas),
         'balance_neto': float(balance_neto),
         'margen_neto_pct': float(margen_neto_pct),
-        # Desgloses por Local para el reporte comparativo
-        'res_136': res_136,
-        'res_197': res_197,
         # Balance General Patrimonial
         'inventario_valorado_total': float(inventario_total),
-        'inventario_valorado_136': float(inventario_136),
-        'inventario_valorado_197': float(inventario_197),
         'inventario_valorado_activo': float(inventario_activo),
         'inventario_valorado_celulares': float(inventario_celulares_total),
         'inventario_celulares_propios': float(inventario_celulares_propios),

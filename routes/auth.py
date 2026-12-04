@@ -17,6 +17,7 @@ def login():
         # Validar contraseña cifrada
         if user and check_password_hash(user.password_hash, password):
             login_user(user) # Iniciar sesión del lado del servidor persistente
+            session.pop('admin_sede_activa', None)
             if user.rol == 'vendedor':
                 session['requiere_apertura_caja'] = True
                 session.pop('apertura_caja_id', None)
@@ -36,6 +37,7 @@ def login():
 @auth_bp.route('/logout')
 @login_required
 def logout():
+    session.pop('admin_sede_activa', None)
     session.pop('requiere_apertura_caja', None)
     session.pop('apertura_caja_id', None)
     logout_user() # Rompe la sesión

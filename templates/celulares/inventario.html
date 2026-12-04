@@ -152,6 +152,17 @@
                         (.xlsx)
                     </a>
 
+                    <div class="mb-3 text-start bg-light p-3 rounded-3 border">
+                        <label for="sede_defecto_cel" class="form-label fw-bold text-dark small text-uppercase"
+                            style="font-size: 0.72rem; letter-spacing: 0.4px;">Local por defecto (si la fila no indica local)</label>
+                        <select name="sede_defecto" id="sede_defecto_cel" class="form-select bg-white rounded-3 border fw-semibold">
+                            {% for s in sedes_sistema %}
+                            <option value="{{ s }}" {% if s == sede_operativa_usuario %}selected{% endif %}>{{ s }}</option>
+                            {% endfor %}
+                        </select>
+                        <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">En la columna <strong>INVENTARIO</strong> puedes escribir el nombre (<code>LOCAL 1108</code>) o solo el número (<code>1108</code>, <code>136</code>, <code>197</code>).</small>
+                    </div>
+
                     <div class="mb-2 text-start bg-light p-3 rounded-3 border">
                         <label for="archivo_excel" class="form-label fw-bold text-dark small text-uppercase"
                             style="font-size: 0.72rem; letter-spacing: 0.4px;">Seleccionar Archivo Excel</label>
@@ -714,19 +725,19 @@
 
     <!-- Pestañas de Estado con Segmented Control Moderno -->
     <div class="saas-segmented-control">
-        <a href="{{ url_for(inv_endpoint, estado='activos', q=q, referencias=referencias_seleccionadas) }}"
+        <a href="{{ url_for(inv_endpoint, estado='activos', q=q, sede=sede_filtro, referencias=referencias_seleccionadas) }}"
             class="saas-segment-btn {% if estado == 'activos' %}active-dark{% endif %}">
             <i class="fa-solid fa-boxes-stacked me-1.5"></i> Activos
         </a>
-        <a href="{{ url_for(inv_endpoint, estado='maneo', q=q, referencias=referencias_seleccionadas) }}"
+        <a href="{{ url_for(inv_endpoint, estado='maneo', q=q, sede=sede_filtro, referencias=referencias_seleccionadas) }}"
             class="saas-segment-btn {% if estado == 'maneo' %}active-warning{% endif %}">
             <i class="fa-solid fa-handshake me-1.5"></i> En Maneo ({{ celulares_en_maneo }})
         </a>
-        <a href="{{ url_for(inv_endpoint, estado='soporte', q=q, referencias=referencias_seleccionadas) }}"
+        <a href="{{ url_for(inv_endpoint, estado='soporte', q=q, sede=sede_filtro, referencias=referencias_seleccionadas) }}"
             class="saas-segment-btn {% if estado == 'soporte' %}active-dark{% endif %}">
             <i class="fa-solid fa-screwdriver-wrench me-1.5"></i> En Soporte ({{ celulares_en_soporte }})
         </a>
-        <a href="{{ url_for(inv_endpoint, estado='vendidos', q=q, referencias=referencias_seleccionadas) }}"
+        <a href="{{ url_for(inv_endpoint, estado='vendidos', q=q, sede=sede_filtro, referencias=referencias_seleccionadas) }}"
             class="saas-segment-btn {% if estado == 'vendidos' %}active-dark{% endif %}">
             <i class="fa-solid fa-check me-1.5"></i> Vendidos
         </a>
@@ -1142,14 +1153,14 @@
     <ul class="pagination justify-content-center flex-wrap gap-1 mb-0">
         <li class="page-item {% if not paginacion.has_prev %}disabled{% endif %}">
             <a class="page-link rounded-pill px-3 shadow-sm"
-                href="{% if paginacion.has_prev %}{{ url_for(inv_endpoint, page=paginacion.prev_num, q=q, estado=estado, referencias=referencias_seleccionadas) }}{% else %}#{% endif %}"
+                href="{% if paginacion.has_prev %}{{ url_for(inv_endpoint, page=paginacion.prev_num, q=q, estado=estado, sede=sede_filtro, referencias=referencias_seleccionadas) }}{% else %}#{% endif %}"
                 aria-label="Anterior"><i class="fa-solid fa-chevron-left"></i></a>
         </li>
         {% for p_num in paginacion.iter_pages(left_edge=1, left_current=2, right_current=2, right_edge=1) %}
         {% if p_num %}
         <li class="page-item {% if p_num == paginacion.page %}active{% endif %}">
             <a class="page-link rounded-pill px-3 shadow-sm"
-                href="{{ url_for(inv_endpoint, page=p_num, q=q, estado=estado, referencias=referencias_seleccionadas) }}">{{
+                href="{{ url_for(inv_endpoint, page=p_num, q=q, estado=estado, sede=sede_filtro, referencias=referencias_seleccionadas) }}">{{
                 p_num }}</a>
         </li>
         {% else %}
@@ -1158,7 +1169,7 @@
         {% endfor %}
         <li class="page-item {% if not paginacion.has_next %}disabled{% endif %}">
             <a class="page-link rounded-pill px-3 shadow-sm"
-                href="{% if paginacion.has_next %}{{ url_for(inv_endpoint, page=paginacion.next_num, q=q, estado=estado, referencias=referencias_seleccionadas) }}{% else %}#{% endif %}"
+                href="{% if paginacion.has_next %}{{ url_for(inv_endpoint, page=paginacion.next_num, q=q, estado=estado, sede=sede_filtro, referencias=referencias_seleccionadas) }}{% else %}#{% endif %}"
                 aria-label="Siguiente"><i class="fa-solid fa-chevron-right"></i></a>
         </li>
     </ul>

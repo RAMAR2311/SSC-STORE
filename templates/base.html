@@ -1260,8 +1260,43 @@
                 <img src="{{ url_for('static', filename='img/logo_dark.png') }}" alt="SSC STORE" style="height: 40px; width: auto;" class="brand-logo-dark me-2">
             </a>
 
-            <!-- Controles Derecha del Navbar: Recordatorios de Pago + Modo Claro / Oscuro + Estado Zenic -->
+            <!-- Controles Derecha del Navbar: Selector Local Admin + Recordatorios + Tema + Zenic -->
             <div class="d-flex align-items-center gap-2">
+                {% if current_user.is_authenticated and current_user.rol == 'admin' %}
+                <div class="dropdown">
+                    <button type="button" class="btn btn-sm rounded-pill px-2.5 py-1 fw-bold d-flex align-items-center gap-1.5 shadow-sm" data-bs-toggle="dropdown" aria-expanded="false" title="Cambiar sucursal de trabajo del Administrador" style="background: {{ 'rgba(59, 130, 246, 0.14)' if es_modo_global else 'rgba(255, 179, 0, 0.18)' }}; color: {{ '#1D4ED8' if es_modo_global else '#B45309' }}; border: 1px solid {{ 'rgba(59, 130, 246, 0.35)' if es_modo_global else 'rgba(255, 179, 0, 0.45)' }}; font-size: 0.78rem;">
+                        <i class="fa-solid {{ 'fa-globe' if es_modo_global else 'fa-store' }}"></i>
+                        <span class="d-none d-sm-inline">{{ 'GLOBAL (Todas)' if es_modo_global else sede_activa_usuario }}</span>
+                        <i class="fa-solid fa-chevron-down" style="font-size: 0.65rem;"></i>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-2" style="min-width: 240px; background: var(--bg-surface); border: 1px solid var(--border-color) !important;">
+                        <div class="px-2 py-1 text-uppercase fw-bold text-muted" style="font-size: 0.68rem; letter-spacing: 0.5px;">Cambiar Entorno de Trabajo</div>
+                        <form action="{{ url_for('admin_bp.cambiar_sede') }}" method="POST" class="m-0 form-cambiar-sede-admin">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                            <input type="hidden" name="sede" value="{{ SEDE_GLOBAL }}">
+                            <button type="submit" class="dropdown-item rounded-3 d-flex align-items-center justify-content-between py-2 fw-semibold {{ 'active' if es_modo_global else '' }}">
+                                <span><i class="fa-solid fa-globe me-2 text-primary"></i>GLOBAL (Todas las Tiendas)</span>
+                                {% if es_modo_global %}<i class="fa-solid fa-check text-primary"></i>{% endif %}
+                            </button>
+                        </form>
+                        <hr class="my-1 opacity-15">
+                        {% for s in sedes_sistema %}
+                        <form action="{{ url_for('admin_bp.cambiar_sede') }}" method="POST" class="m-0 form-cambiar-sede-admin">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                            <input type="hidden" name="sede" value="{{ s }}">
+                            <button type="submit" class="dropdown-item rounded-3 d-flex align-items-center justify-content-between py-2 fw-semibold {{ 'active' if sede_activa_usuario == s else '' }}">
+                                <span><i class="fa-solid fa-store me-2 text-warning"></i>{{ s }}</span>
+                                {% if sede_activa_usuario == s %}<i class="fa-solid fa-check text-warning"></i>{% endif %}
+                            </button>
+                        </form>
+                        {% endfor %}
+                        <hr class="my-1 opacity-15">
+                        <a href="{{ url_for('admin_bp.locales') }}" class="dropdown-item rounded-3 py-1.5 small fw-bold text-muted">
+                            <i class="fa-solid fa-sliders me-2"></i>Gestionar Sucursales
+                        </a>
+                    </div>
+                </div>
+                {% endif %}
                 {% if current_user.is_authenticated and current_user.rol in ('admin', 'vendedor', 'bodega', 'vendedor_bodega') %}
                 <div class="dropdown">
                     <button type="button" id="btnVencimientosBell" class="btn btn-sm rounded-pill px-2.5 py-1 fw-semibold position-relative d-flex align-items-center gap-1" data-bs-toggle="dropdown" aria-expanded="false" onclick="cargarDropdownVencimientos()" title="Facturas de Clientes por Cobrar / Vencidas" style="background: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-color); font-size: 0.78rem;">
@@ -1320,7 +1355,14 @@
                 </div>
                 <div class="min-w-0">
                     <h5 class="offcanvas-title text-truncate" id="offcanvasNavbarLabel">{{ current_user.nombre or current_user.rol | capitalize }}</h5>
-                    <p class="offcanvas-subtitle">{{ current_user.rol | upper }} &bull; SSC STORE</p>
+                    <p class="offcanvas-subtitle">
+                        {{ current_user.rol | upper }} &bull;
+                        {% if current_user.rol == 'admin' %}
+                            {{ 'GLOBAL' if es_modo_global else sede_activa_usuario }}
+                        {% else %}
+                            {{ current_user.sucursal or sede_operativa_usuario }}
+                        {% endif %}
+                    </p>
                 </div>
             </div>
             <button type="button" class="btn-close shadow-none" data-bs-dismiss="offcanvas" aria-label="Close"></button>
@@ -1623,14 +1665,6 @@
                             <a class="nav-link" href="/arqueo/reporte">
                                 <span class="ssc-nav-icon"><i class="fa-solid fa-file-invoice-dollar"></i></span>
                                 <span class="ssc-nav-label">Reporte Arqueos</span>
-                            </a>
-                        </li>
-                        {% endif %}
-                        {% if current_user.tiene_permiso('bodega_acceso') %}
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('bodega_bp.dashboard') }}">
-                                <span class="ssc-nav-icon"><i class="fa-solid fa-boxes-stacked"></i></span>
-                                <span class="ssc-nav-label">Bodega Central</span>
                             </a>
                         </li>
                         {% endif %}
@@ -2613,6 +2647,18 @@
     </script>
     {% endif %}
 
+    <script>
+        document.querySelectorAll('.form-cambiar-sede-admin').forEach(form => {
+            form.addEventListener('submit', function(e) {
+                if (typeof cart !== 'undefined' && Array.isArray(cart) && cart.length > 0) {
+                    const sede = this.querySelector('input[name="sede"]')?.value || '';
+                    if (!confirm(`Tienes productos en el carrito. ¿Deseas cambiar a ${sede} y limpiar el carrito actual?`)) {
+                        e.preventDefault();
+                    }
+                }
+            });
+        });
+    </script>
 </body>
 </html>
 

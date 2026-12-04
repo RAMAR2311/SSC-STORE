@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import login_required, current_user
-from models import db, Expense, obtener_hora_bogota
+from models import db, Expense, obtener_hora_bogota, obtener_sede_activa, obtener_sede_operativa, SEDE_GLOBAL
 from decorators import admin_required, permiso_required
 from sqlalchemy import extract
 from datetime import datetime
@@ -53,7 +53,7 @@ def index():
                         monto=valor_float,
                         metodo_pago=metodo,
                         fecha_gasto=fecha_obj,
-                        sucursal=current_user.sucursal
+                        sucursal=obtener_sede_operativa(current_user)
                     )
                     db.session.add(nuevo_gasto)
             db.session.commit()
@@ -75,10 +75,14 @@ def index():
         extract('year', Expense.fecha_gasto) == anio_actual
     )
     
-    # Restricción de visibilidad: 
     # Si no es administrador, SOLAMENTE puede ver los gastos que haya registrado él mismo.
+    # Si es administrador y está dentro de un local específico, filtra por ese local.
     if current_user.rol != 'admin':
         query = query.filter(Expense.usuario_id == current_user.id)
+    else:
+        sede_activa = obtener_sede_activa(current_user)
+        if sede_activa != SEDE_GLOBAL:
+            query = query.filter(Expense.sucursal == sede_activa)
         
     gastos_mes = query.order_by(Expense.fecha_gasto.desc()).all()
 

@@ -17,9 +17,10 @@
                          <div class="input-group input-group-sm">
                              <span class="input-group-text bg-light border-1 fw-semibold">Local</span>
                              <select name="ambito" class="form-select form-select-sm" onchange="this.form.submit()">
-                                 <option value="consolidado" {% if datos.ambito == 'consolidado' %}selected{% endif %}>Consolidado (Ambos Locales: 136 + 197)</option>
-                                 <option value="local_136" {% if datos.ambito == 'local_136' %}selected{% endif %}>Local 136</option>
-                                 <option value="local_197" {% if datos.ambito == 'local_197' %}selected{% endif %}>Local 197</option>
+                                 <option value="consolidado" {% if datos.ambito == 'consolidado' %}selected{% endif %}>Consolidado (Todas las Tiendas)</option>
+                                 {% for s in datos.sedes_lista %}
+                                 <option value="{{ s }}" {% if datos.ambito == s %}selected{% endif %}>{{ s }}</option>
+                                 {% endfor %}
                              </select>
                          </div>
                          <input type="hidden" name="fecha_inicio" value="{{ fecha_inicio }}">
@@ -45,7 +46,7 @@
                 <h2 class="font-brand-display text-brand-black mb-1">SSC STORE</h2>
                 <p class="font-brand-subtitle small mb-2" style="color: var(--brand-text-accent);">TODO EN UN SOLO LUGAR</p>
                 <div class="badge bg-dark px-3 py-2 text-uppercase mb-2" style="letter-spacing: 1px;">
-                    Ámbito: {% if datos.ambito == 'local_136' %}Local 136{% elif datos.ambito == 'local_197' %}Local 197{% else %}Consolidado General (Local 136 + Local 197){% endif %}
+                    Ámbito: {% if datos.ambito == 'consolidado' %}Consolidado General (Todas las Tiendas){% else %}{{ datos.ambito }}{% endif %}
                 </div>
                 <h4 class="text-brand-black fw-bold mb-1">ESTADO DE RESULTADOS CONTABLE</h4>
                 <p class="mb-0 text-secondary">
@@ -93,22 +94,17 @@
                                         </tr>
                                     </thead>
                                     <tbody>
+                                        {% for s in datos.sedes_lista %}
+                                        {% set r_s = datos.resumen_por_sede.get(s, {'cantidad_ventas': 0, 'ventas_brutas': 0, 'costos_directos': 0, 'utilidad_bruta': 0, 'margen_bruto_pct': 0}) %}
                                         <tr>
-                                            <td class="text-start fw-bold"><i class="fa-solid fa-shop me-1 text-primary"></i> Local 136</td>
-                                            <td>{{ datos.res_136.cantidad_ventas }}</td>
-                                            <td class="text-end fw-semibold">${{ (datos.res_136.ventas_brutas)|cop }}</td>
-                                            <td class="text-end text-danger">-${{ (datos.res_136.costos_directos)|cop }}</td>
-                                            <td class="text-end fw-bold text-success">${{ (datos.res_136.utilidad_bruta)|cop }}</td>
-                                            <td><span class="badge bg-success bg-opacity-75">{{ "%.1f"|format(datos.res_136.margen_bruto_pct) }}%</span></td>
+                                            <td class="text-start fw-bold"><i class="fa-solid fa-shop me-1 text-primary"></i> {{ s }}</td>
+                                            <td>{{ r_s.cantidad_ventas }}</td>
+                                            <td class="text-end fw-semibold">${{ (r_s.ventas_brutas)|cop }}</td>
+                                            <td class="text-end text-danger">-${{ (r_s.costos_directos)|cop }}</td>
+                                            <td class="text-end fw-bold text-success">${{ (r_s.utilidad_bruta)|cop }}</td>
+                                            <td><span class="badge bg-success bg-opacity-75">{{ "%.1f"|format(r_s.margen_bruto_pct) }}%</span></td>
                                         </tr>
-                                        <tr>
-                                            <td class="text-start fw-bold"><i class="fa-solid fa-shop me-1 text-info"></i> Local 197</td>
-                                            <td>{{ datos.res_197.cantidad_ventas }}</td>
-                                            <td class="text-end fw-semibold">${{ (datos.res_197.ventas_brutas)|cop }}</td>
-                                            <td class="text-end text-danger">-${{ (datos.res_197.costos_directos)|cop }}</td>
-                                            <td class="text-end fw-bold text-success">${{ (datos.res_197.utilidad_bruta)|cop }}</td>
-                                            <td><span class="badge bg-success bg-opacity-75">{{ "%.1f"|format(datos.res_197.margen_bruto_pct) }}%</span></td>
-                                        </tr>
+                                        {% endfor %}
                                     </tbody>
                                 </table>
                             </div>
@@ -215,17 +211,15 @@
                                         <td class="text-end fw-semibold align-top">${{ (datos.inventario_valorado_accesorios)|cop }}</td>
                                     </tr>
                                     {% if datos.ambito == 'consolidado' %}
-                                    <tr class="border-top text-muted small">
-                                        <td class="ps-3"><i class="fa-solid fa-shop me-1"></i> Stock Valorado Local 136</td>
-                                        <td class="text-end">${{ (datos.inventario_valorado_136)|cop }}</td>
+                                    {% for s in datos.sedes_lista %}
+                                    <tr class="{% if loop.first %}border-top {% endif %}text-muted small">
+                                        <td class="ps-3"><i class="fa-solid fa-shop me-1"></i> Stock Valorado {{ s }}</td>
+                                        <td class="text-end">${{ (datos.inventario_por_sede.get(s, 0))|cop }}</td>
                                     </tr>
-                                    <tr class="text-muted small">
-                                        <td class="ps-3"><i class="fa-solid fa-shop me-1"></i> Stock Valorado Local 197</td>
-                                        <td class="text-end">${{ (datos.inventario_valorado_197)|cop }}</td>
-                                    </tr>
+                                    {% endfor %}
                                     {% endif %}
                                     <tr class="border-top">
-                                        <td class="fw-bold">Σ Total Inventario Físico {% if datos.ambito == 'local_136' %}(Local 136){% elif datos.ambito == 'local_197' %}(Local 197){% else %}(Ambos Locales){% endif %}</td>
+                                        <td class="fw-bold">Σ Total Inventario Físico {% if datos.ambito == 'consolidado' %}(Todas las Tiendas){% else %}({{ datos.ambito }}){% endif %}</td>
                                         <td class="text-end fw-bold text-primary">${{ (datos.inventario_valorado_activo)|cop }}</td>
                                     </tr>
                                     <tr>

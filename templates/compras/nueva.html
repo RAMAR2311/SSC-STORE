@@ -37,7 +37,7 @@
             <h2 class="fw-bolder m-0 text-brand-black" style="font-size: 1.7rem;">
                 <i class="fa-solid fa-cart-plus me-2" style="color: var(--brand-text-accent);"></i>Nueva Compra a Inventario
             </h2>
-            <p class="text-muted small mb-0 mt-1">Ingresa accesorios, celulares o tecnología directo a Bodega Principal o a una Sede.</p>
+            <p class="text-muted small mb-0 mt-1">Ingresa accesorios, celulares o tecnología directo a cualquiera de tus Sucursales / Locales.</p>
         </div>
         <a href="{{ url_for('compras_bp.index') }}" class="btn btn-outline-dark rounded-pill px-4 py-2 fw-bold btn-sm">
             <i class="fa-solid fa-arrow-left me-1"></i> Volver a Compras
@@ -54,7 +54,7 @@
                         <label class="form-label fw-bold small text-uppercase">Sede de Ingreso <span class="text-danger">*</span></label>
                         <select id="compra_sede" class="form-select fw-bold">
                             {% for s in sedes %}
-                            <option value="{{ s }}" {% if s == SEDE_BODEGA %}selected{% endif %}>{{ s }}</option>
+                            <option value="{{ s }}" {% if s == sede_operativa_usuario %}selected{% endif %}>{{ s }}</option>
                             {% endfor %}
                         </select>
                     </div>

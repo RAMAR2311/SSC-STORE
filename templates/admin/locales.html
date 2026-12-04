@@ -14,7 +14,7 @@
             <h2 class="fw-bolder m-0 text-brand-black" style="font-size: 1.75rem; letter-spacing: -0.5px;">
                 <i class="fa-solid fa-store me-2" style="color: #D97706;"></i>Gestión de Locales
             </h2>
-            <p class="text-muted small mb-0 mt-1">Crea y administra tus tiendas o bodegas. Estarán disponibles al instante en Personal, Inventarios, Traslados y Arqueo.</p>
+            <p class="text-muted small mb-0 mt-1">Crea, edita o elimina tus sucursales. Estarán disponibles al instante en Personal, Caja, Inventarios, Traslados y Arqueo.</p>
         </div>
         <div class="d-flex align-items-center gap-2">
             <a href="{{ url_for('admin_bp.vendedores') }}" class="btn btn-outline-dark rounded-pill px-4 py-2 fw-bold shadow-sm">
@@ -87,13 +87,19 @@
                         </thead>
                         <tbody>
                             {% for s in sedes %}
+                            {% set dep = dependencias.get(s.id, {'total': 0, 'productos': 0, 'usuarios': 0, 'ventas': 0, 'gastos': 0, 'arqueos': 0, 'traslados': 0}) %}
                             <tr>
                                 <td class="ps-4 py-3">
                                     <div class="fw-bold text-dark">
-                                        <i class="fa-solid {{ 'fa-warehouse text-warning' if s.es_bodega else 'fa-store text-muted' }} me-1.5"></i>{{ s.nombre }}
+                                        <i class="fa-solid fa-store text-warning me-1.5"></i>{{ s.nombre }}
                                     </div>
                                     {% if s.direccion %}
                                     <small class="text-muted d-block">{{ s.direccion }}</small>
+                                    {% endif %}
+                                    {% if dep.total > 0 %}
+                                    <small class="text-muted d-block" style="font-size: 0.72rem;">
+                                        {{ dep.productos }} prod. &middot; {{ dep.usuarios }} emp. &middot; {{ dep.ventas }} ventas
+                                    </small>
                                     {% endif %}
                                 </td>
                                 <td class="py-3 text-muted small">
@@ -110,14 +116,15 @@
                                     <button type="button" class="btn btn-sm btn-light border rounded-pill px-3 fw-bold text-secondary shadow-sm" data-bs-toggle="modal" data-bs-target="#modalEditarSede{{ s.id }}">
                                         <i class="fa-solid fa-pen-to-square me-1 text-primary"></i>Editar
                                     </button>
-                                    {% if not s.es_bodega %}
                                     <form action="{{ url_for('admin_bp.toggle_local', id=s.id) }}" method="POST" class="d-inline m-0">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                                        <button type="submit" class="btn btn-sm btn-light border rounded-pill px-3 fw-bold {{ 'text-danger' if s.activo else 'text-success' }} shadow-sm">
+                                        <button type="submit" class="btn btn-sm btn-light border rounded-pill px-3 fw-bold {{ 'text-warning' if s.activo else 'text-success' }} shadow-sm" {% if s.activo and total_activas <= 1 %}disabled title="Debe quedar al menos 1 sucursal activa"{% endif %}>
                                             {{ 'Desactivar' if s.activo else 'Activar' }}
                                         </button>
                                     </form>
-                                    {% endif %}
+                                    <button type="button" class="btn btn-sm btn-light border rounded-pill px-3 fw-bold text-danger shadow-sm" data-bs-toggle="modal" data-bs-target="#modalEliminarSede{{ s.id }}" {% if s.activo and total_activas <= 1 %}disabled title="No puedes eliminar la última sucursal activa"{% endif %}>
+                                        <i class="fa-solid fa-trash-can me-1"></i>Eliminar
+                                    </button>
                                 </td>
                             </tr>
 
@@ -134,7 +141,7 @@
                                             <div class="modal-body p-4 text-start">
                                                 <div class="mb-3">
                                                     <label class="form-label fw-bold small">Nombre del Local</label>
-                                                    <input type="text" name="nombre" class="form-control bg-light border-0 py-2 fw-bold text-uppercase rounded-3" value="{{ s.nombre }}" {% if s.es_bodega %}readonly{% endif %} required>
+                                                    <input type="text" name="nombre" class="form-control bg-light border-0 py-2 fw-bold text-uppercase rounded-3" value="{{ s.nombre }}" required>
                                                 </div>
                                                 <div class="mb-3">
                                                     <label class="form-label fw-bold small">Dirección</label>
@@ -148,6 +155,47 @@
                                             <div class="modal-footer border-0 bg-light px-4 py-3">
                                                 <button type="button" class="btn btn-white bg-white border rounded-pill px-4 fw-bold text-secondary" data-bs-dismiss="modal">Cancelar</button>
                                                 <button type="submit" class="btn rounded-pill px-4 fw-bold shadow-sm" style="background: linear-gradient(135deg, #FFB300 0%, #F59E0B 100%); color: #0F172A; border: none;">Guardar Cambios</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Modal Eliminar Sede -->
+                            <div class="modal fade" id="modalEliminarSede{{ s.id }}" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog modal-dialog-centered">
+                                    <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                                        <div class="modal-header border-0 bg-danger bg-opacity-10 py-3 px-4">
+                                            <h5 class="modal-title fw-bold text-danger"><i class="fa-solid fa-triangle-exclamation me-2"></i>Eliminar Sucursal</h5>
+                                            <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <form action="{{ url_for('admin_bp.eliminar_local', id=s.id) }}" method="POST">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                            <div class="modal-body p-4 text-start">
+                                                <p class="mb-3">¿Seguro que deseas eliminar permanentemente la sucursal <strong>{{ s.nombre }}</strong>?</p>
+                                                {% if dep.total > 0 %}
+                                                <div class="alert alert-warning border-0 rounded-3 small mb-3">
+                                                    <strong>Tiene registros asociados:</strong>
+                                                    {{ dep.productos }} productos, {{ dep.usuarios }} empleados, {{ dep.ventas }} ventas, {{ dep.gastos }} gastos, {{ dep.arqueos }} arqueos y {{ dep.traslados }} traslados.
+                                                </div>
+                                                <div class="mb-2">
+                                                    <label class="form-label fw-bold small">Transferir inventario y registros a: <span class="text-danger">*</span></label>
+                                                    <select name="sede_reemplazo" class="form-select bg-light border-0 py-2 fw-bold rounded-3" required>
+                                                        {% for otra in sedes if otra.id != s.id %}
+                                                        <option value="{{ otra.nombre }}">{{ otra.nombre }}{% if not otra.activo %} (Inactiva){% endif %}</option>
+                                                        {% endfor %}
+                                                    </select>
+                                                    <small class="text-muted d-block mt-1">Tip: si prefieres conservar el historial separado en reportes sin borrar datos, usa <strong>Desactivar</strong>.</small>
+                                                </div>
+                                                {% else %}
+                                                <p class="text-muted small mb-0">Esta sucursal no tiene productos, empleados ni movimientos asociados. Se eliminará limpiamente.</p>
+                                                {% endif %}
+                                            </div>
+                                            <div class="modal-footer border-0 bg-light px-4 py-3">
+                                                <button type="button" class="btn btn-white bg-white border rounded-pill px-4 fw-bold text-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                                <button type="submit" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm">
+                                                    <i class="fa-solid fa-trash-can me-1"></i> Sí, Eliminar Sucursal
+                                                </button>
                                             </div>
                                         </form>
                                     </div>

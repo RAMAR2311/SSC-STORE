@@ -2,7 +2,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash,
 from flask_login import login_required, current_user
 from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
-from models import db, Product, Sale, SaleDetail, SalePayment, ProductVariant, ArqueoCaja, Maneo, StockAdjustment, CambioCelular, SoporteTecnico, SEDE_BODEGA, obtener_sedes_sistema, Cliente, FacturaBodega, FacturaBodegaDetalle, AbonoBodega, SaleClient, registrar_perdida_si_aplica, resolver_precio_maneo
+from models import db, Product, Sale, SaleDetail, SalePayment, ProductVariant, ArqueoCaja, Maneo, StockAdjustment, CambioCelular, SoporteTecnico, SEDE_BODEGA, SEDE_GLOBAL, obtener_sedes_sistema, obtener_sede_activa, obtener_sede_operativa, obtener_sede_principal, resolver_sede_desde_valor, Cliente, FacturaBodega, FacturaBodegaDetalle, AbonoBodega, SaleClient, registrar_perdida_si_aplica, resolver_precio_maneo
 from decorators import admin_required, admin_or_vendedor_required, permiso_required
 from datetime import datetime
 import pytz
@@ -271,7 +271,7 @@ def nuevo_celular():
         imei2 = request.form.get('imei2', '').strip() or None
         proveedor = request.form.get('proveedor', '').strip()
         inventario = request.form.get('inventario', '').strip()
-        sede = (request.form.get('sede') or SEDE_BODEGA).strip()
+        sede = (request.form.get('sede') or obtener_sede_operativa(current_user)).strip()
 
         if imei:
             existente = Product.query.filter_by(imei=imei).first()
@@ -883,9 +883,10 @@ def gestion_cuenta(cliente_id):
         key=lambda a: a.fecha_abono or datetime.min,
         reverse=True
     )
+    sede_activa = obtener_sede_activa(current_user)
     q_prod = Product.query.filter(Product.tipo_inventario.in_(['tienda', 'celulares', 'tecnologia']))
-    if current_user.rol == 'vendedor':
-        q_prod = q_prod.filter(Product.sede == (current_user.sucursal or 'LOCAL 136'))
+    if sede_activa != SEDE_GLOBAL:
+        q_prod = q_prod.filter(Product.sede == sede_activa)
     productos = [p for p in q_prod.order_by(Product.nombre.asc()).all() if p.total_stock > 0]
     sale_client_registros = SaleClient.query.filter_by(documento=cliente.documento_o_nit).order_by(SaleClient.id.desc()).all()
 
@@ -1057,7 +1058,7 @@ def cargar_factura_cliente(cliente_id):
             modalidad=modalidad,
             estado=estado_fact,
             observacion=observacion,
-            sucursal=current_user.sucursal or 'LOCAL 136',
+            sucursal=obtener_sede_operativa(current_user),
             fecha_vencimiento=fecha_venc_obj,
             fecha_subida=fecha_obj
         )
@@ -1753,7 +1754,7 @@ def descargar_plantilla():
         capacidades = ['64GB', '128GB', '256GB', '512GB', '1TB', '2TB', '8GB RAM / 256GB', '16GB RAM / 512GB', 'N/A']
     else:
         capacidades = ['64GB', '128GB', '256GB', '512GB', '1TB']
-    estados_inv = ['LOCAL 136', 'LOCAL 197', 'BODEGA PRINCIPAL', 'Nuevo', 'Semi Nuevo', 'Usado', 'Exhibición']
+    estados_inv = list(obtener_sedes_sistema()) + ['Nuevo', 'Semi Nuevo', 'Usado', 'Exhibición']
 
     output = io.BytesIO()
     with pd.ExcelWriter(output, engine='openpyxl') as writer:
@@ -1792,7 +1793,7 @@ def descargar_plantilla():
             ('C2:C500', f"Catalogo!$C$2:$C${len(referencias) + 1}", 'Referencia / Modelo', 'Solo incluye modelos de este inventario. También puedes escribir otro manualmente.'),
             ('D2:D500', f"Catalogo!$D$2:$D${len(capacidades) + 1}", 'Capacidad / RAM', 'Elige una capacidad estándar o escribe otra (ej: 8GB RAM).'),
             ('F2:F500', f"Catalogo!$E$2:$E${len(colores_unicos) + 1}", 'Color estandarizado', 'Elige un color estándar o escribe otro manualmente.'),
-            ('J2:J500', f"Catalogo!$F$2:$F${len(estados_inv) + 1}", 'Inventario / Local', 'Elige LOCAL 136, LOCAL 197, BODEGA PRINCIPAL o escribe otro.'),
+            ('J2:J500', f"Catalogo!$F$2:$F${len(estados_inv) + 1}", 'Inventario / Local', 'Elige un local (o escribe solo su número, ej. 136, 1108) o el estado del equipo.'),
         ]
         for rango, formula, titulo, mensaje in validaciones:
             dv = DataValidation(
@@ -1853,6 +1854,9 @@ def importar_excel():
         exitosos = 0
         omitidos = 0
         imeis_omitidos = []
+        conteo_por_sede = {}
+        sedes_activas = obtener_sedes_sistema()
+        sede_defecto = (request.form.get('sede_defecto') or '').strip() or obtener_sede_operativa(current_user)
         
         # Pre-cargar todos los IMEIs existentes en la base de datos para máxima velocidad y evitar autoflush
         imeis_existentes_db = set(
@@ -1927,29 +1931,26 @@ def importar_excel():
                 imei2 = None
                 
             proveedor = str(row['PROVEEDOR']).strip()
-            inventario = str(row.get('INVENTARIO', '')).strip()
-            sede_raw = str(row.get('SEDE', '')).strip()
-            sedes_conocidas = {s.upper(): s for s in obtener_sedes_sistema()}
-            sede_val = SEDE_BODEGA
-            for candidato in (sede_raw, inventario):
-                c_up = candidato.upper()
-                if not c_up or c_up in ('NAN', 'NONE'):
-                    continue
-                if c_up in sedes_conocidas:
-                    sede_val = sedes_conocidas[c_up]
+            inventario_raw = str(row.get('INVENTARIO', '')).strip()
+            if inventario_raw.lower() in ('nan', 'none'):
+                inventario_raw = ''
+            sede_raw = ''
+            for col_sede in ('SEDE', 'LOCAL', 'SUCURSAL'):
+                val_c = str(row.get(col_sede, '')).strip()
+                if val_c and val_c.lower() not in ('nan', 'none'):
+                    sede_raw = val_c
                     break
-                if '136' in c_up:
-                    sede_val = 'LOCAL 136'
-                    break
-                if '197' in c_up:
-                    sede_val = 'LOCAL 197'
-                    break
-                if 'BODEGA' in c_up:
-                    sede_val = SEDE_BODEGA
-                    break
-                if candidato == sede_raw:
-                    sede_val = candidato
-                    break
+
+            sede_resuelta_col = resolver_sede_desde_valor(sede_raw, sedes_activas)
+            sede_resuelta_inv = resolver_sede_desde_valor(inventario_raw, sedes_activas)
+            sede_val = sede_resuelta_col or sede_resuelta_inv or (sede_raw if sede_raw else sede_defecto)
+
+            if sede_resuelta_inv:
+                inventario = sede_resuelta_inv
+            elif inventario_raw:
+                inventario = inventario_raw
+            else:
+                inventario = sede_val
             
             # Limpiar precios (quitar $ y comas/puntos si vienen como texto)
             def clean_price(val):
@@ -1994,10 +1995,14 @@ def importar_excel():
             
             db.session.add(nuevo)
             exitosos += 1
+            conteo_por_sede[sede_val] = conteo_por_sede.get(sede_val, 0) + 1
             
         db.session.commit()
         
+        resumen_sedes = ", ".join(f"{k}: {v}" for k, v in conteo_por_sede.items())
         mensaje = f'Carga Masiva completada: {exitosos} equipos subidos exitosamente.'
+        if resumen_sedes:
+            mensaje += f' ({resumen_sedes})'
         if omitidos > 0:
             ejemplos = ', '.join(imeis_omitidos)
             if omitidos > len(imeis_omitidos):

@@ -549,7 +549,7 @@
         <!-- Anterior -->
         <li class="page-item {% if not paginacion.has_prev %}disabled{% endif %}">
             <a class="page-link rounded-pill px-3 shadow-sm"
-               href="{% if paginacion.has_prev %}{{ url_for('inventory_bp.index', page=paginacion.prev_num) }}{% else %}#{% endif %}"
+               href="{% if paginacion.has_prev %}{{ url_for('inventory_bp.index', page=paginacion.prev_num, sede=sede_filtro, q=q_filtro) }}{% else %}#{% endif %}"
                aria-label="Anterior">
                 <i class="fa-solid fa-chevron-left"></i>
             </a>
@@ -560,7 +560,7 @@
             {% if p_num %}
                 <li class="page-item {% if p_num == paginacion.page %}active{% endif %}">
                     <a class="page-link rounded-pill px-3 shadow-sm"
-                       href="{{ url_for('inventory_bp.index', page=p_num) }}">{{ p_num }}</a>
+                       href="{{ url_for('inventory_bp.index', page=p_num, sede=sede_filtro, q=q_filtro) }}">{{ p_num }}</a>
                 </li>
             {% else %}
                 <li class="page-item disabled">
@@ -572,7 +572,7 @@
         <!-- Siguiente -->
         <li class="page-item {% if not paginacion.has_next %}disabled{% endif %}">
             <a class="page-link rounded-pill px-3 shadow-sm"
-               href="{% if paginacion.has_next %}{{ url_for('inventory_bp.index', page=paginacion.next_num) }}{% else %}#{% endif %}"
+               href="{% if paginacion.has_next %}{{ url_for('inventory_bp.index', page=paginacion.next_num, sede=sede_filtro, q=q_filtro) }}{% else %}#{% endif %}"
                aria-label="Siguiente">
                 <i class="fa-solid fa-chevron-right"></i>
             </a>
@@ -608,10 +608,20 @@
                         <i class="fa-solid fa-download ms-2 me-2"></i> 1. Descargar Plantilla de Ejemplo
                     </a>
 
+                    <div class="text-start mb-3">
+                        <label class="form-label fw-bold small">Local por defecto (si el archivo no especifica)</label>
+                        <select name="sede_defecto" class="form-select bg-light border-0 shadow-sm fw-semibold">
+                            {% for s in sedes_sistema %}
+                            <option value="{{ s }}" {% if s == sede_operativa_usuario %}selected{% endif %}>{{ s }}</option>
+                            {% endfor %}
+                        </select>
+                        <small class="text-muted d-block mt-1">Puedes usar columna <code>inventario</code> o <code>sede</code> con el nombre o solo el número (ej. <code>1108</code>, <code>136</code>).</small>
+                    </div>
+
                     <div class="text-start mb-2">
                         <label class="form-label fw-bold">2. Subir archivo rellenado</label>
                         <input type="file" name="archivo" accept=".xlsx, .csv" class="form-control bg-light border-0 shadow-sm" required>
-                        <small class="text-muted d-block mt-2"><i class="fa-solid fa-circle-info text-info me-1"></i>Si el código SKU ya existe, su cantidad será <strong>SUMADA</strong> al inventario actual y se pisarán los precios (incluyendo <strong>precio_maneo</strong>).</small>
+                        <small class="text-muted d-block mt-2"><i class="fa-solid fa-circle-info text-info me-1"></i>Si el código SKU ya existe en el mismo local, su cantidad será <strong>SUMADA</strong> al inventario actual y se actualizarán los precios (incluyendo <strong>precio_maneo</strong>).</small>
                     </div>
                 </div>
                 <div class="modal-footer border-0 bg-light rounded-bottom">

@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify, flash, redirect, render_template, abort, url_for, send_file, current_app
 from flask_login import login_required, current_user
-from models import db, Product, ProductVariant, Sale, SaleDetail, SalePayment, SaleClient, Expense, Retoma, obtener_hora_bogota, PriceApproval, Asesor, Provider, Vale, Cliente, FacturaBodega, FacturaBodegaDetalle, AbonoBodega, StockAdjustment, registrar_perdida_si_aplica, ComboRegalo, ComboRegaloItem, ServicioSoporte, SoporteTecnico
+from models import db, Product, ProductVariant, Sale, SaleDetail, SalePayment, SaleClient, Expense, Retoma, obtener_hora_bogota, PriceApproval, Asesor, Provider, Vale, Cliente, FacturaBodega, FacturaBodegaDetalle, AbonoBodega, StockAdjustment, registrar_perdida_si_aplica, ComboRegalo, ComboRegaloItem, ServicioSoporte, SoporteTecnico, SEDE_GLOBAL, obtener_sede_activa, obtener_sede_operativa
 from decorators import admin_required, permiso_required
 from decimal import Decimal
 from datetime import datetime, timedelta
@@ -63,8 +63,12 @@ def procesar_venta():
             except ValueError:
                 pass # Fallback silencioso a la hora actual si el formato falla
 
-        # Validar tipo de venta (Celulares vs General) y evitar mezcla
+        sede_activa = obtener_sede_activa(current_user)
+        sede_operativa = obtener_sede_operativa(current_user)
+
+        # Validar tipo de venta (Celulares vs General) y sede si opera en un local específico
         tipo_venta_detectado = None
+        sedes_items = set()
         for item in items:
             es_manual = item.get('es_manual', False)
             es_combo = bool(item.get('es_combo', False))
@@ -86,6 +90,10 @@ def procesar_venta():
                 producto_check = Product.query.get(prod_id)
                 if not producto_check:
                     return jsonify({'error': f"El producto con ID {prod_id} no existe."}), 400
+                if sede_activa != SEDE_GLOBAL and producto_check.sede != sede_activa:
+                    return jsonify({'error': f"El producto '{producto_check.nombre}' pertenece a {producto_check.sede}. Solo puedes facturar productos de {sede_activa} (o cambia a modo GLOBAL)."}), 400
+                if producto_check.sede:
+                    sedes_items.add(producto_check.sede)
                 
                 # Validar precio mínimo y consultar aprobaciones remotas si es menor (vendedores no pueden vender bajo costo)
                 es_obsequio_check = bool(item.get('es_obsequio', False))
@@ -115,6 +123,12 @@ def procesar_venta():
                 tipo_venta_detectado = 'celulares'
         
         tipo_venta_detectado = tipo_venta_detectado or 'general'
+        if sede_activa != SEDE_GLOBAL:
+            sucursal_venta = sede_activa
+        elif len(sedes_items) == 1:
+            sucursal_venta = next(iter(sedes_items))
+        else:
+            sucursal_venta = sede_operativa
 
         nueva_venta = Sale(
             vendedor_id=current_user.id,
@@ -124,7 +138,7 @@ def procesar_venta():
             metodo_pago=metodo_pago_principal,
             fecha_venta=fecha_venta_obj,
             tipo_venta=tipo_venta_detectado,
-            sucursal=current_user.sucursal
+            sucursal=sucursal_venta
         )
         db.session.add(nueva_venta)
         db.session.flush()
@@ -151,7 +165,7 @@ def procesar_venta():
                 if current_user.rol != 'admin' and precio_venta_final < Decimal(str(combo_obj.precio_venta or 0)):
                     raise ValueError(f"El precio del combo '{combo_obj.nombre}' no puede ser menor al configurado.")
 
-                suc_vend = current_user.sucursal if current_user.rol == 'vendedor' else None
+                suc_vend = None if sede_activa == SEDE_GLOBAL else sede_activa
                 for ci, comp in enumerate(combo_obj.items):
                     prod_base = combo_obj._resolver_producto_para_sede(comp.producto, suc_vend)
                     if not prod_base:
@@ -241,7 +255,7 @@ def procesar_venta():
                         descripcion=f"Pago por producto manual prestado: {nombre_manual}",
                         monto=(precio_costo_manual * cantidad_vendida),
                         fecha_gasto=fecha_venta_obj,
-                        sucursal=current_user.sucursal
+                        sucursal=sucursal_venta
                     )
                     db.session.add(gasto_externo)
             else:
@@ -540,6 +554,10 @@ def api_buscar_producto(sku):
             auto_select_variant = variante.id
         else:
             return jsonify({'error': 'Código SKU o IMEI no encontrado en el sistema'}), 404
+
+    sede_activa = obtener_sede_activa(current_user)
+    if sede_activa != SEDE_GLOBAL and producto.sede != sede_activa:
+        return jsonify({'error': f'El producto "{producto.nombre}" pertenece a {producto.sede}. Estás operando en {sede_activa} (cambia a modo GLOBAL o realiza un traslado).'}), 400
         
     return jsonify({
         'id': producto.id,
@@ -601,6 +619,9 @@ def historial():
     
     # Optimización: eager loading (evita N+1 con joinedload)
     query = Sale.query.options(joinedload(Sale.vendedor))
+    sede_activa = obtener_sede_activa(current_user)
+    if sede_activa != SEDE_GLOBAL:
+        query = query.filter(Sale.sucursal == sede_activa)
     
     # Motor de búsqueda por Rango Restricto
     if fecha_inicio:
@@ -883,9 +904,13 @@ def ventas_hoy():
         Sale.fecha_venta <= fin_dt
     )
     
-    # Si no es admin, solo ve sus propias ventas
+    # Si no es admin, solo ve sus propias ventas; si es admin en un local específico, filtra por ese local
     if current_user.rol != 'admin':
         query = query.filter(Sale.vendedor_id == current_user.id)
+    else:
+        sede_activa = obtener_sede_activa(current_user)
+        if sede_activa != SEDE_GLOBAL:
+            query = query.filter(Sale.sucursal == sede_activa)
         
     ventas = query.order_by(Sale.fecha_venta.desc()).all()
     
@@ -994,8 +1019,9 @@ def catalogo():
         Product.tipo_inventario.in_(['tienda', 'celulares', 'tecnologia']),
         Product.cantidad_stock > 0
     )
-    if current_user.rol == 'vendedor':
-        base_query = base_query.filter(Product.sede == (current_user.sucursal or 'LOCAL 136'))
+    sede_activa = obtener_sede_activa(current_user)
+    if sede_activa != SEDE_GLOBAL:
+        base_query = base_query.filter(Product.sede == sede_activa)
     
     if query_str:
         # Motor de similitud Case-Insensitive (Like)
@@ -1017,9 +1043,10 @@ def catalogo():
 def caja_visual():
     from models import obtener_hora_bogota
     hoy_bogota = obtener_hora_bogota()
+    sede_activa = obtener_sede_activa(current_user)
     q_prod = Product.query.filter(Product.tipo_inventario.in_(['tienda', 'celulares', 'tecnologia']))
-    if current_user.rol == 'vendedor':
-        q_prod = q_prod.filter(Product.sede == (current_user.sucursal or 'LOCAL 136'))
+    if sede_activa != SEDE_GLOBAL:
+        q_prod = q_prod.filter(Product.sede == sede_activa)
     productos_query = q_prod.order_by(Product.nombre.asc()).all()
     
     # Filtrar para mostrar solo los que tienen stock
@@ -1029,7 +1056,7 @@ def caja_visual():
     providers = Provider.query.order_by(Provider.nombre).all()
     clientes = Cliente.query.order_by(Cliente.nombre_o_razon_social.asc()).all()
 
-    suc_vend = current_user.sucursal if current_user.rol == 'vendedor' else None
+    suc_vend = None if sede_activa == SEDE_GLOBAL else sede_activa
     combos_raw = ComboRegalo.query.options(
         joinedload(ComboRegalo.items).joinedload(ComboRegaloItem.producto),
         joinedload(ComboRegalo.items).joinedload(ComboRegaloItem.variante)
@@ -1163,6 +1190,10 @@ def cargar_cliente():
             sig = (ult.id + 1) if ult else 1
             num_factura = f"POS-CTA-{sig:05d}"
 
+        sede_activa = obtener_sede_activa(current_user)
+        sede_operativa = obtener_sede_operativa(current_user)
+        sedes_items_cta = set()
+
         # 2. Procesar ítems y descontar inventario
         subtotal = Decimal('0.00')
         detalles_para_crear = []
@@ -1188,7 +1219,7 @@ def cargar_cliente():
                     raise ValueError('El combo seleccionado no es válido.')
                 if current_user.rol != 'admin' and precio_venta_final < Decimal(str(combo_obj.precio_venta or 0)):
                     raise ValueError(f"El precio del combo '{combo_obj.nombre}' no puede ser menor al autorizado.")
-                suc_vend = current_user.sucursal if current_user.rol == 'vendedor' else None
+                suc_vend = None if sede_activa == SEDE_GLOBAL else sede_activa
                 for ci, comp in enumerate(combo_obj.items):
                     prod_base = combo_obj._resolver_producto_para_sede(comp.producto, suc_vend)
                     if not prod_base:
@@ -1265,12 +1296,16 @@ def cargar_cliente():
                         descripcion=f"Pago prod. externo (Cuenta Cliente #{num_factura}): {nombre_manual}",
                         monto=(precio_costo_manual * cantidad_vendida),
                         fecha_gasto=fecha_obj,
-                        sucursal=current_user.sucursal
+                        sucursal=sede_operativa
                     ))
             else:
                 producto = Product.query.with_for_update().get(product_id)
                 if not producto:
                     raise ValueError(f'El producto con ID {product_id} no existe.')
+                if sede_activa != SEDE_GLOBAL and producto.sede != sede_activa:
+                    raise ValueError(f"El producto '{producto.nombre}' pertenece a {producto.sede} y estás operando en {sede_activa}.")
+                if producto.sede:
+                    sedes_items_cta.add(producto.sede)
 
                 # Validar aprobación remota si el vendedor vende por debajo del mínimo (solo admin puede vender bajo costo)
                 if current_user.rol != 'admin' and not es_obsequio:
@@ -1414,6 +1449,13 @@ def cargar_cliente():
             else:
                 estado_fact = 'Pendiente'
 
+        if sede_activa != SEDE_GLOBAL:
+            sucursal_cta = sede_activa
+        elif len(sedes_items_cta) == 1:
+            sucursal_cta = next(iter(sedes_items_cta))
+        else:
+            sucursal_cta = sede_operativa
+
         nueva_fact = FacturaBodega(
             cliente_id=cliente_obj.id,
             usuario_id=current_user.id,
@@ -1422,7 +1464,7 @@ def cargar_cliente():
             modalidad=modalidad,
             estado=estado_fact,
             observacion=observaciones,
-            sucursal=current_user.sucursal or 'LOCAL 136',
+            sucursal=sucursal_cta,
             fecha_vencimiento=fecha_venc_obj,
             fecha_subida=fecha_obj
         )

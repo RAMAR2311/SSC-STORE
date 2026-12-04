@@ -243,7 +243,7 @@
                         <label class="form-label-saas">Sede / Ubicación <span class="text-danger">*</span></label>
                         <select name="sede" class="form-select-saas fw-bold" required>
                             {% for s in sedes_sistema %}
-                            <option value="{{ s }}" {% if celular and celular.sede == s %}selected{% elif not celular and s == SEDE_BODEGA %}selected{% endif %}>{{ s }}</option>
+                            <option value="{{ s }}" {% if celular and celular.sede == s %}selected{% elif not celular and s == sede_operativa_usuario %}selected{% endif %}>{{ s }}</option>
                             {% endfor %}
                         </select>
                     </div>

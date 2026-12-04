@@ -64,7 +64,7 @@
             <h2 class="fw-bolder m-0 text-brand-black" style="font-size: 1.75rem; letter-spacing: -0.5px;">
                 <i class="fa-solid fa-users-gear me-2" style="color: #D97706;"></i>Gestión de Personal
             </h2>
-            <p class="text-muted small mb-0 mt-1">Control de accesos, credenciales y perfiles de usuarios para tiendas y bodegas.</p>
+            <p class="text-muted small mb-0 mt-1">Control de accesos, credenciales y perfiles de usuarios para tiendas y sucursales.</p>
         </div>
         <div class="d-flex align-items-center gap-2">
             <a href="{{ url_for('admin_bp.locales') }}" class="btn btn-outline-dark rounded-pill px-4 py-2 fw-bold shadow-sm" style="transition: all 0.2s ease;">
@@ -128,8 +128,6 @@
                                     <option value="" disabled selected>Selecciona un perfil...</option>
                                     <option value="admin">Administrador del Sistema</option>
                                     <option value="vendedor">Vendedor (Cajas/Tienda)</option>
-                                    <option value="bodega">Encargado de Bodega</option>
-                                    <option value="vendedor_bodega">Vendedor de Bodega</option>
                                 </select>
                             </div>
                         </div>

@@ -339,10 +339,11 @@ def dar_cambio(id):
         db.session.add(ajuste)
 
         if excedente_val > 0:
+            from models import obtener_sede_operativa
             sucursal_venta = (
                 warranty.sale.sucursal
                 if warranty.sale and getattr(warranty.sale, 'sucursal', None)
-                else (getattr(current_user, 'sucursal', None) or 'LOCAL 136')
+                else obtener_sede_operativa(current_user)
             )
             nueva_venta = Sale(
                 vendedor_id=current_user.id,
