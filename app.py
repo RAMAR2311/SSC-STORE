@@ -372,7 +372,12 @@ def create_app():
                 db.session.rollback()
 
         try:
-            from models import CambioCelular, Tecnico, SoporteTecnico, ServicioSoporte, AperturaCaja, Traslado, Compra, CompraDetalle, PerdidaVenta, ComboRegalo, ComboRegaloItem
+            from models import Sede, CambioCelular, Tecnico, SoporteTecnico, ServicioSoporte, AperturaCaja, Traslado, Compra, CompraDetalle, PerdidaVenta, ComboRegalo, ComboRegaloItem, SEDES_BASE, SEDE_BODEGA
+            Sede.__table__.create(db.engine, checkfirst=True)
+            if Sede.query.count() == 0:
+                for s_nombre in SEDES_BASE:
+                    db.session.add(Sede(nombre=s_nombre, es_bodega=(s_nombre == SEDE_BODEGA), activo=True))
+                db.session.commit()
             ServicioSoporte.__table__.create(db.engine, checkfirst=True)
             CambioCelular.__table__.create(db.engine, checkfirst=True)
             Tecnico.__table__.create(db.engine, checkfirst=True)

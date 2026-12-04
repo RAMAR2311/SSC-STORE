@@ -106,8 +106,32 @@ class User(UserMixin, db.Model):
 SEDE_BODEGA = 'BODEGA PRINCIPAL'
 SEDES_BASE = ['BODEGA PRINCIPAL', 'LOCAL 136', 'LOCAL 197']
 
+
+class Sede(db.Model):
+    __tablename__ = 'sedes'
+
+    id = db.Column(db.Integer, primary_key=True)
+    nombre = db.Column(db.String(100), unique=True, nullable=False)
+    direccion = db.Column(db.String(200), nullable=True)
+    telefono = db.Column(db.String(50), nullable=True)
+    es_bodega = db.Column(db.Boolean, default=False)
+    activo = db.Column(db.Boolean, default=True)
+    fecha_creacion = db.Column(db.DateTime, default=obtener_hora_bogota)
+
+    def __init__(self, **kwargs):
+        super(Sede, self).__init__(**kwargs)
+
+
 def obtener_sedes_sistema():
-    sedes = list(SEDES_BASE)
+    sedes = []
+    try:
+        rows_sede = Sede.query.filter_by(activo=True).order_by(Sede.es_bodega.desc(), Sede.nombre.asc()).all()
+        if rows_sede:
+            sedes = [s.nombre for s in rows_sede if s.nombre]
+    except Exception:
+        pass
+    if not sedes:
+        sedes = list(SEDES_BASE)
     try:
         rows = db.session.query(User.sucursal).filter(User.rol == 'vendedor').distinct().all()
         for r in rows:

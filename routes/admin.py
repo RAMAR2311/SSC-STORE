@@ -1,7 +1,7 @@
 import json
 from flask import Blueprint, render_template, abort, request, redirect, url_for, flash
 from flask_login import login_required, current_user
-from models import db, Product, ProductVariant, Sale, User, Maneo, SaleDetail, SalePayment, StockAdjustment, Expense, obtener_hora_bogota, Asesor, Vale, PERMISOS_CATALOGO, PERMISOS_POR_ROL
+from models import db, Product, ProductVariant, Sale, User, Maneo, SaleDetail, SalePayment, StockAdjustment, Expense, obtener_hora_bogota, Asesor, Vale, Sede, obtener_sedes_sistema, PERMISOS_CATALOGO, PERMISOS_POR_ROL
 from sqlalchemy.sql import func
 from werkzeug.security import generate_password_hash
 from decorators import admin_required, permiso_required
@@ -73,7 +73,8 @@ def vendedores():
         vendedores=lista_vendedores,
         permisos_catalogo=PERMISOS_CATALOGO,
         permisos_grupos=permisos_grupos,
-        permisos_por_rol=PERMISOS_POR_ROL
+        permisos_por_rol=PERMISOS_POR_ROL,
+        sedes_sistema=obtener_sedes_sistema()
     )
 
 @admin_bp.route('/vendedores/<int:id>/eliminar', methods=['POST'])
@@ -135,6 +136,105 @@ def editar_vendedor(id):
         flash("Ocurrió un error al intentar actualizar el usuario.", "danger")
         
     return redirect(url_for('admin_bp.vendedores'))
+
+@admin_bp.route('/locales', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def locales():
+    if request.method == 'POST':
+        nombre = (request.form.get('nombre') or '').strip().upper()
+        direccion = (request.form.get('direccion') or '').strip()
+        telefono = (request.form.get('telefono') or '').strip()
+
+        if not nombre:
+            flash("El nombre del local es obligatorio.", "danger")
+            return redirect(url_for('admin_bp.locales'))
+
+        existente = Sede.query.filter(db.func.upper(Sede.nombre) == nombre).first()
+        if existente:
+            flash(f"Ya existe un local registrado con el nombre '{nombre}'.", "warning")
+            return redirect(url_for('admin_bp.locales'))
+
+        try:
+            nueva = Sede(
+                nombre=nombre,
+                direccion=direccion or None,
+                telefono=telefono or None,
+                es_bodega=False,
+                activo=True
+            )
+            db.session.add(nueva)
+            db.session.commit()
+            flash(f"¡Local '{nombre}' creado exitosamente! Ya está disponible en todo el sistema.", "success")
+        except Exception:
+            db.session.rollback()
+            flash("Ocurrió un error al crear el local.", "danger")
+
+        return redirect(url_for('admin_bp.locales'))
+
+    sedes = Sede.query.order_by(Sede.es_bodega.desc(), Sede.nombre.asc()).all()
+    return render_template('admin/locales.html', sedes=sedes)
+
+@admin_bp.route('/locales/<int:id>/editar', methods=['POST'])
+@login_required
+@admin_required
+def editar_local(id):
+    sede = Sede.query.get_or_404(id)
+    nuevo_nombre = (request.form.get('nombre') or '').strip().upper()
+    direccion = (request.form.get('direccion') or '').strip()
+    telefono = (request.form.get('telefono') or '').strip()
+
+    if not nuevo_nombre:
+        flash("El nombre del local no puede estar vacío.", "danger")
+        return redirect(url_for('admin_bp.locales'))
+
+    if sede.es_bodega and nuevo_nombre != sede.nombre:
+        flash("No se puede renombrar la Bodega Principal.", "warning")
+        nuevo_nombre = sede.nombre
+
+    duplicado = Sede.query.filter(db.func.upper(Sede.nombre) == nuevo_nombre, Sede.id != sede.id).first()
+    if duplicado:
+        flash(f"Ya existe otro local llamado '{nuevo_nombre}'.", "warning")
+        return redirect(url_for('admin_bp.locales'))
+
+    try:
+        nombre_anterior = sede.nombre
+        sede.nombre = nuevo_nombre
+        sede.direccion = direccion or None
+        sede.telefono = telefono or None
+
+        if nombre_anterior != nuevo_nombre:
+            User.query.filter_by(sucursal=nombre_anterior).update({'sucursal': nuevo_nombre})
+            Product.query.filter_by(sede=nombre_anterior).update({'sede': nuevo_nombre})
+            Expense.query.filter_by(sucursal=nombre_anterior).update({'sucursal': nuevo_nombre})
+
+        db.session.commit()
+        flash(f"¡Local '{sede.nombre}' actualizado exitosamente!", "success")
+    except Exception:
+        db.session.rollback()
+        flash("Ocurrió un error al actualizar el local.", "danger")
+
+    return redirect(url_for('admin_bp.locales'))
+
+@admin_bp.route('/locales/<int:id>/toggle', methods=['POST'])
+@login_required
+@admin_required
+def toggle_local(id):
+    sede = Sede.query.get_or_404(id)
+    if sede.es_bodega:
+        flash("La Bodega Principal no se puede desactivar.", "warning")
+        return redirect(url_for('admin_bp.locales'))
+
+    try:
+        sede.activo = not sede.activo
+        db.session.commit()
+        estado = "activado" if sede.activo else "desactivado"
+        flash(f"Local '{sede.nombre}' {estado} correctamente.", "info")
+    except Exception:
+        db.session.rollback()
+        flash("Ocurrió un error al cambiar el estado del local.", "danger")
+
+    return redirect(url_for('admin_bp.locales'))
 
 @admin_bp.route('/dashboard')
 @login_required

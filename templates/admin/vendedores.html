@@ -67,6 +67,9 @@
             <p class="text-muted small mb-0 mt-1">Control de accesos, credenciales y perfiles de usuarios para tiendas y bodegas.</p>
         </div>
         <div class="d-flex align-items-center gap-2">
+            <a href="{{ url_for('admin_bp.locales') }}" class="btn btn-outline-dark rounded-pill px-4 py-2 fw-bold shadow-sm" style="transition: all 0.2s ease;">
+                <i class="fa-solid fa-store me-2"></i>Gestionar Locales
+            </a>
             <a href="/admin/dashboard" class="btn btn-white bg-white border rounded-pill px-4 py-2 fw-bold text-secondary shadow-sm" style="transition: all 0.2s ease;">
                 <i class="fa-solid fa-arrow-left me-2 text-muted"></i>Panel Principal
             </a>
@@ -136,8 +139,9 @@
                             <div class="input-group">
                                 <span class="input-group-text bg-light border-0 text-muted"><i class="fa-solid fa-store"></i></span>
                                 <select name="sucursal" class="form-select bg-light border-0 py-2 fw-medium" required style="border-radius: 0 10px 10px 0;">
-                                    <option value="LOCAL 136">LOCAL 136</option>
-                                    <option value="LOCAL 197">LOCAL 197</option>
+                                    {% for s in sedes_sistema %}
+                                    <option value="{{ s }}">{{ s }}</option>
+                                    {% endfor %}
                                 </select>
                             </div>
                         </div>
@@ -322,8 +326,9 @@
                                                     <div class="col-md-4">
                                                         <label class="form-label text-dark fw-bold small">Sucursal Asignada</label>
                                                         <select name="sucursal" class="form-select bg-light border-0 py-2 fw-medium rounded-3" required>
-                                                            <option value="LOCAL 136" {% if vendedor.sucursal == 'LOCAL 136' %}selected{% endif %}>LOCAL 136</option>
-                                                            <option value="LOCAL 197" {% if vendedor.sucursal == 'LOCAL 197' %}selected{% endif %}>LOCAL 197</option>
+                                                            {% for s in sedes_sistema %}
+                                                            <option value="{{ s }}" {% if vendedor.sucursal == s %}selected{% endif %}>{{ s }}</option>
+                                                            {% endfor %}
                                                         </select>
                                                     </div>
                                                     <div class="col-md-4">
