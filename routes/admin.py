@@ -110,6 +110,7 @@ def editar_vendedor(id):
     usuario = User.query.get_or_404(id)
         
     nombre = request.form.get('nombre')
+    email = (request.form.get('email') or '').strip()
     telefono = request.form.get('telefono')
     rol = request.form.get('rol')
     sucursal = request.form.get('sucursal')
@@ -118,10 +119,18 @@ def editar_vendedor(id):
     if usuario.id == current_user.id and rol and rol != 'admin':
         flash("No puedes quitarte tus propios permisos de administrador.", "danger")
         return redirect(url_for('admin_bp.vendedores'))
+
+    if email and email.lower() != (usuario.email or '').lower():
+        duplicado_email = User.query.filter(db.func.lower(User.email) == email.lower(), User.id != usuario.id).first()
+        if duplicado_email:
+            flash(f"Acción Denegada: El correo '{email}' ya pertenece a otro usuario.", "danger")
+            return redirect(url_for('admin_bp.vendedores'))
     
     try:
         if nombre:
             usuario.nombre = nombre.strip()
+        if email:
+            usuario.email = email
         if telefono is not None:
             usuario.telefono = telefono.strip()
         if rol:

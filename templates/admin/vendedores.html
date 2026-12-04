@@ -304,11 +304,15 @@
                                                 <input type="hidden" name="permisos_configurados" value="1"/>
 
                                                 <div class="row g-3 mb-3">
-                                                    <div class="col-md-6">
+                                                    <div class="col-md-4">
                                                         <label class="form-label text-dark fw-bold small">Nombre Completo</label>
                                                         <input type="text" name="nombre" class="form-control bg-light border-0 py-2 fw-medium rounded-3" value="{{ vendedor.nombre }}" required>
                                                     </div>
-                                                    <div class="col-md-6">
+                                                    <div class="col-md-4">
+                                                        <label class="form-label text-dark fw-bold small">Correo Empresarial (Login)</label>
+                                                        <input type="email" name="email" class="form-control bg-light border-0 py-2 fw-medium rounded-3" value="{{ vendedor.email }}" required>
+                                                    </div>
+                                                    <div class="col-md-4">
                                                         <label class="form-label text-dark fw-bold small">Celular / Móvil de Contacto</label>
                                                         <input type="text" name="telefono" class="form-control bg-light border-0 py-2 fw-medium rounded-3" value="{{ vendedor.telefono or '' }}">
                                                     </div>
