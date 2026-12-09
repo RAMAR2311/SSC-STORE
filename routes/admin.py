@@ -479,6 +479,45 @@ def maneos():
             break
     return render_template('admin/maneos.html', maneos=lista_maneos, productos=productos, locales_vecinos_recientes=locales_vecinos_recientes)
 
+
+@admin_bp.route('/maneos/buscar-productos', methods=['GET'])
+@login_required
+@permiso_required('maneos')
+def maneos_buscar_productos():
+    from flask import jsonify
+    from sqlalchemy import or_
+    q = (request.args.get('q') or '').strip()
+    if len(q) < 2:
+        return jsonify([])
+
+    term = f"%{q}%"
+    prods = Product.query.filter(
+        Product.cantidad_stock > 0,
+        or_(
+            Product.imei.ilike(term),
+            Product.imei2.ilike(term),
+            Product.sku.ilike(term),
+            Product.nombre.ilike(term),
+            Product.modelo_celular.ilike(term)
+        )
+    ).order_by(Product.fecha_creacion.desc()).limit(15).all()
+
+    return jsonify([
+        {
+            'id': p.id,
+            'nombre': p.nombre,
+            'codigo': p.imei or p.sku,
+            'sku': p.sku,
+            'imei': p.imei or '',
+            'imei2': p.imei2 or '',
+            'sede': p.sede or '',
+            'stock': p.total_stock,
+            'precio_maneo': float(p.obtener_precio_maneo() or 0),
+            'tipo_inventario': p.tipo_inventario
+        }
+        for p in prods
+    ])
+
 @admin_bp.route('/maneos/prestar', methods=['POST'])
 @login_required
 @permiso_required('maneos')

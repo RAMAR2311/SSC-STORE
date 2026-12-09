@@ -40,17 +40,13 @@
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
             <input type="hidden" name="variant_id" id="variant_id_hidden" value="">
             <div class="row g-3 align-items-end">
-                <div class="col-lg-5 col-md-6">
+                <div class="col-lg-5 col-md-6 position-relative">
                     <label class="form-label text-dark fw-bold small mb-1">Producto o Celular a Prestar (SKU o IMEI) <span class="text-danger">*</span></label>
                     <div class="input-group">
-                        <input type="text" name="sku" id="maneo_sku_input" list="listaProductosDisponibles" class="form-control bg-light border-0 py-2 fw-medium" autofocus placeholder="Escanea o digita SKU o IMEI..." required autocomplete="off">
+                        <input type="text" name="sku" id="maneo_sku_input" class="form-control bg-light border-0 py-2 fw-medium" autofocus placeholder="Escribe parte del IMEI, SKU o nombre..." required autocomplete="off">
                         <button type="button" class="btn btn-light border-0 text-muted" id="btnBuscarManeo"><i class="fa-solid fa-magnifying-glass"></i></button>
                     </div>
-                    <datalist id="listaProductosDisponibles">
-                        {% for p in productos %}
-                            <option value="{{ p.imei if p.imei else p.sku }}">{{ p.nombre }} {% if p.imei %}[IMEI: {{ p.imei }}]{% endif %} (Stock: {{ p.cantidad_stock }})</option>
-                        {% endfor %}
-                    </datalist>
+                    <div id="maneoSugerenciasDropdown" class="dropdown-menu w-100 shadow-lg border-0 rounded-4 p-1 mt-1 d-none" style="max-height: 280px; overflow-y: auto; z-index: 1055;"></div>
                     <div id="producto_preview" class="mt-2 p-2 rounded-3 bg-light border d-none small"></div>
                 </div>
                 <!-- Selector de Subcategoría (aparece dinámicamente si es accesorio con variantes) -->
@@ -389,6 +385,65 @@
             }
         }, 350);
     });
+
+    const sugDropdown = document.getElementById('maneoSugerenciasDropdown');
+    let sugTimer = null;
+
+    if (skuInput && sugDropdown) {
+        skuInput.addEventListener('input', function() {
+            const q = this.value.trim();
+            clearTimeout(sugTimer);
+            if (q.length < 2) {
+                sugDropdown.classList.add('d-none');
+                sugDropdown.innerHTML = '';
+                return;
+            }
+            sugTimer = setTimeout(async () => {
+                try {
+                    const res = await fetch(`/admin/maneos/buscar-productos?q=${encodeURIComponent(q)}`);
+                    if (!res.ok) return;
+                    const items = await res.json();
+                    if (!items.length) {
+                        sugDropdown.innerHTML = '<div class="px-3 py-2 text-muted small">Sin coincidencias en stock...</div>';
+                        sugDropdown.classList.remove('d-none');
+                        sugDropdown.classList.add('show');
+                        return;
+                    }
+                    sugDropdown.innerHTML = items.map(it => {
+                        const imeiTxt = it.imei ? `IMEI: <strong>${it.imei}</strong>` : `SKU: <strong>${it.sku}</strong>`;
+                        const sedeTxt = it.sede ? ` · <span class="badge bg-light text-dark border">${it.sede}</span>` : '';
+                        return `
+                            <button type="button" class="dropdown-item rounded-3 py-2 px-3 text-wrap border-bottom" onclick="seleccionarSugerenciaManeo('${it.codigo.replace(/'/g, "\\'")}')">
+                                <div class="fw-bold small text-dark">${it.nombre}</div>
+                                <div class="d-flex justify-content-between align-items-center mt-0.5" style="font-size: 0.75rem;">
+                                    <span class="text-muted font-monospace">${imeiTxt}${sedeTxt}</span>
+                                    <span class="fw-bold text-success">Maneo: $${Math.round(it.precio_maneo).toLocaleString('es-CO')} · Stock: ${it.stock}</span>
+                                </div>
+                            </button>
+                        `;
+                    }).join('');
+                    sugDropdown.classList.remove('d-none');
+                    sugDropdown.classList.add('show');
+                } catch (e) {}
+            }, 200);
+        });
+
+        document.addEventListener('click', function(e) {
+            if (!skuInput.contains(e.target) && !sugDropdown.contains(e.target)) {
+                sugDropdown.classList.add('d-none');
+                sugDropdown.classList.remove('show');
+            }
+        });
+    }
+
+    window.seleccionarSugerenciaManeo = function(codigo) {
+        skuInput.value = codigo;
+        if (sugDropdown) {
+            sugDropdown.classList.add('d-none');
+            sugDropdown.classList.remove('show');
+        }
+        buscarProducto(codigo);
+    };
 
     if (btnBuscarManeo) {
         btnBuscarManeo.addEventListener('click', () => {
