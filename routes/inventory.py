@@ -3,7 +3,7 @@ import re
 from werkzeug.utils import secure_filename
 from flask import current_app, Blueprint, render_template, request, redirect, url_for, flash, abort, send_file, jsonify
 from flask_login import login_required, current_user
-from models import db, Product, StockAdjustment, ProductVariant, SEDE_BODEGA, obtener_sedes_sistema, obtener_sede_operativa, resolver_sede_desde_valor, resolver_precio_maneo
+from models import db, Product, StockAdjustment, ProductVariant, SEDE_BODEGA, SEDE_GLOBAL, obtener_sedes_sistema, obtener_sede_activa, obtener_sede_operativa, resolver_sede_desde_valor, resolver_precio_maneo
 from decorators import admin_required, admin_or_bodega_required, inventory_read_required, admin_or_vendedor_required, permiso_required
 import pandas as pd
 from io import BytesIO
@@ -15,7 +15,14 @@ inventory_bp = Blueprint('inventory_bp', __name__)
 @inventory_read_required
 def index():
     tipo = 'bodega' if current_user.rol == 'bodega' else 'tienda'
-    sede_filtro = request.args.get('sede', '').strip()
+    sede_arg = request.args.get('sede')
+    if sede_arg == 'TODAS':
+        sede_filtro = ''
+    elif sede_arg and sede_arg.strip():
+        sede_filtro = sede_arg.strip()
+    else:
+        sede_act = obtener_sede_activa(current_user)
+        sede_filtro = '' if sede_act == SEDE_GLOBAL else sede_act
     q_filtro = request.args.get('q', '').strip()
     page = request.args.get('page', 1, type=int)
     per_page = 20

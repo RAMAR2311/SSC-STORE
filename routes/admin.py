@@ -192,7 +192,14 @@ def cambiar_sede():
 
     if next_url and next_url.startswith('/'):
         return redirect(next_url)
-    return redirect(request.referrer or url_for('admin_bp.dashboard'))
+
+    dest = request.referrer or url_for('admin_bp.dashboard')
+    if request.referrer:
+        from urllib.parse import urlparse, parse_qsl, urlencode, urlunparse
+        parsed = urlparse(request.referrer)
+        q_params = [(k, v) for k, v in parse_qsl(parsed.query, keep_blank_values=True) if k not in ('sede', 'page')]
+        dest = urlunparse(parsed._replace(query=urlencode(q_params)))
+    return redirect(dest)
 
 
 @admin_bp.route('/locales', methods=['GET', 'POST'])

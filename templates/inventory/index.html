@@ -350,7 +350,7 @@
         <div class="col-md-3 col-lg-3 mt-2 mt-md-0">
             <form method="GET" action="{{ url_for('inventory_bp.index') }}">
                 <select name="sede" class="form-select rounded-pill fw-semibold" onchange="this.form.submit()">
-                    <option value="">Todas las sedes</option>
+                    <option value="{{ 'TODAS' if not es_modo_global else '' }}" {% if not sede_filtro %}selected{% endif %}>Todas las sedes</option>
                     {% for s in sedes_sistema %}
                     <option value="{{ s }}" {% if sede_filtro == s %}selected{% endif %}>{{ s }}</option>
                     {% endfor %}

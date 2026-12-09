@@ -38,7 +38,14 @@ def _render_inventario_por_tipo(tipo_inv='celulares'):
     if not referencias_seleccionadas and request.args.get('referencia'):
         referencias_seleccionadas = [r.strip() for r in request.args.get('referencia').split(',') if r.strip()]
     estado = request.args.get('estado', 'activos').strip()
-    sede_filtro = request.args.get('sede', '').strip()
+    sede_arg = request.args.get('sede')
+    if sede_arg == 'TODAS':
+        sede_filtro = ''
+    elif sede_arg and sede_arg.strip():
+        sede_filtro = sede_arg.strip()
+    else:
+        sede_act = obtener_sede_activa(current_user)
+        sede_filtro = '' if sede_act == SEDE_GLOBAL else sede_act
     page = request.args.get('page', 1, type=int)
     per_page = 20
 
