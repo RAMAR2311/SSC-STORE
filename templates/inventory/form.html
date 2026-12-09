@@ -2,13 +2,13 @@
 
 {% block content %}
 <div class="row justify-content-center">
-    <div class="col-md-8">
+    <div class="col-12 col-xl-10">
         <div class="d-flex align-items-center mb-4">
             <a href="/inventory" class="btn btn-light rounded-circle me-3 border-0"><i class="fa-solid fa-arrow-left"></i></a>
             <h2 class="fw-bold text-brand-black mb-0">{% if producto %}Editar Producto{% else %}Crear Producto{% endif %}</h2>
         </div>
 
-        <div class="card card-custom p-5">
+        <div class="card card-custom p-3 p-md-4 p-lg-5">
             <form method="POST" enctype="multipart/form-data">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                 
@@ -44,35 +44,37 @@
                         <div id="variantsContainer" class="mb-4">
                             {% if producto and producto.variantes %}
                                 {% for v in producto.variantes %}
-                                <div class="variant-row card border-0 shadow-sm p-3 mb-2 bg-white">
+                                <div class="variant-row card border shadow-sm p-3 mb-3 bg-white rounded-3">
                                     <input type="hidden" name="variant_id[]" value="{{ v.id }}">
+                                    <div class="row g-2 align-items-end mb-2">
+                                        <div class="col-7 col-sm-8 col-md-7">
+                                            <label class="form-label small fw-bold mb-1">Nombre de Subcategoría</label>
+                                            <input type="text" name="v_nombre[]" class="form-control fw-semibold" value="{{ v.nombre_variante }}" required>
+                                        </div>
+                                        <div class="col-3 col-sm-3 col-md-4">
+                                            <label class="form-label small fw-bold mb-1">Stock</label>
+                                            <input type="number" name="v_stock[]" class="form-control fw-bold text-center" value="{{ v.cantidad_stock }}" required>
+                                        </div>
+                                        <div class="col-2 col-sm-1 col-md-1 text-end">
+                                            <button type="button" class="btn btn-sm btn-outline-danger rounded-3 remove-variant w-100" title="Eliminar"><i class="fa-solid fa-trash"></i></button>
+                                        </div>
+                                    </div>
                                     <div class="row g-2 align-items-end">
-                                        <div class="col-md-2">
-                                            <label class="form-label small fw-bold">Nombre</label>
-                                            <input type="text" name="v_nombre[]" class="form-control form-control-sm" value="{{ v.nombre_variante }}" required>
+                                        <div class="col-6 col-md-3">
+                                            <label class="form-label small fw-bold mb-1">Costo</label>
+                                            <input type="number" step="1" name="v_costo[]" class="form-control" value="{{ "%.0f"|format(v.precio_costo|float) if v.precio_costo else '' }}">
                                         </div>
-                                        <div class="col-md-1">
-                                            <label class="form-label small fw-bold">Stock</label>
-                                            <input type="number" name="v_stock[]" class="form-control form-control-sm" value="{{ v.cantidad_stock }}" required>
+                                        <div class="col-6 col-md-3">
+                                            <label class="form-label small fw-bold mb-1">P. Mínimo</label>
+                                            <input type="number" step="1" name="v_min[]" class="form-control" value="{{ "%.0f"|format(v.precio_minimo|float) if v.precio_minimo else '' }}">
                                         </div>
-                                        <div class="col-md-2">
-                                            <label class="form-label small fw-bold">Costo</label>
-                                            <input type="number" step="1" name="v_costo[]" class="form-control form-control-sm" value="{{ "%.0f"|format(v.precio_costo|float) if v.precio_costo else '' }}">
+                                        <div class="col-6 col-md-3">
+                                            <label class="form-label small fw-bold text-warning mb-1">P. Maneo</label>
+                                            <input type="number" step="1" name="v_maneo[]" class="form-control fw-semibold" value="{{ "%.0f"|format(v.precio_maneo|float) if v.precio_maneo else '' }}">
                                         </div>
-                                        <div class="col-md-2">
-                                            <label class="form-label small fw-bold">P. Min</label>
-                                            <input type="number" step="1" name="v_min[]" class="form-control form-control-sm" value="{{ "%.0f"|format(v.precio_minimo|float) if v.precio_minimo else '' }}">
-                                        </div>
-                                        <div class="col-md-2">
-                                            <label class="form-label small fw-bold text-warning">P. Maneo</label>
-                                            <input type="number" step="1" name="v_maneo[]" class="form-control form-control-sm" value="{{ "%.0f"|format(v.precio_maneo|float) if v.precio_maneo else '' }}">
-                                        </div>
-                                        <div class="col-md-2">
-                                            <label class="form-label small fw-bold">P. Sug</label>
-                                            <input type="number" step="1" name="v_sug[]" class="form-control form-control-sm" value="{{ "%.0f"|format(v.precio_sugerido|float) if v.precio_sugerido else '' }}">
-                                        </div>
-                                        <div class="col-md-1 text-end">
-                                            <button type="button" class="btn btn-sm btn-link text-danger remove-variant" title="Eliminar"><i class="fa-solid fa-trash"></i></button>
+                                        <div class="col-6 col-md-3">
+                                            <label class="form-label small fw-bold mb-1">P. Sugerido</label>
+                                            <input type="number" step="1" name="v_sug[]" class="form-control fw-semibold" value="{{ "%.0f"|format(v.precio_sugerido|float) if v.precio_sugerido else '' }}">
                                         </div>
                                     </div>
                                 </div>
@@ -81,34 +83,34 @@
                         </div>
                     </div>
 
-                    <div id="baseInfoSection" class="row g-4 {% if producto and producto.variantes %}d-none{% endif %}">
-                        <div class="col-md-2 mt-4">
-                            <label class="form-label fw-bold text-brand-black text-truncate">Existencias (Base)</label>
-                            <input type="number" class="form-control bg-light border-0" name="cantidad_stock" value="{{ producto.cantidad_stock if producto else '0' }}">
+                    <div id="baseInfoSection" class="row g-3 {% if producto and producto.variantes %}d-none{% endif %}">
+                        <div class="col-6 col-md-4 col-lg-2 mt-3">
+                            <label class="form-label fw-bold text-brand-black">Existencias</label>
+                            <input type="number" class="form-control bg-light border-0 fw-bold" name="cantidad_stock" value="{{ producto.cantidad_stock if producto else '0' }}">
                         </div>
-                        <div class="col-md-2 mt-4">
-                            <label class="form-label fw-bold text-brand-black text-truncate">Costo Compra</label>
+                        <div class="col-6 col-md-4 col-lg-2 mt-3">
+                            <label class="form-label fw-bold text-brand-black">Costo Compra</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-white border-0">$</span>
                                 <input type="number" step="1" class="form-control bg-light border-0" name="precio_costo" value="{{ "%.0f"|format(producto.precio_costo|float) if producto else '0' }}" required>
                             </div>
                         </div>
-                        <div class="col-md-2 mt-4">
-                            <label class="form-label fw-bold text-brand-black text-truncate">Precio Mínimo</label>
+                        <div class="col-6 col-md-4 col-lg-2 mt-3">
+                            <label class="form-label fw-bold text-brand-black">Precio Mínimo</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-white border-0">$</span>
                                 <input type="number" step="1" class="form-control bg-light border-0" name="precio_minimo" value="{{ "%.0f"|format(producto.precio_minimo|float) if producto else '0' }}" required>
                             </div>
                         </div>
-                        <div class="col-md-3 mt-4">
-                            <label class="form-label fw-bold text-truncate" style="color: #D97706;">Precio Maneo *</label>
+                        <div class="col-6 col-md-6 col-lg-3 mt-3">
+                            <label class="form-label fw-bold" style="color: #D97706;">Precio Maneo *</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-white border-0">$</span>
                                 <input type="number" step="1" class="form-control bg-light border-0 fw-bold" name="precio_maneo" value="{{ "%.0f"|format(producto.obtener_precio_maneo()|float) if producto else '0' }}" required>
                             </div>
                         </div>
-                        <div class="col-md-3 mt-4">
-                            <label class="form-label fw-bold text-brand-black text-truncate">Precio Sugerido</label>
+                        <div class="col-12 col-md-6 col-lg-3 mt-3">
+                            <label class="form-label fw-bold text-brand-black">Precio Sugerido</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-white border-0">$</span>
                                 <input type="number" step="1" class="form-control bg-light border-0" name="precio_sugerido" value="{{ "%.0f"|format(producto.precio_sugerido|float) if producto else '0' }}" required>
@@ -144,35 +146,37 @@
 </div>
 
 <template id="variantTemplate">
-    <div class="variant-row card border-0 shadow-sm p-3 mb-2 bg-white animate__animated animate__fadeInUp">
+    <div class="variant-row card border shadow-sm p-3 mb-3 bg-white rounded-3 animate__animated animate__fadeInUp">
         <input type="hidden" name="variant_id[]" value="">
+        <div class="row g-2 align-items-end mb-2">
+            <div class="col-7 col-sm-8 col-md-7">
+                <label class="form-label small fw-bold mb-1">Nombre de Subcategoría</label>
+                <input type="text" name="v_nombre[]" class="form-control fw-semibold" placeholder="Ej: Rojo / L" required>
+            </div>
+            <div class="col-3 col-sm-3 col-md-4">
+                <label class="form-label small fw-bold mb-1">Stock</label>
+                <input type="number" name="v_stock[]" class="form-control fw-bold text-center" placeholder="0" required>
+            </div>
+            <div class="col-2 col-sm-1 col-md-1 text-end">
+                <button type="button" class="btn btn-sm btn-outline-danger rounded-3 remove-variant w-100" title="Eliminar"><i class="fa-solid fa-trash"></i></button>
+            </div>
+        </div>
         <div class="row g-2 align-items-end">
-            <div class="col-md-2">
-                <label class="form-label small fw-bold">Nombre de Subcategoría</label>
-                <input type="text" name="v_nombre[]" class="form-control form-control-sm" placeholder="Ej: Rojo / L" required>
+            <div class="col-6 col-md-3">
+                <label class="form-label small fw-bold mb-1">Costo</label>
+                <input type="number" step="1" name="v_costo[]" class="form-control" placeholder="Opcional">
             </div>
-            <div class="col-md-1">
-                <label class="form-label small fw-bold">Stock</label>
-                <input type="number" name="v_stock[]" class="form-control form-control-sm" placeholder="0" required>
+            <div class="col-6 col-md-3">
+                <label class="form-label small fw-bold mb-1">P. Mínimo</label>
+                <input type="number" step="1" name="v_min[]" class="form-control" placeholder="Opcional">
             </div>
-            <div class="col-md-2">
-                <label class="form-label small fw-bold">Costo</label>
-                <input type="number" step="1" name="v_costo[]" class="form-control form-control-sm" placeholder="Opcional">
+            <div class="col-6 col-md-3">
+                <label class="form-label small fw-bold text-warning mb-1">P. Maneo</label>
+                <input type="number" step="1" name="v_maneo[]" class="form-control fw-semibold" placeholder="Opcional">
             </div>
-            <div class="col-md-2">
-                <label class="form-label small fw-bold">P. Min</label>
-                <input type="number" step="1" name="v_min[]" class="form-control form-control-sm" placeholder="Opcional">
-            </div>
-            <div class="col-md-2">
-                <label class="form-label small fw-bold text-warning">P. Maneo</label>
-                <input type="number" step="1" name="v_maneo[]" class="form-control form-control-sm" placeholder="Opcional">
-            </div>
-            <div class="col-md-2">
-                <label class="form-label small fw-bold">P. Sug</label>
-                <input type="number" step="1" name="v_sug[]" class="form-control form-control-sm" placeholder="Opcional">
-            </div>
-            <div class="col-md-1 text-end">
-                <button type="button" class="btn btn-sm btn-link text-danger remove-variant" title="Eliminar"><i class="fa-solid fa-trash"></i></button>
+            <div class="col-6 col-md-3">
+                <label class="form-label small fw-bold mb-1">P. Sugerido</label>
+                <input type="number" step="1" name="v_sug[]" class="form-control fw-semibold" placeholder="Opcional">
             </div>
         </div>
     </div>
