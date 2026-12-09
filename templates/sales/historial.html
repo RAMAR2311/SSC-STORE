@@ -427,6 +427,7 @@
                     <th style="min-width: 170px;">FECHA DE COBRO</th>
                     <th style="min-width: 160px;">VENDEDOR RESPONSABLE</th>
                     <th style="min-width: 140px;">ASESOR</th>
+                    <th style="min-width: 260px;">PRODUCTOS FACTURADOS</th>
                     <th class="text-center" style="min-width: 150px;">VÍA DE PAGO</th>
                     <th class="text-end" style="width: 140px;">IMPORTE CERRADO</th>
                     <th class="text-center pe-3" style="width: 160px;">AUDITAR</th>
@@ -453,6 +454,87 @@
                             <i class="fa-solid fa-user-tie text-muted me-1"></i> {{ venta.asesor.nombre }}
                         {% else %}
                             <span class="text-muted small">N/A</span>
+                        {% endif %}
+                    </td>
+                    <td class="align-middle">
+                        {% if venta.detalles %}
+                            <div class="d-flex flex-column gap-1">
+                                {% for d in venta.detalles[:3] %}
+                                    {% set cant = d.cantidad_vendida or 1 %}
+                                    {% set v_tot = (d.precio_venta_final or 0) * cant %}
+                                    {% if d.nombre_manual %}
+                                        {% set item_nombre = d.nombre_manual ~ ' (Manual)' %}
+                                        {% set item_imei = None %}
+                                    {% elif d.variant_id %}
+                                        {% set vari = d.variante %}
+                                        {% set prod = d.producto or (vari.producto if vari else None) %}
+                                        {% set item_nombre = (prod.nombre if prod else 'Producto') ~ (' [' ~ vari.nombre_variante ~ ']' if vari else '') %}
+                                        {% set item_imei = prod.imei if prod and prod.imei else None %}
+                                    {% elif d.product_id %}
+                                        {% set prod = d.producto %}
+                                        {% set item_nombre = prod.nombre if prod else ('Producto #' ~ d.product_id) %}
+                                        {% set item_imei = prod.imei if prod and prod.imei else None %}
+                                    {% else %}
+                                        {% set item_nombre = 'Artículo no especificado' %}
+                                        {% set item_imei = None %}
+                                    {% endif %}
+                                    <div class="small lh-sm py-1 {% if not loop.last or venta.detalles|length > 3 %}border-bottom border-light{% endif %}">
+                                        <div class="d-flex justify-content-between align-items-start gap-2">
+                                            <span class="fw-semibold text-brand-black">
+                                                <span class="badge bg-dark bg-opacity-10 text-dark rounded-pill me-1">{{ cant }}x</span>{{ item_nombre }}
+                                            </span>
+                                            <span class="text-muted fw-semibold text-nowrap">${{ v_tot|cop }}</span>
+                                        </div>
+                                        {% if item_imei %}
+                                            <div class="text-muted" style="font-size: 0.72rem;">
+                                                <i class="fa-solid fa-barcode me-1"></i>IMEI: {{ item_imei }}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                {% endfor %}
+                                {% if venta.detalles|length > 3 %}
+                                    <div class="collapse" id="extraItems{{ venta.id }}">
+                                        {% for d in venta.detalles[3:] %}
+                                            {% set cant = d.cantidad_vendida or 1 %}
+                                            {% set v_tot = (d.precio_venta_final or 0) * cant %}
+                                            {% if d.nombre_manual %}
+                                                {% set item_nombre = d.nombre_manual ~ ' (Manual)' %}
+                                                {% set item_imei = None %}
+                                            {% elif d.variant_id %}
+                                                {% set vari = d.variante %}
+                                                {% set prod = d.producto or (vari.producto if vari else None) %}
+                                                {% set item_nombre = (prod.nombre if prod else 'Producto') ~ (' [' ~ vari.nombre_variante ~ ']' if vari else '') %}
+                                                {% set item_imei = prod.imei if prod and prod.imei else None %}
+                                            {% elif d.product_id %}
+                                                {% set prod = d.producto %}
+                                                {% set item_nombre = prod.nombre if prod else ('Producto #' ~ d.product_id) %}
+                                                {% set item_imei = prod.imei if prod and prod.imei else None %}
+                                            {% else %}
+                                                {% set item_nombre = 'Artículo no especificado' %}
+                                                {% set item_imei = None %}
+                                            {% endif %}
+                                            <div class="small lh-sm py-1 border-bottom border-light">
+                                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                                    <span class="fw-semibold text-brand-black">
+                                                        <span class="badge bg-dark bg-opacity-10 text-dark rounded-pill me-1">{{ cant }}x</span>{{ item_nombre }}
+                                                    </span>
+                                                    <span class="text-muted fw-semibold text-nowrap">${{ v_tot|cop }}</span>
+                                                </div>
+                                                {% if item_imei %}
+                                                    <div class="text-muted" style="font-size: 0.72rem;">
+                                                        <i class="fa-solid fa-barcode me-1"></i>IMEI: {{ item_imei }}
+                                                    </div>
+                                                {% endif %}
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                    <button class="btn btn-link btn-sm p-0 text-start text-decoration-none fw-bold" style="font-size: 0.75rem;" type="button" data-bs-toggle="collapse" data-bs-target="#extraItems{{ venta.id }}" aria-expanded="false">
+                                        <i class="fa-solid fa-chevron-down me-1"></i>Ver {{ venta.detalles|length - 3 }} producto(s) más
+                                    </button>
+                                {% endif %}
+                            </div>
+                        {% else %}
+                            <span class="text-muted small">Sin detalle</span>
                         {% endif %}
                     </td>
                     <td class="text-center align-middle">
@@ -796,7 +878,7 @@
 
                 {% if not ventas and not facturas_credito and not abonos_periodo %}
                 <tr>
-                    <td colspan="7" class="text-center py-5">
+                    <td colspan="8" class="text-center py-5">
                         <i class="fa-solid fa-cash-register fs-1 mb-3" style="color: var(--brand-pink);"></i>
                         <h4 class="text-brand-black fw-bold">Libro de Cajas en Blanco</h4>
                         <p class="text-muted mb-0">Actualmente no hay facturas ni transacciones emitidas.</p>

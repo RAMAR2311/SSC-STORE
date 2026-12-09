@@ -634,7 +634,13 @@ def historial():
     fecha_fin = request.args.get('fecha_fin', hoy_bogota)
     
     # Optimización: eager loading (evita N+1 con joinedload)
-    query = Sale.query.options(joinedload(Sale.vendedor))
+    query = Sale.query.options(
+        joinedload(Sale.vendedor),
+        joinedload(Sale.asesor),
+        joinedload(Sale.pagos),
+        joinedload(Sale.detalles).joinedload(SaleDetail.producto),
+        joinedload(Sale.detalles).joinedload(SaleDetail.variante),
+    )
     sede_activa = obtener_sede_activa(current_user)
     if sede_activa != SEDE_GLOBAL:
         query = query.filter(Sale.sucursal == sede_activa)
