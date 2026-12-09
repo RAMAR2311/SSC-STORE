@@ -468,7 +468,16 @@ def maneos():
     
     # Obtener productos activos con stock > 0 para el selector rápido de préstamos
     productos = Product.query.filter(Product.cantidad_stock > 0).order_by(Product.tipo_inventario.desc(), Product.nombre).all()
-    return render_template('admin/maneos.html', maneos=lista_maneos, productos=productos)
+    locales_vecinos_recientes = []
+    vistos_lv = set()
+    for m in lista_maneos:
+        lv = (m.local_vecino or '').strip()
+        if lv and lv.lower() not in vistos_lv:
+            vistos_lv.add(lv.lower())
+            locales_vecinos_recientes.append(lv)
+        if len(locales_vecinos_recientes) >= 12:
+            break
+    return render_template('admin/maneos.html', maneos=lista_maneos, productos=productos, locales_vecinos_recientes=locales_vecinos_recientes)
 
 @admin_bp.route('/maneos/prestar', methods=['POST'])
 @login_required

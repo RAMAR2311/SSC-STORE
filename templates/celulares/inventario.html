@@ -1105,6 +1105,11 @@
 {% endif %}
 
 <!-- Modales Prestar Celular (fuera de la tabla para compatibilidad PWA y móvil) -->
+<datalist id="listaLocalesVecinosCel">
+    {% for lv in locales_vecinos_recientes %}
+    <option value="{{ lv }}">
+    {% endfor %}
+</datalist>
 {% for c in celulares %}
 {% if not c.maneo_activo and c.total_stock > 0 %}
 <div class="modal fade text-start" id="modalPrestarCelular{{ c.id }}" tabindex="-1"
@@ -1130,8 +1135,15 @@
                             c.obtener_precio_maneo()|cop }}</div>
                     </div>
                     <label class="form-label fw-bold small text-muted">Local Vecino / Persona *</label>
-                    <input type="text" name="local_vecino" class="form-control"
-                        placeholder="Ej: Fundas Alex / Local 102" required autofocus>
+                    <input type="text" name="local_vecino" id="inputLocalVecinoCel{{ c.id }}" list="listaLocalesVecinosCel" class="form-control"
+                        placeholder="Ej: Fundas Alex / Local 102" required autofocus autocomplete="off">
+                    {% if locales_vecinos_recientes %}
+                    <div class="d-flex flex-wrap gap-1 mt-2">
+                        {% for lv in locales_vecinos_recientes %}
+                        <button type="button" class="btn btn-xs btn-light border rounded-pill px-2 py-0.5 fw-semibold" style="font-size: 0.72rem;" onclick="document.getElementById('inputLocalVecinoCel{{ c.id }}').value={{ lv|tojson }};">{{ lv }}</button>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
                 </div>
                 <div class="modal-footer border-top-0 pt-0">
                     <button type="button" class="btn btn-light rounded-pill btn-sm px-3"

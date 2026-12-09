@@ -193,6 +193,20 @@ def _render_inventario_por_tipo(tipo_inv='celulares'):
             'capacidades': caps_list
         })
 
+    locales_vecinos_recientes = []
+    try:
+        rows_lv = db.session.query(Maneo.local_vecino).order_by(Maneo.fecha_prestamo.desc()).limit(50).all()
+        vistos_lv = set()
+        for (lv_raw,) in rows_lv:
+            lv = (lv_raw or '').strip()
+            if lv and lv.lower() not in vistos_lv:
+                vistos_lv.add(lv.lower())
+                locales_vecinos_recientes.append(lv)
+            if len(locales_vecinos_recientes) >= 10:
+                break
+    except Exception:
+        pass
+
     return render_template('celulares/inventario.html', 
                            tipo_modulo=tipo_inv,
                            celulares=paginacion.items,
@@ -208,7 +222,8 @@ def _render_inventario_por_tipo(tipo_inv='celulares'):
                            costo_total=costo_total,
                            ventas_estimadas=ventas_estimadas,
                            celulares_en_maneo=celulares_en_maneo,
-                           celulares_en_soporte=celulares_en_soporte)
+                           celulares_en_soporte=celulares_en_soporte,
+                           locales_vecinos_recientes=locales_vecinos_recientes)
 
 @celulares_bp.route('/prestar/<int:id>', methods=['POST'])
 @login_required

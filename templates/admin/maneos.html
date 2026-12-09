@@ -63,7 +63,12 @@
                 </div>
                 <div class="col-lg-3 col-md-6">
                     <label class="form-label text-dark fw-bold small mb-1">Local Vecino / Receptor <span class="text-danger">*</span></label>
-                    <input type="text" name="local_vecino" class="form-control bg-light border-0 py-2 fw-medium rounded-3" placeholder="Ej: Fundas Alex / Local 102" required>
+                    <input type="text" name="local_vecino" id="maneo_local_vecino_input" list="listaLocalesVecinos" class="form-control bg-light border-0 py-2 fw-medium rounded-3" placeholder="Ej: Fundas Alex / Local 102" required autocomplete="off">
+                    <datalist id="listaLocalesVecinos">
+                        {% for lv in locales_vecinos_recientes %}
+                        <option value="{{ lv }}">
+                        {% endfor %}
+                    </datalist>
                 </div>
                 <div class="col-lg-2 col-md-6">
                     <label class="form-label text-dark fw-bold small mb-1">Precio Maneo ($)</label>
@@ -79,6 +84,16 @@
                     </button>
                 </div>
             </div>
+            {% if locales_vecinos_recientes %}
+            <div class="mt-3 pt-2 border-top d-flex flex-wrap align-items-center gap-2">
+                <span class="small fw-bold text-muted"><i class="fa-solid fa-bolt text-warning me-1"></i>Acceso rápido:</span>
+                {% for lv in locales_vecinos_recientes %}
+                <button type="button" class="btn btn-sm btn-light border rounded-pill px-3 py-1 fw-semibold" onclick="document.getElementById('maneo_local_vecino_input').value={{ lv|tojson }}; document.getElementById('maneo_local_vecino_input').focus();">
+                    <i class="fa-solid fa-store text-muted me-1"></i>{{ lv }}
+                </button>
+                {% endfor %}
+            </div>
+            {% endif %}
         </form>
     </div>
 
