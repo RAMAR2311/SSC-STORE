@@ -2715,11 +2715,10 @@
                 pagosMixtos = [];
                 renderCart();
 
-                if (confirm(`✅ ${data.message}\nSaldo actual de la cuenta: ${formatoCOP(data.deuda_actual)}\n\n¿Deseas abrir la Gestión de Cuenta de ${data.cliente_nombre}?`)) {
-                    window.location.href = data.cuenta_url;
-                } else {
-                    window.location.reload();
+                if (data.whatsapp_url && confirm(`✅ ${data.message}\nSaldo actual de la cuenta: ${formatoCOP(data.deuda_actual)}\n\n¿Deseas enviarle el estado de cuenta por WhatsApp a ${data.cliente_nombre}?`)) {
+                    window.open(data.whatsapp_url, '_blank');
                 }
+                window.location.href = data.cuenta_url;
             } else {
                 alert(`⚠️ ${data.error || 'No se pudo cargar la factura al cliente.'}`);
             }

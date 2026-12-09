@@ -1506,6 +1506,8 @@ def cargar_cliente():
             ))
 
         db.session.commit()
+        from routes.celulares import construir_whatsapp_cuenta
+        wa_info = construir_whatsapp_cuenta(cliente_obj, ultima_factura=nueva_fact)
         return jsonify({
             'success': True,
             'message': f'Factura #{num_factura} cargada a la cuenta de {cliente_obj.nombre_o_razon_social}.',
@@ -1515,7 +1517,9 @@ def cargar_cliente():
             'cliente_nombre': cliente_obj.nombre_o_razon_social,
             'monto_total': float(monto_total),
             'deuda_actual': float(cliente_obj.deuda_total or 0),
-            'cuenta_url': url_for('celulares_bp.gestion_cuenta', cliente_id=cliente_obj.id)
+            'whatsapp_url': wa_info['whatsapp_url'],
+            'cuenta_publica_url': wa_info['public_url'],
+            'cuenta_url': url_for('celulares_bp.gestion_cuenta', cliente_id=cliente_obj.id, wa='1')
         }), 201
     except ValueError as ve:
         db.session.rollback()

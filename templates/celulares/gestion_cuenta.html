@@ -29,16 +29,45 @@
                 <i class="fa-solid fa-shield-halved me-1"></i> Compras POS ({{ sale_client_registros|length }})
             </a>
             {% endif %}
-            {% if cliente.telefono %}
-            <a href="https://wa.me/57{{ cliente.telefono|replace(' ', '') }}" target="_blank" class="btn btn-outline-success rounded-pill px-3 btn-sm fw-bold">
-                <i class="fa-brands fa-whatsapp me-1"></i> WhatsApp
+            <a href="{{ wa_info.whatsapp_url }}" target="_blank" class="btn btn-success rounded-pill px-3 btn-sm fw-bold">
+                <i class="fa-brands fa-whatsapp me-1"></i> Enviar Estado WhatsApp
             </a>
-            {% endif %}
+            <button type="button" class="btn btn-outline-secondary rounded-pill px-3 btn-sm fw-bold" onclick="navigator.clipboard.writeText({{ wa_info.public_url|tojson }}); this.innerHTML='<i class=\'fa-solid fa-check me-1 text-success\'></i> Copiado';">
+                <i class="fa-solid fa-link me-1"></i> Copiar Link
+            </button>
             <button type="button" class="btn btn-outline-secondary rounded-pill px-3 btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#modalEditarCuentaCliente">
                 <i class="fa-solid fa-pen me-1"></i> Editar Datos
             </button>
         </div>
     </div>
+
+    {% if mostrar_wa_modal %}
+    <div class="alert border-0 rounded-4 shadow-sm p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35) !important;">
+        <div class="d-flex align-items-center gap-3">
+            <span class="rounded-circle d-inline-flex align-items-center justify-content-center bg-success text-white flex-shrink-0" style="width: 44px; height: 44px;">
+                <i class="fa-brands fa-whatsapp fs-4"></i>
+            </span>
+            <div>
+                <div class="fw-bold text-dark">
+                    {% if wa_info.esta_paz_y_salvo %}
+                        ¡Cuenta al día (Paz y salvo ✅)! Envía el comprobante al cliente
+                    {% else %}
+                        Recordatorio de saldo (${{ cliente.deuda_total|cop }}{% if wa_info.proximo_vencimiento %} · vence {{ wa_info.proximo_vencimiento.strftime('%d/%m/%Y') }}{% endif %})
+                    {% endif %}
+                </div>
+                <div class="small text-muted">El cliente podrá abrir su link público sin iniciar sesión para ver sus pagos y facturas.</div>
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ wa_info.whatsapp_url }}" target="_blank" class="btn btn-success rounded-pill px-4 fw-bold shadow-sm">
+                <i class="fa-brands fa-whatsapp me-1.5"></i> Enviar por WhatsApp
+            </a>
+            <button type="button" class="btn btn-outline-dark rounded-pill px-3 fw-bold" onclick="navigator.clipboard.writeText({{ wa_info.public_url|tojson }}); this.innerText='¡Link copiado!';">
+                Copiar Link
+            </button>
+        </div>
+    </div>
+    {% endif %}
 
     <!-- Tarjetas Financieras -->
     <div class="row g-3 mb-4">

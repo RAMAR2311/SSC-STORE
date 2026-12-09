@@ -874,6 +874,96 @@ def eliminar_cliente(cliente_id):
     return redirect(url_for('celulares_bp.clientes'))
 
 
+def _generar_token_cuenta_cliente(cliente_id):
+    from itsdangerous import URLSafeSerializer
+    s = URLSafeSerializer(current_app.config['SECRET_KEY'], salt='cuenta-cliente-ssc')
+    return s.dumps({'cliente_id': int(cliente_id)})
+
+
+def construir_whatsapp_cuenta(cliente, ultimo_abono=None, ultima_factura=None):
+    import re
+    from urllib.parse import quote
+    token = _generar_token_cuenta_cliente(cliente.id)
+    public_url = url_for('celulares_bp.cuenta_publica', token=token, _external=True)
+    deuda = float(cliente.deuda_total or 0)
+
+    facturas_pend = [
+        f for f in (cliente.facturas or [])
+        if f.modalidad == 'credito' and f.estado != 'Pagado' and float(f.saldo_pendiente or 0) > 0
+    ]
+    fechas_venc = [f.fecha_vencimiento for f in facturas_pend if f.fecha_vencimiento]
+    proximo_venc = min(fechas_venc) if fechas_venc else None
+
+    if deuda <= 0:
+        detalle_pago = f"Confirmamos tu pago/abono de ${float(ultimo_abono.monto):,.0f}. " if ultimo_abono else ""
+        mensaje = (
+            f"Hola {cliente.nombre_o_razon_social}, te saludamos de SSC STORE.\n"
+            f"{detalle_pago}Tu cuenta está completamente al día (Paz y salvo ✅).\n"
+            f"Consulta tu estado de cuenta aquí: {public_url}"
+        )
+    else:
+        if ultimo_abono:
+            intro = f"Confirmamos tu pago/abono de ${float(ultimo_abono.monto):,.0f}."
+        elif ultima_factura:
+            intro = f"Se registró tu crédito #{ultima_factura.numero_factura} por ${float(ultima_factura.monto_total):,.0f}."
+        else:
+            intro = "Te compartimos el resumen actualizado de tu cuenta."
+        linea_venc = f"\nFecha límite de pago: {proximo_venc.strftime('%d/%m/%Y')}." if proximo_venc else ""
+        mensaje = (
+            f"Hola {cliente.nombre_o_razon_social}, te saludamos de SSC STORE.\n"
+            f"{intro}\n"
+            f"Saldo pendiente actual: ${deuda:,.0f}.{linea_venc}\n"
+            f"Consulta tus facturas y pagos en tiempo real aquí: {public_url}"
+        )
+
+    digits = re.sub(r'\D', '', cliente.telefono or '')
+    if len(digits) == 10:
+        digits = f"57{digits}"
+    base_wa = f"https://wa.me/{digits}" if digits else "https://wa.me/"
+    return {
+        'whatsapp_url': f"{base_wa}?text={quote(mensaje)}",
+        'public_url': public_url,
+        'mensaje': mensaje,
+        'esta_paz_y_salvo': (deuda <= 0),
+        'proximo_vencimiento': proximo_venc,
+    }
+
+
+@celulares_bp.route('/cuenta/publica/<token>', methods=['GET'])
+def cuenta_publica(token):
+    from itsdangerous import URLSafeSerializer, BadSignature
+    s = URLSafeSerializer(current_app.config['SECRET_KEY'], salt='cuenta-cliente-ssc')
+    try:
+        data = s.loads(token)
+        cliente_id = int(data['cliente_id'])
+    except (BadSignature, KeyError, TypeError, ValueError):
+        abort(404)
+
+    cliente = Cliente.query.get_or_404(cliente_id)
+    ahora = obtener_hora_bogota()
+    hoy_date = ahora.date()
+    facturas_pendientes = sorted(
+        [f for f in cliente.facturas if f.modalidad == 'credito' and f.estado != 'Pagado' and float(f.saldo_pendiente or 0) > 0],
+        key=lambda f: f.fecha_vencimiento or datetime.max.date()
+    )
+    fechas_venc = [f.fecha_vencimiento for f in facturas_pendientes if f.fecha_vencimiento]
+    proximo_vencimiento = min(fechas_venc) if fechas_venc else None
+    tiene_vencidas = any(f.fecha_vencimiento and f.fecha_vencimiento < hoy_date for f in facturas_pendientes)
+    abonos = sorted(cliente.abonos, key=lambda a: a.fecha_abono or datetime.min, reverse=True)
+
+    return render_template(
+        'celulares/cuenta_publica.html',
+        cliente=cliente,
+        deuda_total=float(cliente.deuda_total or 0),
+        facturas_pendientes=facturas_pendientes,
+        proximo_vencimiento=proximo_vencimiento,
+        tiene_vencidas=tiene_vencidas,
+        abonos=abonos,
+        ahora=ahora,
+        hoy_date=hoy_date
+    )
+
+
 @celulares_bp.route('/clientes/<int:cliente_id>/cuenta')
 @login_required
 def gestion_cuenta(cliente_id):
@@ -896,6 +986,11 @@ def gestion_cuenta(cliente_id):
         q_prod = q_prod.filter(Product.sede == sede_activa)
     productos = [p for p in q_prod.order_by(Product.nombre.asc()).all() if p.total_stock > 0]
     sale_client_registros = SaleClient.query.filter_by(documento=cliente.documento_o_nit).order_by(SaleClient.id.desc()).all()
+    wa_info = construir_whatsapp_cuenta(
+        cliente,
+        ultimo_abono=(abonos[0] if abonos else None),
+        ultima_factura=(facturas[0] if facturas else None)
+    )
 
     return render_template(
         'celulares/gestion_cuenta.html',
@@ -904,6 +999,8 @@ def gestion_cuenta(cliente_id):
         abonos=abonos,
         productos=productos,
         sale_client_registros=sale_client_registros,
+        wa_info=wa_info,
+        mostrar_wa_modal=(request.args.get('wa') == '1'),
         hoy=obtener_hora_bogota().strftime('%Y-%m-%d'),
         hoy_date=obtener_hora_bogota().date()
     )
@@ -1094,6 +1191,7 @@ def cargar_factura_cliente(cliente_id):
 
         db.session.commit()
         flash(f'Factura #{num_factura} por ${float(monto_total):,.0f} cargada a la cuenta de {cliente.nombre_o_razon_social}.', 'success')
+        return redirect(url_for('celulares_bp.gestion_cuenta', cliente_id=cliente.id, wa='1'))
     except ValueError as ve:
         db.session.rollback()
         flash(str(ve), 'danger')
@@ -1157,6 +1255,7 @@ def registrar_abono_cliente(cliente_id):
             factura.estado = 'Pagado' if factura.saldo_pendiente <= 0 else 'Parcial'
             db.session.commit()
             flash(f'Abono de ${float(monto_abono):,.0f} aplicado a la Factura #{factura.numero_factura}.', 'success')
+            return redirect(url_for('celulares_bp.gestion_cuenta', cliente_id=cliente.id, wa='1'))
         else:
             # Abono global en cascada de la factura más antigua a la más reciente
             monto_restante = monto_abono
@@ -1208,6 +1307,7 @@ def registrar_abono_cliente(cliente_id):
 
             db.session.commit()
             flash(f'Abono de ${float(monto_abono):,.0f} registrado correctamente en la cuenta de {cliente.nombre_o_razon_social}.', 'success')
+            return redirect(url_for('celulares_bp.gestion_cuenta', cliente_id=cliente.id, wa='1'))
     except Exception as e:
         db.session.rollback()
         flash(f'Error al registrar el abono: {str(e)}', 'danger')
