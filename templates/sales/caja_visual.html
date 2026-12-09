@@ -2305,12 +2305,16 @@
         btnProcess.disabled = true;
         btnProcess.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i> Procesando...';
 
-        // Abrir pestaña emergente INMEDIATAMENTE durante la interacción del usuario para evitar bloqueos en Chrome/Safari
+        const isPWA = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+        // En navegador normal abrir pestaña emergente; en PWA standalone navegar directo para evitar pantalla en blanco
         let reciboWindow = null;
-        try {
-            reciboWindow = window.open('about:blank', '_blank');
-        } catch(err) {
-            console.warn('Pop-up bloqueado al crear ventana en blanco:', err);
+        if (!isPWA) {
+            try {
+                reciboWindow = window.open('about:blank', '_blank');
+            } catch(err) {
+                console.warn('Pop-up bloqueado al crear ventana en blanco:', err);
+            }
         }
 
         try {
@@ -2356,6 +2360,10 @@
                     }
                 }
                 const reciboUrl = `/sales/recibo/${data.sale_id}`;
+                if (isPWA) {
+                    window.location.href = reciboUrl;
+                    return;
+                }
                 if (reciboWindow && !reciboWindow.closed) {
                     reciboWindow.location.href = reciboUrl;
                 } else {
