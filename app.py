@@ -1,11 +1,11 @@
 import os
 from dotenv import load_dotenv
 load_dotenv()  # Carga variables desde .env (incluye OPENAI_API_KEY)
-from flask import Flask, redirect, url_for, send_from_directory, make_response, request, session, jsonify
+from flask import Flask, redirect, url_for, send_from_directory, make_response, request, session, jsonify, flash
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from flask_login import LoginManager, current_user
-from flask_wtf.csrf import CSRFProtect
+from flask_wtf.csrf import CSRFProtect, CSRFError
 
 # Importar la instancia de db desde models
 from models import db, User
@@ -41,6 +41,7 @@ def create_app():
         app.config['SQLALCHEMY_DATABASE_URI'] = raw_db_url
     
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+    app.config['WTF_CSRF_TIME_LIMIT'] = None
     app.config['UPLOAD_FOLDER'] = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'uploads')
     os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
@@ -48,6 +49,13 @@ def create_app():
     db.init_app(app)
     Migrate(app, db)
     CSRFProtect(app)
+
+    @app.errorhandler(CSRFError)
+    def handle_csrf_error(e):
+        if request.is_json or '/api/' in request.path:
+            return jsonify({'error': 'Tu sesión del formulario expiró. Recarga la página e intenta de nuevo.'}), 400
+        flash('Tu sesión del formulario expiró o el servidor se actualizó. Recarga e intenta subir de nuevo.', 'warning')
+        return redirect(request.referrer or url_for('index'))
     
     login_manager = LoginManager()
     login_manager.login_view = 'auth_bp.login'
