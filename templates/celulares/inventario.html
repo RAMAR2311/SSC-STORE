@@ -1131,8 +1131,10 @@
                     <div class="p-2 rounded-3 bg-light border mb-3 small">
                         <strong>{{ c.marca }} {{ c.modelo_celular }}</strong><br>
                         <span class="font-monospace text-muted">IMEI: {{ c.imei }}</span>
-                        <div class="mt-1 fw-bold" style="color: #D97706;">Precio Maneo establecido: ${{
-                            c.obtener_precio_maneo()|cop }}</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted">Precio Maneo ($) *</label>
+                        <input type="number" name="precio_maneo" class="form-control fw-bold text-success" min="0" step="1" value="{{ c.obtener_precio_maneo()|int }}" required>
                     </div>
                     <label class="form-label fw-bold small text-muted">Local Vecino / Persona *</label>
                     <input type="text" name="local_vecino" id="inputLocalVecinoCel{{ c.id }}" list="listaLocalesVecinosCel" class="form-control"

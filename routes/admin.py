@@ -587,7 +587,11 @@ def maneos_prestar():
             stock_anterior = producto.cantidad_stock
             producto.cantidad_stock -= cantidad
 
-        precio_maneo_val = float(producto.obtener_precio_maneo(variante))
+        precio_maneo_raw = (request.form.get('precio_maneo') or '').replace(',', '').replace('.', '').replace('$', '').strip()
+        if precio_maneo_raw.isdigit() and float(precio_maneo_raw) >= 0:
+            precio_maneo_val = float(precio_maneo_raw)
+        else:
+            precio_maneo_val = float(producto.obtener_precio_maneo(variante))
 
         nuevo_maneo = Maneo(
             product_id=producto.id,

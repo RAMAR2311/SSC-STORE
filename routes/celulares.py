@@ -246,11 +246,17 @@ def prestar_celular(id):
         stock_anterior = celular.cantidad_stock
         celular.cantidad_stock -= 1
 
+        precio_maneo_raw = (request.form.get('precio_maneo') or '').replace(',', '').replace('.', '').replace('$', '').strip()
+        if precio_maneo_raw.isdigit() and float(precio_maneo_raw) >= 0:
+            precio_maneo_val = float(precio_maneo_raw)
+        else:
+            precio_maneo_val = float(celular.obtener_precio_maneo())
+
         nuevo_maneo = Maneo(
             product_id=celular.id,
             local_vecino=local_vecino,
             cantidad=1,
-            precio_maneo=float(celular.obtener_precio_maneo()),
+            precio_maneo=precio_maneo_val,
             estado='PENDIENTE'
         )
         db.session.add(nuevo_maneo)
