@@ -138,6 +138,10 @@ def create_app():
     from routes.combos import combos_bp
     app.register_blueprint(combos_bp, url_prefix='/combos')
 
+    # Registro de Blueprint Cambios con Aliados / Terceros
+    from routes.intercambios import intercambios_bp
+    app.register_blueprint(intercambios_bp, url_prefix='/intercambios')
+
     @app.context_processor
     def inject_sedes_y_traslados():
         from models import (
@@ -445,7 +449,7 @@ def create_app():
                 db.session.rollback()
 
         try:
-            from models import Sede, CambioCelular, Tecnico, SoporteTecnico, ServicioSoporte, AperturaCaja, Traslado, Compra, CompraDetalle, PerdidaVenta, ComboRegalo, ComboRegaloItem, SEDES_BASE
+            from models import Sede, CambioCelular, Tecnico, SoporteTecnico, ServicioSoporte, AperturaCaja, Traslado, Compra, CompraDetalle, PerdidaVenta, ComboRegalo, ComboRegaloItem, ExchangePartner, DeviceExchange, DeviceExchangeAudit, SEDES_BASE
             Sede.__table__.create(db.engine, checkfirst=True)
             if Sede.query.count() == 0:
                 for s_nombre in SEDES_BASE:
@@ -462,6 +466,9 @@ def create_app():
             PerdidaVenta.__table__.create(db.engine, checkfirst=True)
             ComboRegalo.__table__.create(db.engine, checkfirst=True)
             ComboRegaloItem.__table__.create(db.engine, checkfirst=True)
+            ExchangePartner.__table__.create(db.engine, checkfirst=True)
+            DeviceExchange.__table__.create(db.engine, checkfirst=True)
+            DeviceExchangeAudit.__table__.create(db.engine, checkfirst=True)
         except Exception:
             db.session.rollback()
 

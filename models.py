@@ -1302,6 +1302,88 @@ class ComboRegaloItem(db.Model):
         super(ComboRegaloItem, self).__init__(**kwargs)
 
 
+class ExchangePartner(db.Model):
+    __tablename__ = 'exchange_partners'
+
+    id = db.Column(db.Integer, primary_key=True)
+    nombre = db.Column(db.String(150), nullable=False)
+    contacto = db.Column(db.String(80), nullable=True)
+    documento_o_nit = db.Column(db.String(50), nullable=True)
+    direccion = db.Column(db.String(200), nullable=True)
+    activo = db.Column(db.Boolean, default=True, nullable=False)
+    created_at = db.Column(db.DateTime, default=obtener_hora_bogota)
+
+    intercambios = db.relationship('DeviceExchange', backref='partner', lazy=True)
+
+    def __init__(self, **kwargs):
+        super(ExchangePartner, self).__init__(**kwargs)
+
+
+class DeviceExchange(db.Model):
+    __tablename__ = 'device_exchanges'
+
+    id = db.Column(db.Integer, primary_key=True)
+    partner_id = db.Column(db.Integer, db.ForeignKey('exchange_partners.id'), nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    asesor_id = db.Column(db.Integer, db.ForeignKey('asesores.id'), nullable=True)
+    resolved_by_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    branch_id = db.Column(db.String(100), nullable=False, index=True)
+
+    # Equipo que sale
+    product_salida_id = db.Column(db.Integer, db.ForeignKey('products.id'), nullable=True, index=True)
+    imei_salida = db.Column(db.String(60), nullable=True)
+    modelo_salida = db.Column(db.String(180), nullable=True)
+    costo_salida = db.Column(db.Numeric(12, 2), nullable=False, default=0.00)
+
+    # Equipo que entra
+    product_entrada_id = db.Column(db.Integer, db.ForeignKey('products.id'), nullable=True, index=True)
+    marca_entrada = db.Column(db.String(100), nullable=True)
+    modelo_entrada = db.Column(db.String(120), nullable=True)
+    color_entrada = db.Column(db.String(80), nullable=True)
+    memoria_entrada = db.Column(db.String(60), nullable=True)
+    imei1_entrada = db.Column(db.String(60), nullable=True)
+    imei2_entrada = db.Column(db.String(60), nullable=True)
+    costo_entrada = db.Column(db.Numeric(12, 2), nullable=False, default=0.00)
+    precio_minimo_entrada = db.Column(db.Numeric(12, 2), nullable=False, default=0.00)
+    precio_sugerido_entrada = db.Column(db.Numeric(12, 2), nullable=False, default=0.00)
+
+    # Control de flujo y estado
+    tipo_flujo = db.Column(db.String(30), nullable=False, index=True)  # SALIDA_PRIMERO | ENTRADA_PRIMERO
+    estado = db.Column(db.String(30), nullable=False, default='PENDIENTE', index=True)  # PENDIENTE | COMPLETADO | DEVUELTO
+    motivo_salida = db.Column(db.Text, nullable=True)
+    observacion_resolucion = db.Column(db.Text, nullable=True)
+    fecha_salida = db.Column(db.DateTime, default=obtener_hora_bogota)
+    fecha_resolucion = db.Column(db.DateTime, nullable=True)
+
+    usuario = db.relationship('User', foreign_keys=[user_id])
+    asesor = db.relationship('Asesor', foreign_keys=[asesor_id])
+    resolved_by = db.relationship('User', foreign_keys=[resolved_by_id])
+    producto_salida = db.relationship('Product', foreign_keys=[product_salida_id])
+    producto_entrada = db.relationship('Product', foreign_keys=[product_entrada_id])
+    auditorias = db.relationship('DeviceExchangeAudit', backref='exchange', lazy=True, cascade='all, delete-orphan', order_by='DeviceExchangeAudit.fecha.desc()')
+
+    def __init__(self, **kwargs):
+        super(DeviceExchange, self).__init__(**kwargs)
+
+
+class DeviceExchangeAudit(db.Model):
+    __tablename__ = 'device_exchange_audits'
+
+    id = db.Column(db.Integer, primary_key=True)
+    exchange_id = db.Column(db.Integer, db.ForeignKey('device_exchanges.id', ondelete='CASCADE'), nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    accion = db.Column(db.String(60), nullable=False)
+    branch_id = db.Column(db.String(100), nullable=False)
+    detalle = db.Column(db.Text, nullable=True)
+    fecha = db.Column(db.DateTime, default=obtener_hora_bogota)
+
+    usuario = db.relationship('User', foreign_keys=[user_id])
+
+    def __init__(self, **kwargs):
+        super(DeviceExchangeAudit, self).__init__(**kwargs)
+
+
+
 
 
 

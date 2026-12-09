@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify, flash, redirect, render_template, abort, url_for, send_file, current_app
 from flask_login import login_required, current_user
-from models import db, Product, ProductVariant, Sale, SaleDetail, SalePayment, SaleClient, Expense, Retoma, obtener_hora_bogota, PriceApproval, Asesor, Provider, Vale, Cliente, FacturaBodega, FacturaBodegaDetalle, AbonoBodega, StockAdjustment, registrar_perdida_si_aplica, ComboRegalo, ComboRegaloItem, ServicioSoporte, SoporteTecnico, SEDE_GLOBAL, obtener_sede_activa, obtener_sede_operativa
+from models import db, Product, ProductVariant, Sale, SaleDetail, SalePayment, SaleClient, Expense, Retoma, obtener_hora_bogota, PriceApproval, Asesor, Provider, Vale, Cliente, FacturaBodega, FacturaBodegaDetalle, AbonoBodega, StockAdjustment, registrar_perdida_si_aplica, ComboRegalo, ComboRegaloItem, ServicioSoporte, SoporteTecnico, DeviceExchange, SEDE_GLOBAL, obtener_sede_activa, obtener_sede_operativa
 from decorators import admin_required, permiso_required
 from decimal import Decimal
 from datetime import datetime, timedelta
@@ -8,6 +8,16 @@ from sqlalchemy import or_
 from sqlalchemy.orm import joinedload
 
 sales_bp = Blueprint('sales_bp', __name__)
+
+
+def _cambio_pendiente_producto(product_id):
+    return DeviceExchange.query.filter(
+        DeviceExchange.estado == 'PENDIENTE',
+        or_(
+            DeviceExchange.product_salida_id == product_id,
+            DeviceExchange.product_entrada_id == product_id
+        )
+    ).first()
 
 @sales_bp.route('/nueva', methods=['GET', 'POST'])
 @login_required # Importante: Te bloqueará el acceso si no hay current_user logeado (Flask-Login)
@@ -92,6 +102,9 @@ def procesar_venta():
                     return jsonify({'error': f"El producto con ID {prod_id} no existe."}), 400
                 if sede_activa != SEDE_GLOBAL and producto_check.sede != sede_activa:
                     return jsonify({'error': f"El producto '{producto_check.nombre}' pertenece a {producto_check.sede}. Solo puedes facturar productos de {sede_activa} (o cambia a modo GLOBAL)."}), 400
+                cambio_pend = _cambio_pendiente_producto(producto_check.id)
+                if cambio_pend:
+                    return jsonify({'error': f"El equipo '{producto_check.nombre}' tiene un Cambio con Aliado pendiente (#{cambio_pend.id}) y no puede venderse hasta resolverse o cancelarse."}), 400
                 if producto_check.sede:
                     sedes_items.add(producto_check.sede)
                 
@@ -558,6 +571,9 @@ def api_buscar_producto(sku):
     sede_activa = obtener_sede_activa(current_user)
     if sede_activa != SEDE_GLOBAL and producto.sede != sede_activa:
         return jsonify({'error': f'El producto "{producto.nombre}" pertenece a {producto.sede}. Estás operando en {sede_activa} (cambia a modo GLOBAL o realiza un traslado).'}), 400
+    cambio_pend = _cambio_pendiente_producto(producto.id)
+    if cambio_pend:
+        return jsonify({'error': f'El equipo "{producto.nombre}" tiene un Cambio con Aliado pendiente (#{cambio_pend.id}) y no puede venderse hasta resolverse o cancelarse.'}), 400
         
     return jsonify({
         'id': producto.id,
@@ -1049,8 +1065,15 @@ def caja_visual():
         q_prod = q_prod.filter(Product.sede == sede_activa)
     productos_query = q_prod.order_by(Product.nombre.asc()).all()
     
-    # Filtrar para mostrar solo los que tienen stock
-    productos = [p for p in productos_query if p.total_stock > 0]
+    # Filtrar para mostrar solo los que tienen stock y no están bloqueados en un Cambio pendiente
+    pendientes_ex = DeviceExchange.query.filter_by(estado='PENDIENTE').all()
+    ids_bloqueados_ex = set()
+    for ex in pendientes_ex:
+        if ex.product_salida_id:
+            ids_bloqueados_ex.add(ex.product_salida_id)
+        if ex.product_entrada_id:
+            ids_bloqueados_ex.add(ex.product_entrada_id)
+    productos = [p for p in productos_query if p.total_stock > 0 and p.id not in ids_bloqueados_ex]
     
     asesores = Asesor.query.filter_by(activo=True).order_by(Asesor.nombre).all()
     providers = Provider.query.order_by(Provider.nombre).all()
@@ -1304,6 +1327,9 @@ def cargar_cliente():
                     raise ValueError(f'El producto con ID {product_id} no existe.')
                 if sede_activa != SEDE_GLOBAL and producto.sede != sede_activa:
                     raise ValueError(f"El producto '{producto.nombre}' pertenece a {producto.sede} y estás operando en {sede_activa}.")
+                cambio_pend = _cambio_pendiente_producto(producto.id)
+                if cambio_pend:
+                    raise ValueError(f"El equipo '{producto.nombre}' tiene un Cambio con Aliado pendiente (#{cambio_pend.id}) y no puede venderse.")
                 if producto.sede:
                     sedes_items_cta.add(producto.sede)
 

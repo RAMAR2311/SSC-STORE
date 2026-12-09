@@ -1,0 +1,529 @@
+{% extends "base.html" %}
+
+{% block title %}Cambios con Aliados / Terceros - SSC STORE{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0 px-md-2 py-3">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <span class="badge rounded-pill px-3 py-1 mb-1" style="background: rgba(255, 179, 0, 0.16); color: #B45309; font-size: 0.74rem; font-weight: 700;">
+                INTERCAMBIOS BIDIRECCIONALES
+            </span>
+            <h2 class="fw-bolder m-0 text-brand-black" style="font-size: 1.7rem;">
+                <i class="fa-solid fa-arrows-rotate text-warning me-2"></i>Cambios con Aliados / Terceros
+            </h2>
+            <p class="text-muted small mb-0 mt-1">Control bidireccional de cambios (Salida Primero y Entrada Primero) con reingreso inteligente por IMEI.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-outline-dark rounded-pill px-3 py-2 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalCrearAliado">
+                <i class="fa-solid fa-user-plus me-1.5 text-warning"></i> Crear Aliado
+            </button>
+            <button type="button" class="btn btn-warning text-dark rounded-pill px-3 py-2 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalSalidaPrimero">
+                <i class="fa-solid fa-arrow-up-right-from-square me-1.5"></i> Nuevo Cambio (Salida Primero)
+            </button>
+            <button type="button" class="btn btn-dark rounded-pill px-3 py-2 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalEntradaPrimero">
+                <i class="fa-solid fa-arrow-down-to-line me-1.5 text-warning"></i> Recibir Equipo Primero
+            </button>
+        </div>
+    </div>
+
+    <!-- Tarjetas Resumen -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4 col-12">
+            <div class="card card-custom p-3 h-100" style="border-left: 4px solid #F59E0B !important;">
+                <div class="text-muted small fw-bold text-uppercase">Pendientes</div>
+                <div class="fs-2 fw-bolder text-warning mt-1">{{ pendientes_count }}</div>
+                <small class="text-muted">Equipos bloqueados hasta completar o devolver</small>
+            </div>
+        </div>
+        <div class="col-md-4 col-12">
+            <div class="card card-custom p-3 h-100" style="border-left: 4px solid #10B981 !important;">
+                <div class="text-muted small fw-bold text-uppercase">Completados</div>
+                <div class="fs-2 fw-bolder text-success mt-1">{{ completados_count }}</div>
+                <small class="text-muted">Cambios cerrados exitosamente</small>
+            </div>
+        </div>
+        <div class="col-md-4 col-12">
+            <div class="card card-custom p-3 h-100" style="border-left: 4px solid #64748B !important;">
+                <div class="text-muted small fw-bold text-uppercase">Devueltos / Cancelados</div>
+                <div class="fs-2 fw-bolder text-secondary mt-1">{{ devueltos_count }}</div>
+                <small class="text-muted">Reversados al inventario original</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="card card-custom p-3 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <span class="small fw-bold text-muted me-1">Estado:</span>
+                {% for est in ['TODOS', 'PENDIENTE', 'COMPLETADO', 'DEVUELTO'] %}
+                <a href="{{ url_for('intercambios_bp.index', estado=est, flujo=flujo_filtro, q=q) }}" class="btn btn-sm rounded-pill px-3 fw-bold {{ 'btn-dark' if estado_filtro == est else 'btn-light border text-secondary' }}">
+                    {{ est|capitalize }}
+                </a>
+                {% endfor %}
+                <span class="vr mx-1"></span>
+                <span class="small fw-bold text-muted me-1">Flujo:</span>
+                {% for fl, lbl in [('TODOS', 'Todos'), ('SALIDA_PRIMERO', 'Salida Primero'), ('ENTRADA_PRIMERO', 'Entrada Primero')] %}
+                <a href="{{ url_for('intercambios_bp.index', estado=estado_filtro, flujo=fl, q=q) }}" class="btn btn-sm rounded-pill px-3 fw-bold {{ 'btn-warning text-dark' if flujo_filtro == fl else 'btn-light border text-secondary' }}">
+                    {{ lbl }}
+                </a>
+                {% endfor %}
+            </div>
+            <form method="GET" action="{{ url_for('intercambios_bp.index') }}" class="d-flex gap-2" style="min-width: 260px;">
+                <input type="hidden" name="estado" value="{{ estado_filtro }}">
+                <input type="hidden" name="flujo" value="{{ flujo_filtro }}">
+                <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm rounded-pill px-3" placeholder="Buscar aliado, IMEI o modelo...">
+                <button type="submit" class="btn btn-sm btn-dark rounded-pill px-3"><i class="fa-solid fa-magnifying-glass"></i></button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tabla Principal -->
+    <div class="card card-custom p-0 overflow-hidden mb-4">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light">
+                    <tr class="small text-uppercase text-muted">
+                        <th class="ps-4"># / Fecha</th>
+                        <th>Flujo</th>
+                        <th>Aliado Comercial</th>
+                        <th>Sede</th>
+                        <th>Equipo que Sale</th>
+                        <th>Equipo que Entra</th>
+                        <th class="text-center">Estado</th>
+                        <th class="pe-4 text-center">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ex in intercambios %}
+                    <tr>
+                        <td class="ps-4">
+                            <div class="fw-bold font-monospace">#{{ ex.id }}</div>
+                            <small class="text-muted">{{ ex.fecha_salida.strftime('%d/%m/%Y %H:%M') if ex.fecha_salida else '' }}</small>
+                            <div class="extra-small text-muted" style="font-size: 0.72rem;">Reg: {{ ex.usuario.nombre if ex.usuario else '-' }}</div>
+                        </td>
+                        <td>
+                            {% if ex.tipo_flujo == 'SALIDA_PRIMERO' %}
+                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2.5 py-1 fw-bold">Salida Primero</span>
+                            {% else %}
+                            <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill px-2.5 py-1 fw-bold">Entrada Primero</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="fw-bold text-dark">{{ ex.partner.nombre if ex.partner else '-' }}</div>
+                            {% if ex.partner and ex.partner.contacto %}
+                            <small class="text-muted"><i class="fa-solid fa-phone me-1"></i>{{ ex.partner.contacto }}</small>
+                            {% endif %}
+                        </td>
+                        <td><span class="badge bg-dark rounded-pill">{{ ex.branch_id }}</span></td>
+                        <td>
+                            {% if ex.modelo_salida or ex.imei_salida %}
+                            <div class="fw-semibold small text-dark">{{ ex.modelo_salida }}</div>
+                            <div class="font-monospace text-muted" style="font-size: 0.75rem;">IMEI: {{ ex.imei_salida }}</div>
+                            {% else %}
+                            <span class="badge bg-light text-muted border">Por entregar</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if ex.modelo_entrada or ex.imei1_entrada %}
+                            <div class="fw-semibold small text-dark">{{ ex.marca_entrada }} {{ ex.modelo_entrada }} {{ ex.memoria_entrada or '' }}</div>
+                            <div class="font-monospace text-muted" style="font-size: 0.75rem;">IMEI: {{ ex.imei1_entrada }}</div>
+                            {% else %}
+                            <span class="badge bg-light text-muted border">Por recibir</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            {% if ex.estado == 'PENDIENTE' %}
+                            <span class="badge bg-warning text-dark rounded-pill px-3 py-1 fw-bold">PENDIENTE</span>
+                            {% elif ex.estado == 'COMPLETADO' %}
+                            <span class="badge bg-success rounded-pill px-3 py-1 fw-bold">COMPLETADO</span>
+                            {% else %}
+                            <span class="badge bg-secondary rounded-pill px-3 py-1 fw-bold">DEVUELTO</span>
+                            {% endif %}
+                            {% if ex.resolved_by %}
+                            <div class="text-muted mt-1" style="font-size: 0.7rem;">Por: {{ ex.resolved_by.nombre }}</div>
+                            {% endif %}
+                        </td>
+                        <td class="pe-4 text-center text-nowrap">
+                            {% if ex.estado == 'PENDIENTE' %}
+                                {% if ex.tipo_flujo == 'SALIDA_PRIMERO' %}
+                                <button type="button" class="btn btn-sm btn-success rounded-pill px-3 fw-bold" data-bs-toggle="modal" data-bs-target="#modalCompletarSalida{{ ex.id }}">
+                                    <i class="fa-solid fa-check me-1"></i> Recibir Cambio
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-bold" data-bs-toggle="modal" data-bs-target="#modalDevolverSalida{{ ex.id }}">
+                                    <i class="fa-solid fa-rotate-left me-1"></i> Devolver
+                                </button>
+                                {% else %}
+                                <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold" data-bs-toggle="modal" data-bs-target="#modalCompletarEntrada{{ ex.id }}">
+                                    <i class="fa-solid fa-mobile-screen me-1"></i> Dar Celular en Cambio
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-bold" data-bs-toggle="modal" data-bs-target="#modalCancelarEntrada{{ ex.id }}">
+                                    <i class="fa-solid fa-xmark me-1"></i> Cancelar
+                                </button>
+                                {% endif %}
+                            {% else %}
+                            <span class="text-muted small">{{ ex.fecha_resolucion.strftime('%d/%m/%Y') if ex.fecha_resolucion else 'Cerrado' }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center py-5 text-muted">
+                            <i class="fa-solid fa-arrows-rotate fs-1 mb-2 opacity-25"></i>
+                            <p class="mb-0">No hay cambios con aliados registrados con estos filtros.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Bitácora de Auditoría -->
+    <div class="card card-custom p-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="fw-bold m-0"><i class="fa-solid fa-clipboard-list text-warning me-2"></i>Bitácora de Auditoría Reciente</h6>
+            <span class="small text-muted">Últimos {{ auditorias|length }} movimientos</span>
+        </div>
+        <div class="table-responsive" style="max-height: 240px;">
+            <table class="table table-sm align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Cambio</th>
+                        <th>Acción</th>
+                        <th>Sede</th>
+                        <th>Usuario</th>
+                        <th>Detalle</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for au in auditorias %}
+                    <tr>
+                        <td class="text-nowrap text-muted">{{ au.fecha.strftime('%d/%m/%Y %H:%M') }}</td>
+                        <td class="font-monospace fw-bold">#{{ au.exchange_id }}</td>
+                        <td><span class="badge bg-light text-dark border">{{ au.accion }}</span></td>
+                        <td>{{ au.branch_id }}</td>
+                        <td>{{ au.usuario.nombre if au.usuario else '-' }}</td>
+                        <td>{{ au.detalle }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" class="text-center text-muted py-3">Sin registros de auditoría aún.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modales de Resolución por Fila -->
+{% for ex in intercambios if ex.estado == 'PENDIENTE' %}
+    {% if ex.tipo_flujo == 'SALIDA_PRIMERO' %}
+    <!-- Completar Salida Primero (Recibir equipo a cambio) -->
+    <div class="modal fade" id="modalCompletarSalida{{ ex.id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header bg-dark text-white border-0 py-3 px-4">
+                    <h5 class="modal-title fw-bold"><i class="fa-solid fa-circle-check text-success me-2"></i>Recibir Equipo a Cambio (#{{ ex.id }} · {{ ex.partner.nombre }})</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST" action="{{ url_for('intercambios_bp.completar_salida_primero', id=ex.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="modal-body p-4">
+                        <div class="alert alert-light border small mb-3">
+                            <strong>Equipo entregado:</strong> {{ ex.modelo_salida }} · <span class="font-monospace">IMEI: {{ ex.imei_salida }}</span>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-4"><label class="form-label small fw-bold">Marca *</label><input type="text" name="marca_entrada" class="form-control" required placeholder="Ej: APPLE"></div>
+                            <div class="col-md-4"><label class="form-label small fw-bold">Modelo *</label><input type="text" name="modelo_entrada" class="form-control" required placeholder="Ej: iPhone 15 Pro"></div>
+                            <div class="col-md-4"><label class="form-label small fw-bold">Capacidad</label><input type="text" name="memoria_entrada" class="form-control" placeholder="Ej: 128GB"></div>
+                            <div class="col-md-4"><label class="form-label small fw-bold">Color</label><input type="text" name="color_entrada" class="form-control" placeholder="Ej: Negro"></div>
+                            <div class="col-md-4"><label class="form-label small fw-bold">IMEI 1 *</label><input type="text" name="imei1_entrada" class="form-control font-monospace" required></div>
+                            <div class="col-md-4"><label class="form-label small fw-bold">IMEI 2</label><input type="text" name="imei2_entrada" class="form-control font-monospace"></div>
+                            <div class="col-md-3"><label class="form-label small fw-bold">Costo ($)</label><input type="number" name="costo_entrada" class="form-control" min="0" value="0" required></div>
+                            <div class="col-md-3"><label class="form-label small fw-bold">P. Mínimo ($)</label><input type="number" name="precio_minimo_entrada" class="form-control" min="0" value="0" required></div>
+                            <div class="col-md-3"><label class="form-label small fw-bold">P. Sugerido ($)</label><input type="number" name="precio_sugerido_entrada" class="form-control" min="0" value="0" required></div>
+                            <div class="col-md-3">
+                                <label class="form-label small fw-bold">Sede Destino *</label>
+                                <select name="sede_destino" class="form-select fw-semibold">
+                                    {% for s in sedes %}
+                                    <option value="{{ s }}" {% if s == ex.branch_id %}selected{% endif %}>{{ s }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-12"><label class="form-label small fw-bold">Observación</label><input type="text" name="observacion_resolucion" class="form-control" placeholder="Notas del equipo recibido..."></div>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light border-0">
+                        <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-success rounded-pill px-4 fw-bold">Completar Cambio e Ingresar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Devolver Salida Primero -->
+    <div class="modal fade" id="modalDevolverSalida{{ ex.id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header bg-danger bg-opacity-10 border-0">
+                    <h5 class="modal-title fw-bold text-danger"><i class="fa-solid fa-rotate-left me-2"></i>Devolver Equipo (#{{ ex.id }})</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST" action="{{ url_for('intercambios_bp.devolver_salida_primero', id=ex.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="modal-body p-4">
+                        <p class="small">Se restaurará +1 unidad de <strong>{{ ex.modelo_salida }}</strong> en <strong>{{ ex.branch_id }}</strong> y se marcará como <strong>DEVUELTO</strong>.</p>
+                        <label class="form-label small fw-bold">Observación</label>
+                        <input type="text" name="observacion_resolucion" class="form-control" placeholder="Motivo de devolución...">
+                    </div>
+                    <div class="modal-footer bg-light border-0">
+                        <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-danger rounded-pill px-4 fw-bold">Confirmar Devolución</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <!-- Completar Entrada Primero (Dar celular en cambio) -->
+    <div class="modal fade" id="modalCompletarEntrada{{ ex.id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header bg-dark text-white border-0">
+                    <h5 class="modal-title fw-bold"><i class="fa-solid fa-mobile-screen text-warning me-2"></i>Dar Celular en Cambio (#{{ ex.id }})</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST" action="{{ url_for('intercambios_bp.completar_entrada_primero', id=ex.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="modal-body p-4">
+                        <div class="alert alert-light border small mb-3">
+                            <strong>Recibido de {{ ex.partner.nombre }}:</strong> {{ ex.marca_entrada }} {{ ex.modelo_entrada }} (<span class="font-monospace">{{ ex.imei1_entrada }}</span>)
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Equipo que entregas a cambio *</label>
+                            <select name="product_salida_id" class="form-select" required>
+                                <option value="">-- Seleccionar equipo disponible --</option>
+                                {% for eq in equipos_disponibles %}
+                                <option value="{{ eq.id }}">[{{ eq.sede }}] {{ eq.nombre }} (IMEI: {{ eq.imei or eq.sku }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label small fw-bold">Observación</label>
+                            <input type="text" name="observacion_resolucion" class="form-control" placeholder="Notas de entrega...">
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light border-0">
+                        <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">Entregar y Completar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cancelar Entrada Primero -->
+    <div class="modal fade" id="modalCancelarEntrada{{ ex.id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header bg-danger bg-opacity-10 border-0">
+                    <h5 class="modal-title fw-bold text-danger"><i class="fa-solid fa-xmark me-2"></i>Cancelar Entrada (#{{ ex.id }})</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST" action="{{ url_for('intercambios_bp.cancelar_entrada_primero', id=ex.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="modal-body p-4">
+                        <p class="small">Se descontará -1 unidad de <strong>{{ ex.marca_entrada }} {{ ex.modelo_entrada }}</strong> (validando que no se haya vendido) y se marcará como <strong>DEVUELTO</strong>.</p>
+                        <label class="form-label small fw-bold">Observación</label>
+                        <input type="text" name="observacion_resolucion" class="form-control" placeholder="Motivo de cancelación...">
+                    </div>
+                    <div class="modal-footer bg-light border-0">
+                        <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Volver</button>
+                        <button type="submit" class="btn btn-danger rounded-pill px-4 fw-bold">Confirmar Cancelación</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+{% endfor %}
+
+<!-- Modal Nuevo Cambio (Salida Primero) -->
+<div class="modal fade" id="modalSalidaPrimero" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-dark text-white border-0">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-arrow-up-right-from-square text-warning me-2"></i>Nuevo Cambio (Salida Primero)</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('intercambios_bp.registrar_salida_primero') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Aliado Comercial *</label>
+                        <select name="partner_id" class="form-select select-aliado-intercambio" required>
+                            <option value="">-- Seleccionar aliado --</option>
+                            {% for p in partners %}
+                            <option value="{{ p.id }}">{{ p.nombre }}{% if p.contacto %} ({{ p.contacto }}){% endif %}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Equipo que Sale de Inventario *</label>
+                        <select name="product_salida_id" class="form-select" required>
+                            <option value="">-- Seleccionar equipo con stock --</option>
+                            {% for eq in equipos_disponibles %}
+                            <option value="{{ eq.id }}">[{{ eq.sede }}] {{ eq.nombre }} (IMEI: {{ eq.imei or eq.sku }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Asesor (Opcional)</label>
+                        <select name="asesor_id" class="form-select">
+                            <option value="">-- Ninguno --</option>
+                            {% for a in asesores %}
+                            <option value="{{ a.id }}">{{ a.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label small fw-bold">Motivo / Observación</label>
+                        <textarea name="motivo_salida" rows="2" class="form-control" placeholder="Ej: Cambio por capacidad o referencia..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-0">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-warning text-dark rounded-pill px-4 fw-bold">Registrar Salida</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Recibir Equipo Primero (Entrada Primero) -->
+<div class="modal fade" id="modalEntradaPrimero" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-dark text-white border-0">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-arrow-down-to-line text-warning me-2"></i>Recibir Equipo Primero (Entrada Primero)</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('intercambios_bp.registrar_entrada_primero') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Aliado Comercial *</label>
+                            <select name="partner_id" class="form-select select-aliado-intercambio" required>
+                                <option value="">-- Seleccionar aliado --</option>
+                                {% for p in partners %}
+                                <option value="{{ p.id }}">{{ p.nombre }}{% if p.contacto %} ({{ p.contacto }}){% endif %}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold">Sede Destino *</label>
+                            <select name="sede_destino" class="form-select fw-semibold">
+                                {% for s in sedes %}
+                                <option value="{{ s }}" {% if s == sede_operativa %}selected{% endif %}>{{ s }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold">Asesor (Opcional)</label>
+                            <select name="asesor_id" class="form-select">
+                                <option value="">-- Ninguno --</option>
+                                {% for a in asesores %}
+                                <option value="{{ a.id }}">{{ a.nombre }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4"><label class="form-label small fw-bold">Marca *</label><input type="text" name="marca_entrada" class="form-control" required placeholder="Ej: APPLE"></div>
+                        <div class="col-md-4"><label class="form-label small fw-bold">Modelo *</label><input type="text" name="modelo_entrada" class="form-control" required placeholder="Ej: iPhone 14"></div>
+                        <div class="col-md-4"><label class="form-label small fw-bold">Capacidad</label><input type="text" name="memoria_entrada" class="form-control" placeholder="Ej: 128GB"></div>
+                        <div class="col-md-4"><label class="form-label small fw-bold">Color</label><input type="text" name="color_entrada" class="form-control" placeholder="Ej: Azul"></div>
+                        <div class="col-md-4"><label class="form-label small fw-bold">IMEI 1 *</label><input type="text" name="imei1_entrada" class="form-control font-monospace" required></div>
+                        <div class="col-md-4"><label class="form-label small fw-bold">IMEI 2</label><input type="text" name="imei2_entrada" class="form-control font-monospace"></div>
+                        <div class="col-md-4"><label class="form-label small fw-bold">Costo ($)</label><input type="number" name="costo_entrada" class="form-control" min="0" value="0" required></div>
+                        <div class="col-md-4"><label class="form-label small fw-bold">P. Mínimo ($)</label><input type="number" name="precio_minimo_entrada" class="form-control" min="0" value="0" required></div>
+                        <div class="col-md-4"><label class="form-label small fw-bold">P. Sugerido ($)</label><input type="number" name="precio_sugerido_entrada" class="form-control" min="0" value="0" required></div>
+                        <div class="col-12"><label class="form-label small fw-bold">Motivo / Notas</label><input type="text" name="motivo_salida" class="form-control" placeholder="Observaciones iniciales..."></div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-0">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-dark rounded-pill px-4 fw-bold">Registrar Entrada</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Crear Aliado Rápido -->
+<div class="modal fade" id="modalCrearAliado" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-light border-0">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-user-plus text-warning me-2"></i>Crear Aliado Comercial</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="formCrearAliadoRapido" method="POST" action="{{ url_for('intercambios_bp.crear_aliado') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body p-4">
+                    <div class="mb-3"><label class="form-label small fw-bold">Nombre / Local *</label><input type="text" name="nombre" id="aliadoNombreInput" class="form-control" required placeholder="Ej: Celulares Centro"></div>
+                    <div class="mb-3"><label class="form-label small fw-bold">Contacto (Teléfono / WhatsApp)</label><input type="text" name="contacto" id="aliadoContactoInput" class="form-control" placeholder="Ej: 300 123 4567"></div>
+                    <div class="mb-3"><label class="form-label small fw-bold">Documento / NIT</label><input type="text" name="documento_o_nit" id="aliadoDocInput" class="form-control"></div>
+                    <div><label class="form-label small fw-bold">Dirección</label><input type="text" name="direccion" id="aliadoDirInput" class="form-control"></div>
+                </div>
+                <div class="modal-footer bg-light border-0">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-warning text-dark rounded-pill px-4 fw-bold">Guardar Aliado</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('formCrearAliadoRapido')?.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const form = e.target;
+    const payload = {
+        nombre: document.getElementById('aliadoNombreInput').value.trim(),
+        contacto: document.getElementById('aliadoContactoInput').value.trim(),
+        documento_o_nit: document.getElementById('aliadoDocInput').value.trim(),
+        direccion: document.getElementById('aliadoDirInput').value.trim(),
+    };
+    try {
+        const res = await fetch(form.action, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': form.querySelector('input[name="csrf_token"]').value
+            },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+            document.querySelectorAll('.select-aliado-intercambio').forEach(sel => {
+                const opt = document.createElement('option');
+                opt.value = data.partner.id;
+                opt.textContent = data.partner.nombre + (data.partner.contacto ? ` (${data.partner.contacto})` : '');
+                sel.appendChild(opt);
+                sel.value = data.partner.id;
+            });
+            bootstrap.Modal.getInstance(document.getElementById('modalCrearAliado'))?.hide();
+            form.reset();
+        } else {
+            alert(data.error || 'No se pudo crear el aliado.');
+        }
+    } catch (err) {
+        form.submit();
+    }
+});
+</script>
+{% endblock %}
