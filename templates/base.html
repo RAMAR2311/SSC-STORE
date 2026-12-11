@@ -598,6 +598,70 @@
             color: var(--sb-text-muted);
             padding: 0.55rem 0.7rem 0.25rem;
         }
+        .ssc-sidebar-search-wrap {
+            padding: 0.75rem 0.9rem 0.45rem;
+            border-bottom: 1px solid var(--sb-border, rgba(148, 163, 184, 0.18));
+            background: var(--sb-bg);
+            flex-shrink: 0;
+        }
+        .ssc-sidebar-search-box {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .ssc-sidebar-search-box .ssc-search-icon {
+            position: absolute;
+            left: 0.8rem;
+            color: var(--sb-text-muted);
+            font-size: 0.85rem;
+            pointer-events: none;
+        }
+        .ssc-sidebar-search-input {
+            width: 100%;
+            height: 38px;
+            padding: 0.35rem 2rem 0.35rem 2.2rem;
+            border-radius: 10px;
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            background: rgba(148, 163, 184, 0.08);
+            color: var(--sb-text);
+            font-size: 0.86rem;
+            font-weight: 500;
+            outline: none;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+        .ssc-sidebar-search-input::placeholder {
+            color: var(--sb-text-muted);
+        }
+        .ssc-sidebar-search-input:focus {
+            border-color: #FFB300;
+            box-shadow: 0 0 0 3px rgba(255, 179, 0, 0.18);
+        }
+        .ssc-sidebar-search-clear {
+            position: absolute;
+            right: 0.45rem;
+            border: none;
+            background: transparent;
+            color: var(--sb-text-muted);
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        .ssc-sidebar-search-clear:hover {
+            color: var(--sb-text);
+            background: rgba(148, 163, 184, 0.16);
+        }
+        .ssc-sidebar-empty {
+            display: none;
+            text-align: center;
+            padding: 1.5rem 0.75rem;
+            color: var(--sb-text-muted);
+            font-size: 0.85rem;
+        }
 
         /* Enlaces Principales del Sidebar */
         .offcanvas-body .nav-link {
@@ -1434,7 +1498,20 @@
             <button type="button" class="btn-close shadow-none" data-bs-dismiss="offcanvas" aria-label="Close"></button>
         </div>
         <div class="offcanvas-body">
+            <div class="ssc-sidebar-search-wrap">
+                <div class="ssc-sidebar-search-box">
+                    <i class="fa-solid fa-magnifying-glass ssc-search-icon"></i>
+                    <input type="text" id="sidebarModuleSearch" class="ssc-sidebar-search-input" placeholder="Buscar módulo..." autocomplete="off" aria-label="Buscar módulo">
+                    <button type="button" id="sidebarSearchClear" class="ssc-sidebar-search-clear" title="Limpiar búsqueda" aria-label="Limpiar búsqueda">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
             <div class="ssc-sidebar-scroll">
+                <div id="sidebarSearchEmpty" class="ssc-sidebar-empty">
+                    <i class="fa-regular fa-folder-open d-block fs-4 mb-2 opacity-50"></i>
+                    No se encontraron módulos
+                </div>
                 <ul class="navbar-nav w-100 gap-1">
                     {% if current_user.rol == 'admin' %}
                         <li class="ssc-sidebar-section-label">Principal</li>
@@ -1961,9 +2038,124 @@
             });
         }
 
+        function normalizeSidebarText(txt) {
+            return (txt || '')
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .trim();
+        }
+
+        function initSidebarSearch() {
+            const input = document.getElementById('sidebarModuleSearch');
+            const clearBtn = document.getElementById('sidebarSearchClear');
+            const emptyMsg = document.getElementById('sidebarSearchEmpty');
+            const navList = document.querySelector('#offcanvasNavbar .navbar-nav');
+            if (!input || !navList) return;
+
+            const topItems = Array.from(navList.children);
+
+            function applyFilter() {
+                const q = normalizeSidebarText(input.value);
+                if (clearBtn) clearBtn.style.display = q ? 'flex' : 'none';
+
+                if (!q) {
+                    topItems.forEach(el => {
+                        el.style.display = '';
+                        if (el.classList.contains('nav-item')) {
+                            const collapseEl = el.querySelector('.collapse');
+                            if (collapseEl) {
+                                const hasActive = collapseEl.querySelector('.ssc-nav-active');
+                                collapseEl.classList.toggle('show', Boolean(hasActive));
+                                collapseEl.querySelectorAll('.nav-item').forEach(sub => {
+                                    sub.style.display = '';
+                                });
+                            }
+                        }
+                    });
+                    if (emptyMsg) emptyMsg.style.display = 'none';
+                    return;
+                }
+
+                let visibleCount = 0;
+                // Primero evaluamos cada nav-item
+                topItems.forEach(el => {
+                    if (!el.classList.contains('nav-item')) return;
+                    const collapseEl = el.querySelector('.collapse');
+                    if (collapseEl) {
+                        const parentLabelEl = el.querySelector(':scope > .nav-link .ssc-nav-label');
+                        const parentMatch = normalizeSidebarText(parentLabelEl ? parentLabelEl.textContent : '').includes(q);
+                        const subItems = Array.from(collapseEl.querySelectorAll('.ssc-submenu > .nav-item'));
+                        let anySubMatch = false;
+                        subItems.forEach(sub => {
+                            const subMatch = parentMatch || normalizeSidebarText(sub.textContent).includes(q);
+                            sub.style.display = subMatch ? '' : 'none';
+                            if (subMatch) anySubMatch = true;
+                        });
+                        if (anySubMatch) {
+                            el.style.display = '';
+                            collapseEl.classList.add('show');
+                            visibleCount++;
+                        } else {
+                            el.style.display = 'none';
+                            collapseEl.classList.remove('show');
+                        }
+                    } else {
+                        const match = normalizeSidebarText(el.textContent).includes(q);
+                        el.style.display = match ? '' : 'none';
+                        if (match) visibleCount++;
+                    }
+                });
+
+                // Ocultar encabezados de sección que no tengan ítems visibles debajo
+                let currentLabel = null;
+                let sectionHasVisible = false;
+                topItems.forEach(el => {
+                    if (el.classList.contains('ssc-sidebar-section-label')) {
+                        if (currentLabel) {
+                            currentLabel.style.display = sectionHasVisible ? '' : 'none';
+                        }
+                        currentLabel = el;
+                        sectionHasVisible = false;
+                    } else if (el.classList.contains('nav-item') && el.style.display !== 'none') {
+                        sectionHasVisible = true;
+                    }
+                });
+                if (currentLabel) {
+                    currentLabel.style.display = sectionHasVisible ? '' : 'none';
+                }
+
+                if (emptyMsg) emptyMsg.style.display = visibleCount === 0 ? 'block' : 'none';
+            }
+
+            input.addEventListener('input', applyFilter);
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && input.value) {
+                    e.stopPropagation();
+                    input.value = '';
+                    applyFilter();
+                }
+            });
+            if (clearBtn) {
+                clearBtn.addEventListener('click', () => {
+                    input.value = '';
+                    applyFilter();
+                    input.focus();
+                });
+            }
+
+            const offcanvasEl = document.getElementById('offcanvasNavbar');
+            if (offcanvasEl) {
+                offcanvasEl.addEventListener('shown.bs.offcanvas', () => {
+                    input.focus();
+                });
+            }
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             syncThemeButton();
             syncActiveSidebarLink();
+            initSidebarSearch();
         });
     </script>
 
