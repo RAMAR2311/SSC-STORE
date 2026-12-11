@@ -415,41 +415,26 @@
             </div>
 
             <!-- Selector de Socio / Destino de Ganancia -->
-            <div class="mb-3 p-2.5 rounded-3 border bg-light bg-opacity-75">
-                <div class="d-flex justify-content-between align-items-center mb-1.5">
-                    <label class="form-label fw-bold text-dark mb-0" style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.4px;">
-                        <i class="fa-solid fa-handshake me-1 text-warning"></i> Ganancia / Venta para:
+            <div class="mb-3 p-3 rounded-4 border bg-light bg-opacity-75 shadow-sm">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="form-label fw-bold text-dark mb-0" style="font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.5px;">
+                        <i class="fa-solid fa-handshake me-1.5 text-warning"></i> Ganancia para
                     </label>
-                    <span class="badge rounded-pill bg-dark text-white" id="badge_socio_activo" style="font-size: 0.68rem;">100% Local</span>
+                    <span class="badge rounded-pill bg-dark text-white px-2.5 py-1" id="badge_socio_activo" style="font-size: 0.7rem;">🏢 Local</span>
                 </div>
                 <input type="hidden" id="destino_ganancia_input" value="LOCAL">
-                <div class="btn-group w-100" role="group" aria-label="Destino de ganancia">
-                    <button type="button" class="btn btn-sm btn-dark fw-bold socio-dest-btn" data-destino="LOCAL" onclick="seleccionarDestinoSocio('LOCAL')">
-                        🏢 Local
-                    </button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary fw-bold socio-dest-btn" data-destino="SANTIAGO" onclick="seleccionarDestinoSocio('SANTIAGO')">
-                        👤 Santiago
-                    </button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary fw-bold socio-dest-btn" data-destino="DIVIDIDA" onclick="seleccionarDestinoSocio('DIVIDIDA')">
-                        ⚖️ Dividir
-                    </button>
-                </div>
-                <div id="socio_dividir_box" class="mt-2 pt-2 border-top" style="display: none;">
-                    <div class="row g-2 align-items-center">
-                        <div class="col-6">
-                            <label class="form-label mb-0 text-muted fw-bold" style="font-size: 0.68rem;">% Local</label>
-                            <div class="input-group input-group-sm">
-                                <input type="number" id="pct_local_input" class="form-control fw-bold text-center" min="0" max="100" step="1" value="50" oninput="syncPorcentajeSocio()">
-                                <span class="input-group-text">%</span>
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label mb-0 text-muted fw-bold" style="font-size: 0.68rem;">% Santiago</label>
-                            <div class="input-group input-group-sm">
-                                <input type="number" id="pct_santiago_input" class="form-control fw-bold text-center bg-white" value="50" readonly>
-                                <span class="input-group-text">%</span>
-                            </div>
-                        </div>
+                <div class="row g-2" role="group" aria-label="Destino de ganancia">
+                    <div class="col-6">
+                        <button type="button" class="btn w-100 py-2 rounded-3 fw-bold socio-dest-btn d-flex align-items-center justify-content-center gap-2 shadow-sm btn-dark text-white" data-destino="LOCAL" onclick="seleccionarDestinoSocio('LOCAL')" style="transition: all 0.18s ease;">
+                            <i class="fa-solid fa-store"></i>
+                            <span>Local</span>
+                        </button>
+                    </div>
+                    <div class="col-6">
+                        <button type="button" class="btn w-100 py-2 rounded-3 fw-bold socio-dest-btn d-flex align-items-center justify-content-center gap-2 btn-white bg-white border text-secondary" data-destino="SANTIAGO" onclick="seleccionarDestinoSocio('SANTIAGO')" style="transition: all 0.18s ease;">
+                            <i class="fa-solid fa-user"></i>
+                            <span>Santiago</span>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -2290,68 +2275,35 @@
 
 
     function seleccionarDestinoSocio(destino) {
-        const dest = (destino || 'LOCAL').toUpperCase();
+        const dest = (destino === 'SANTIAGO') ? 'SANTIAGO' : 'LOCAL';
         const inputDest = document.getElementById('destino_ganancia_input');
         if (inputDest) inputDest.value = dest;
 
         document.querySelectorAll('.socio-dest-btn').forEach(btn => {
-            const active = btn.dataset.destino === dest;
-            btn.classList.toggle('btn-dark', active);
-            btn.classList.toggle('btn-outline-secondary', !active);
+            const isTarget = btn.dataset.destino === dest;
+            btn.classList.remove('btn-dark', 'btn-primary', 'text-white', 'shadow-sm', 'btn-white', 'bg-white', 'border', 'text-secondary');
+            if (isTarget) {
+                btn.classList.add(dest === 'SANTIAGO' ? 'btn-primary' : 'btn-dark', 'text-white', 'shadow-sm');
+            } else {
+                btn.classList.add('btn-white', 'bg-white', 'border', 'text-secondary');
+            }
         });
 
-        const divBox = document.getElementById('socio_dividir_box');
-        if (divBox) divBox.style.display = (dest === 'DIVIDIDA') ? 'block' : 'none';
-        if (dest === 'DIVIDIDA') {
-            const pctInput = document.getElementById('pct_local_input');
-            if (pctInput && (!pctInput.value || parseFloat(pctInput.value) === 100 || parseFloat(pctInput.value) === 0)) {
-                pctInput.value = 50;
-            }
-        }
-        syncPorcentajeSocio();
-    }
-
-    function syncPorcentajeSocio() {
-        const dest = (document.getElementById('destino_ganancia_input')?.value || 'LOCAL').toUpperCase();
         const badge = document.getElementById('badge_socio_activo');
-        const pctLocalEl = document.getElementById('pct_local_input');
-        const pctSanEl = document.getElementById('pct_santiago_input');
-
-        if (dest === 'LOCAL') {
-            if (badge) {
-                badge.textContent = '100% Local';
-                badge.className = 'badge rounded-pill bg-dark text-white';
-            }
-            return;
-        }
-        if (dest === 'SANTIAGO') {
-            if (badge) {
-                badge.textContent = '100% Santiago';
-                badge.className = 'badge rounded-pill bg-primary text-white';
-            }
-            return;
-        }
-        let pLoc = parseFloat(pctLocalEl ? pctLocalEl.value : '50');
-        if (isNaN(pLoc) || pLoc < 0) pLoc = 0;
-        if (pLoc > 100) pLoc = 100;
-        const pSan = Math.round((100 - pLoc) * 100) / 100;
-        if (pctSanEl) pctSanEl.value = pSan;
         if (badge) {
-            badge.textContent = `${pLoc}% Local / ${pSan}% Santiago`;
-            badge.className = 'badge rounded-pill bg-warning text-dark';
+            if (dest === 'SANTIAGO') {
+                badge.textContent = '👤 Santiago';
+                badge.className = 'badge rounded-pill bg-primary text-white px-2.5 py-1';
+            } else {
+                badge.textContent = '🏢 Local';
+                badge.className = 'badge rounded-pill bg-dark text-white px-2.5 py-1';
+            }
         }
     }
 
     function obtenerDestinoSocioPayload() {
-        const dest = (document.getElementById('destino_ganancia_input')?.value || 'LOCAL').toUpperCase();
-        let pctLocal = 100;
-        if (dest === 'SANTIAGO') {
-            pctLocal = 0;
-        } else if (dest === 'DIVIDIDA') {
-            const v = parseFloat(document.getElementById('pct_local_input')?.value || '50');
-            pctLocal = isNaN(v) ? 50 : Math.max(0, Math.min(100, v));
-        }
-        return { destino_ganancia: dest, porcentaje_local: pctLocal };
+        const dest = (document.getElementById('destino_ganancia_input')?.value === 'SANTIAGO') ? 'SANTIAGO' : 'LOCAL';
+        return { destino_ganancia: dest, porcentaje_local: dest === 'SANTIAGO' ? 0 : 100 };
     }
 
     async function procesarPagoGlobal(datosCliente = null) {

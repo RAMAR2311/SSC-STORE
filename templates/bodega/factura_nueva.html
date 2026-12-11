@@ -81,16 +81,11 @@
                             </button>
                         </div>
                         <div class="col-md-5 mt-2">
-                            <label class="form-label fw-bold text-dark small mb-1"><i class="fa-solid fa-handshake text-warning me-1"></i> Ganancia / Venta para:</label>
-                            <select name="destino_ganancia" class="form-select bg-white border-0 shadow-sm fw-bold" onchange="document.getElementById('pctDivBodegaWrap').style.display = this.value === 'DIVIDIDA' ? 'block' : 'none';">
-                                <option value="LOCAL" selected>🏢 Local (100%)</option>
-                                <option value="SANTIAGO">👤 Santiago (100%)</option>
-                                <option value="DIVIDIDA">⚖️ Dividida (% Local / Santiago)</option>
+                            <label class="form-label fw-bold text-dark small mb-1"><i class="fa-solid fa-handshake text-warning me-1"></i> Ganancia para:</label>
+                            <select name="destino_ganancia" class="form-select bg-white border-0 shadow-sm fw-bold">
+                                <option value="LOCAL" selected>🏢 Local</option>
+                                <option value="SANTIAGO">👤 Santiago</option>
                             </select>
-                        </div>
-                        <div class="col-md-4 mt-2" id="pctDivBodegaWrap" style="display: none;">
-                            <label class="form-label fw-bold text-muted small mb-1">% Local (el resto Santiago)</label>
-                            <input type="number" name="porcentaje_local" class="form-control bg-white border-0 shadow-sm fw-bold" min="0" max="100" value="50">
                         </div>
                     </div>
                     <small class="text-muted mt-2 d-block"><i class="fa-solid fa-circle-info me-1"></i> Si es **De Contado**, el sistema asumirá el pago total si dejas este campo vacío.</small>

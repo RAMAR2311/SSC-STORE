@@ -486,16 +486,13 @@
                     {% set rs = venta.resumen_socio() %}
                     <td class="fw-bold text-brand-black align-middle">
                         <div>Ticket #{{ "%05d"|format(venta.id) }}</div>
-                        {% if rs.destino == 'SANTIAGO' %}
-                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill mt-1" style="font-size: 0.68rem;">👤 Santiago</span>
-                        {% elif rs.destino == 'DIVIDIDA' %}
-                            <span class="badge bg-warning bg-opacity-15 text-dark border border-warning border-opacity-50 rounded-pill mt-1" style="font-size: 0.68rem;" title="Local: ${{ rs.monto_local|cop }} | Santiago: ${{ rs.monto_santiago|cop }}">
-                                ⚖️ {{ "%.0f"|format(rs.porcentaje_local) }}/{{ "%.0f"|format(rs.porcentaje_santiago) }}
-                            </span>
-                            <div class="text-muted fw-normal" style="font-size: 0.68rem;">L: ${{ rs.monto_local|cop }} · S: ${{ rs.monto_santiago|cop }}</div>
-                        {% else %}
-                            <span class="badge bg-light text-secondary border rounded-pill mt-1" style="font-size: 0.68rem;">🏢 Local</span>
-                        {% endif %}
+                        <form method="POST" action="{{ url_for('sales_bp.cambiar_socio_venta', sale_id=venta.id) }}" class="mt-1 m-0">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <select name="destino_ganancia" onchange="this.form.submit()" class="form-select form-select-sm rounded-pill fw-bold py-0 ps-2 pe-4 border {{ 'bg-primary bg-opacity-10 text-primary border-primary' if rs.destino == 'SANTIAGO' else 'bg-light text-dark border-secondary' }}" style="font-size: 0.7rem; height: 24px; width: auto; cursor: pointer;" title="Cambiar ganancia entre Local y Santiago">
+                                <option value="LOCAL" {% if rs.destino != 'SANTIAGO' %}selected{% endif %}>🏢 Local</option>
+                                <option value="SANTIAGO" {% if rs.destino == 'SANTIAGO' %}selected{% endif %}>👤 Santiago</option>
+                            </select>
+                        </form>
                     </td>
                     <td class="align-middle text-muted"><i class="fa-regular fa-calendar text-brand-pink me-1"></i> {{ venta.fecha_venta.strftime('%Y-%m-%d a las %H:%M') }}</td>
                     <td class="align-middle fw-semibold text-brand-black">
@@ -836,21 +833,11 @@
 
                                                 <!-- Destino de Ganancia (Socio) -->
                                                 <div class="mt-3 p-2.5 rounded border bg-light">
-                                                    <label class="form-label fw-bold small text-dark mb-1"><i class="fa-solid fa-handshake text-warning me-1"></i> Ganancia / Venta para:</label>
-                                                    <select name="destino_ganancia" class="form-select form-select-sm bg-white fw-bold mb-2" onchange="document.getElementById('editPctDiv{{ venta.id }}').style.display = this.value === 'DIVIDIDA' ? 'flex' : 'none';">
-                                                        <option value="LOCAL" {% if (venta.destino_ganancia or 'LOCAL') == 'LOCAL' %}selected{% endif %}>🏢 Local (100%)</option>
-                                                        <option value="SANTIAGO" {% if venta.destino_ganancia == 'SANTIAGO' %}selected{% endif %}>👤 Santiago (100%)</option>
-                                                        <option value="DIVIDIDA" {% if venta.destino_ganancia == 'DIVIDIDA' %}selected{% endif %}>⚖️ Dividida (% Local / Santiago)</option>
+                                                    <label class="form-label fw-bold small text-dark mb-1"><i class="fa-solid fa-handshake text-warning me-1"></i> Ganancia para:</label>
+                                                    <select name="destino_ganancia" class="form-select form-select-sm bg-white fw-bold">
+                                                        <option value="LOCAL" {% if venta.destino_ganancia != 'SANTIAGO' %}selected{% endif %}>🏢 Local</option>
+                                                        <option value="SANTIAGO" {% if venta.destino_ganancia == 'SANTIAGO' %}selected{% endif %}>👤 Santiago</option>
                                                     </select>
-                                                    <div id="editPctDiv{{ venta.id }}" class="row g-2 align-items-center" style="display: {{ 'flex' if venta.destino_ganancia == 'DIVIDIDA' else 'none' }};">
-                                                        <div class="col-6">
-                                                            <label class="small text-muted fw-bold mb-0">% Local</label>
-                                                            <input type="number" name="porcentaje_local" class="form-control form-control-sm bg-white fw-bold text-center" min="0" max="100" value="{{ "%.0f"|format(venta.porcentaje_local or 50) if venta.destino_ganancia == 'DIVIDIDA' else 50 }}">
-                                                        </div>
-                                                        <div class="col-6">
-                                                            <small class="text-muted">El porcentaje restante se asigna automáticamente a Santiago.</small>
-                                                        </div>
-                                                    </div>
                                                 </div>
 
                                                 <!-- Total Calculado -->

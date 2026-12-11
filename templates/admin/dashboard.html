@@ -245,16 +245,30 @@
     
     <div class="d-flex align-items-center gap-2 flex-wrap">
         <div class="btn-group shadow-sm rounded-pill overflow-hidden bg-white border" role="group" aria-label="Filtro por socio">
-            <a href="{{ url_for('admin_bp.dashboard', mes=mes_filtro, socio='TODOS') }}" class="btn btn-sm fw-bold px-3 {{ 'btn-dark text-white' if socio_filtro == 'TODOS' else 'btn-light text-muted' }}">Todos</a>
-            <a href="{{ url_for('admin_bp.dashboard', mes=mes_filtro, socio='LOCAL') }}" class="btn btn-sm fw-bold px-3 {{ 'btn-dark text-white' if socio_filtro == 'LOCAL' else 'btn-light text-muted' }}">🏢 Local</a>
-            <a href="{{ url_for('admin_bp.dashboard', mes=mes_filtro, socio='SANTIAGO') }}" class="btn btn-sm fw-bold px-3 {{ 'btn-primary text-white' if socio_filtro == 'SANTIAGO' else 'btn-light text-muted' }}">👤 Santiago</a>
+            <a href="{{ url_for('admin_bp.dashboard', modo_periodo=modo_periodo, fecha=fecha_filtro, quincena=quincena_filtro, mes=mes_filtro, socio='TODOS') }}" class="btn btn-sm fw-bold px-3 {{ 'btn-dark text-white' if socio_filtro == 'TODOS' else 'btn-light text-muted' }}">Todos</a>
+            <a href="{{ url_for('admin_bp.dashboard', modo_periodo=modo_periodo, fecha=fecha_filtro, quincena=quincena_filtro, mes=mes_filtro, socio='LOCAL') }}" class="btn btn-sm fw-bold px-3 {{ 'btn-dark text-white' if socio_filtro == 'LOCAL' else 'btn-light text-muted' }}">🏢 Local</a>
+            <a href="{{ url_for('admin_bp.dashboard', modo_periodo=modo_periodo, fecha=fecha_filtro, quincena=quincena_filtro, mes=mes_filtro, socio='SANTIAGO') }}" class="btn btn-sm fw-bold px-3 {{ 'btn-primary text-white' if socio_filtro == 'SANTIAGO' else 'btn-light text-muted' }}">👤 Santiago</a>
         </div>
 
-        <form method="GET" action="{{ url_for('admin_bp.dashboard') }}" class="dashboard-header-badge d-inline-flex align-items-center m-0">
+        <form method="GET" action="{{ url_for('admin_bp.dashboard') }}" class="dashboard-header-badge d-inline-flex align-items-center gap-2 m-0 flex-wrap">
             <input type="hidden" name="socio" value="{{ socio_filtro }}">
-            <i class="fa-regular fa-calendar text-warning me-2"></i>
-            <span class="fw-bold text-muted me-2 small text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.4px;">Periodo:</span>
-            <input type="month" name="mes" class="form-control form-control-sm border-0 shadow-none bg-transparent p-0 fw-bold text-dark" style="max-width: 145px; outline: none; cursor: pointer; font-size: 0.85rem;" value="{{ mes_filtro }}" onchange="this.form.submit()">
+            <input type="hidden" name="modo_periodo" id="dashModoPeriodoInput" value="{{ modo_periodo }}">
+            <div class="btn-group btn-group-sm rounded-pill overflow-hidden border bg-light" role="group" aria-label="Tipo de periodo">
+                <button type="button" class="btn fw-bold px-2.5 {{ 'btn-warning text-dark' if modo_periodo == 'dia' else 'btn-light text-muted' }}" onclick="document.getElementById('dashModoPeriodoInput').value='dia'; this.form.submit();">Día</button>
+                <button type="button" class="btn fw-bold px-2.5 {{ 'btn-warning text-dark' if modo_periodo == 'quincena' else 'btn-light text-muted' }}" onclick="document.getElementById('dashModoPeriodoInput').value='quincena'; this.form.submit();">Quincena</button>
+                <button type="button" class="btn fw-bold px-2.5 {{ 'btn-warning text-dark' if modo_periodo == 'mes' else 'btn-light text-muted' }}" onclick="document.getElementById('dashModoPeriodoInput').value='mes'; this.form.submit();">Mes</button>
+            </div>
+            {% if modo_periodo == 'dia' %}
+                <input type="date" name="fecha" class="form-control form-control-sm border-0 shadow-none bg-transparent p-0 fw-bold text-dark" style="max-width: 140px; cursor: pointer; font-size: 0.85rem;" value="{{ fecha_filtro }}" onchange="this.form.submit()">
+            {% elif modo_periodo == 'quincena' %}
+                <select name="quincena" class="form-select form-select-sm border-0 shadow-none bg-transparent py-0 fw-bold text-dark" style="width: auto; cursor: pointer; font-size: 0.85rem;" onchange="this.form.submit()">
+                    <option value="1" {% if quincena_filtro == '1' %}selected{% endif %}>1ª Quincena (1-15)</option>
+                    <option value="2" {% if quincena_filtro == '2' %}selected{% endif %}>2ª Quincena (16-Fin)</option>
+                </select>
+                <input type="month" name="mes" class="form-control form-control-sm border-0 shadow-none bg-transparent p-0 fw-bold text-dark" style="max-width: 135px; cursor: pointer; font-size: 0.85rem;" value="{{ mes_filtro }}" onchange="this.form.submit()">
+            {% else %}
+                <input type="month" name="mes" class="form-control form-control-sm border-0 shadow-none bg-transparent p-0 fw-bold text-dark" style="max-width: 145px; outline: none; cursor: pointer; font-size: 0.85rem;" value="{{ mes_filtro }}" onchange="this.form.submit()">
+            {% endif %}
         </form>
         
         <button type="button" class="btn btn-red-action" data-bs-toggle="modal" data-bs-target="#modalBalance">

@@ -1062,6 +1062,7 @@ def eliminar_venta(sale_id):
         
     return redirect(url_for('sales_bp.historial'))
 
+
 # Endpoint Catálogo Estricto de solo vista para Operarios
 @sales_bp.route('/catalogo', methods=['GET'])
 @login_required
@@ -1664,6 +1665,7 @@ def editar_pago_venta(sale_id):
             flash('Debes ingresar al menos un método de pago con monto mayor a 0.', 'warning')
             return redirect(url_for('sales_bp.historial'))
 
+
         # Limpiar pagos antiguos de la venta y recrearlos con los nuevos datos
         SalePayment.query.filter_by(sale_id=venta.id).delete()
         
@@ -1704,6 +1706,29 @@ def editar_pago_venta(sale_id):
         flash(f'Ocurrió un error al actualizar la venta: {str(e)}', 'danger')
         
     return redirect(url_for('sales_bp.historial'))
+
+
+@sales_bp.route('/cambiar_socio/<int:sale_id>', methods=['POST'])
+@login_required
+@permiso_required('reportes_ventas')
+def cambiar_socio_venta(sale_id):
+    venta = Sale.query.get_or_404(sale_id)
+    data = request.get_json(silent=True) if request.is_json else request.form
+    dest = (data.get('destino_ganancia') or 'LOCAL').strip().upper()
+    if dest not in ('LOCAL', 'SANTIAGO'):
+        dest = 'LOCAL'
+    try:
+        venta.aplicar_distribucion_socio(dest, 100 if dest == 'LOCAL' else 0)
+        db.session.commit()
+        if request.is_json:
+            return jsonify({'success': True, 'sale_id': venta.id, 'destino_ganancia': venta.destino_ganancia})
+        flash(f'Ticket #{venta.id:05d} asignado a {"Santiago" if dest == "SANTIAGO" else "Local"}.', 'success')
+    except Exception as e:
+        db.session.rollback()
+        if request.is_json:
+            return jsonify({'error': str(e)}), 500
+        flash(f'Error al cambiar socio: {str(e)}', 'danger')
+    return redirect(request.referrer or url_for('sales_bp.historial'))
 
 
 @sales_bp.route('/ventas_hoy/cambiar_metodo/<int:sale_id>', methods=['POST'])

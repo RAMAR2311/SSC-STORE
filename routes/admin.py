@@ -408,7 +408,49 @@ def dashboard():
         })
     celulares_estancados_count = len(celulares_estancados)
     
-    if mes_filtro:
+    import calendar
+    modo_periodo = (request.args.get('modo_periodo') or 'mes').strip().lower()
+    if modo_periodo not in ('dia', 'quincena', 'mes'):
+        modo_periodo = 'mes'
+
+    fecha_filtro = (request.args.get('fecha') or hoy.strftime('%Y-%m-%d')).strip()
+    mes_filtro = (mes_filtro or hoy.strftime('%Y-%m')).strip()
+    quincena_default = '1' if hoy.day <= 15 else '2'
+    quincena_filtro = (request.args.get('quincena') or quincena_default).strip()
+    if quincena_filtro not in ('1', '2'):
+        quincena_filtro = quincena_default
+
+    if modo_periodo == 'dia':
+        try:
+            f_dt = datetime.strptime(fecha_filtro, '%Y-%m-%d')
+        except Exception:
+            f_dt = hoy
+            fecha_filtro = hoy.strftime('%Y-%m-%d')
+        inicio_periodo = f_dt.replace(hour=0, minute=0, second=0, microsecond=0)
+        fin_periodo = inicio_periodo + timedelta(days=1)
+        texto_periodo = f"Hoy ({f_dt.strftime('%d/%m/%Y')})" if f_dt.date() == hoy.date() else f"Día {f_dt.strftime('%d/%m/%Y')}"
+    elif modo_periodo == 'quincena':
+        try:
+            año, mes = map(int, mes_filtro.split('-'))
+        except Exception:
+            año, mes = hoy.year, hoy.month
+            mes_filtro = hoy.strftime('%Y-%m')
+        ultimo_dia = calendar.monthrange(año, mes)[1]
+        if quincena_filtro == '1':
+            inicio_periodo = datetime(año, mes, 1, 0, 0, 0)
+            fin_periodo = datetime(año, mes, 16, 0, 0, 0)
+            if año == hoy.year and mes == hoy.month and hoy.day <= 15:
+                texto_periodo = f"1ª Quincena (1 al {hoy.day} corrido)"
+            else:
+                texto_periodo = f"1ª Quincena (1 al 15/{mes:02d})"
+        else:
+            inicio_periodo = datetime(año, mes, 16, 0, 0, 0)
+            fin_periodo = datetime(año, mes, ultimo_dia, 0, 0, 0) + timedelta(days=1)
+            if año == hoy.year and mes == hoy.month and hoy.day >= 16:
+                texto_periodo = f"2ª Quincena (16 al {hoy.day} corrido)"
+            else:
+                texto_periodo = f"2ª Quincena (16 al {ultimo_dia}/{mes:02d})"
+    else:
         try:
             año, mes = map(int, mes_filtro.split('-'))
             inicio_periodo = datetime(año, mes, 1, 0, 0, 0)
@@ -416,17 +458,12 @@ def dashboard():
                 fin_periodo = datetime(año + 1, 1, 1, 0, 0, 0)
             else:
                 fin_periodo = datetime(año, mes + 1, 1, 0, 0, 0)
-            texto_periodo = f"{mes_filtro}"
+            texto_periodo = "Mes Actual" if (año == hoy.year and mes == hoy.month) else f"Mes {mes_filtro}"
         except Exception:
             inicio_periodo = hoy.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
             fin_periodo = hoy.replace(year=hoy.year + 1, month=1, day=1) if hoy.month == 12 else hoy.replace(month=hoy.month + 1, day=1)
             mes_filtro = hoy.strftime('%Y-%m')
             texto_periodo = "Mes Actual"
-    else:
-        inicio_periodo = hoy.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-        fin_periodo = hoy.replace(year=hoy.year + 1, month=1, day=1) if hoy.month == 12 else hoy.replace(month=hoy.month + 1, day=1)
-        mes_filtro = hoy.strftime('%Y-%m')
-        texto_periodo = "Mes Actual"
     
     from models import Provider, Warranty, PriceApproval
     from sqlalchemy.orm import joinedload
@@ -494,6 +531,9 @@ def dashboard():
                            total_ventas=total_ventas,
                            conteo_ventas=conteo_ventas,
                            mes_filtro=mes_filtro,
+                           modo_periodo=modo_periodo,
+                           fecha_filtro=fecha_filtro,
+                           quincena_filtro=quincena_filtro,
                            texto_periodo=texto_periodo,
                            socio_filtro=socio_filtro,
                            resumen_socio=resumen_socio,
@@ -585,9 +625,11 @@ def maneos_prestar():
         flash('Asegúrate de escanear o ingresar un SKU o IMEI válido.', 'danger')
         return redirect(url_for('admin_bp.maneos'))
 
+
     if not local_vecino:
         flash('Debes especificar el nombre del local vecino o persona.', 'danger')
         return redirect(url_for('admin_bp.maneos'))
+
 
     # Buscar por SKU, IMEI o IMEI2
     from sqlalchemy import or_
@@ -611,6 +653,7 @@ def maneos_prestar():
         flash(f'Error: No se encontró ningún producto o celular con el SKU o IMEI "{sku}".', 'danger')
         return redirect(url_for('admin_bp.maneos'))
 
+
     es_celular = (producto.tipo_inventario == 'celulares' or bool(producto.imei))
     if es_celular:
         cantidad = 1 # Cada celular físico con IMEI se presta de forma individual
@@ -622,14 +665,17 @@ def maneos_prestar():
         if not variante or variante.product_id != producto.id:
             flash('La subcategoría seleccionada no pertenece a este producto.', 'danger')
             return redirect(url_for('admin_bp.maneos'))
+
         
         if variante.cantidad_stock < cantidad:
             flash(f'Stock insuficiente en la subcategoría "{variante.nombre_variante}" para prestar {cantidad} uds. (Stock actual: {variante.cantidad_stock}).', 'danger')
             return redirect(url_for('admin_bp.maneos'))
+
     else:
         if producto.cantidad_stock < cantidad:
             flash(f'Stock insuficiente para prestar {cantidad} unids. (Stock actual: {producto.cantidad_stock}).', 'danger')
             return redirect(url_for('admin_bp.maneos'))
+
 
     try:
         # Descontar stock de la variante o del producto base
@@ -689,6 +735,7 @@ def maneos_prestar():
 
     return redirect(url_for('admin_bp.maneos'))
 
+
 @admin_bp.route('/maneos/facturar/<int:id>', methods=['POST'])
 @login_required
 @permiso_required('maneos')
@@ -697,6 +744,7 @@ def maneos_facturar(id):
     if maneo.estado != 'PENDIENTE':
         flash('Este maneo ya fue resuelto.', 'warning')
         return redirect(url_for('admin_bp.maneos'))
+
     
     # Determinar el precio fijo de maneo establecido (o costo como respaldo)
     if maneo.precio_maneo is not None and float(maneo.precio_maneo) > 0:
@@ -710,6 +758,7 @@ def maneos_facturar(id):
     if cantidad_vendida <= 0 or cantidad_vendida > maneo.cantidad:
         flash(f'Operación rechazada: La cantidad vendida ({cantidad_vendida}) es inválida.', 'danger')
         return redirect(url_for('admin_bp.maneos'))
+
 
     try:
         cantidad_no_vendida = maneo.cantidad - cantidad_vendida
@@ -761,6 +810,7 @@ def maneos_facturar(id):
                 db.session.rollback()
                 flash(f'La suma de los métodos de pago (${suma_pagos:,.0f}) debe coincidir con el total a cobrar (${total_venta_calc:,.0f}).', 'danger')
                 return redirect(url_for('admin_bp.maneos'))
+
         else:
             pagos_finales = [(metodo_pago_seleccionado, total_venta_calc)]
 
@@ -838,6 +888,7 @@ def maneos_facturar(id):
 
     return redirect(url_for('admin_bp.maneos'))
 
+
 @admin_bp.route('/maneos/devolver/<int:id>', methods=['POST'])
 @login_required
 @permiso_required('maneos')
@@ -847,15 +898,18 @@ def maneos_devolver(id):
         flash('Este maneo ya fue resuelto.', 'warning')
         return redirect(url_for('admin_bp.maneos'))
 
+
     cantidad_devuelta = int(request.form.get('cantidad_devuelta', maneo.cantidad))
 
     if cantidad_devuelta <= 0:
         flash('La cantidad a devolver debe ser mayor a 0.', 'danger')
         return redirect(url_for('admin_bp.maneos'))
 
+
     if cantidad_devuelta > maneo.cantidad:
         flash(f'No puedes devolver más de {maneo.cantidad} unidades (las que están prestadas).', 'danger')
         return redirect(url_for('admin_bp.maneos'))
+
 
     try:
         # Devolver stock a la variante o al producto base
@@ -898,6 +952,43 @@ def maneos_devolver(id):
         db.session.rollback()
         flash('Error al procesar la devolución.', 'danger')
 
+    return redirect(url_for('admin_bp.maneos'))
+
+
+@admin_bp.route('/maneos/<int:id>/cambiar-socio', methods=['POST'])
+@login_required
+@permiso_required('maneos')
+def maneos_cambiar_socio(id):
+    maneo = Maneo.query.get_or_404(id)
+    dest = (request.form.get('destino_ganancia') or 'LOCAL').strip().upper()
+    if dest not in ('LOCAL', 'SANTIAGO'):
+        dest = 'LOCAL'
+    pct_loc = Decimal('100.00') if dest == 'LOCAL' else Decimal('0.00')
+    pct_san = Decimal('0.00') if dest == 'LOCAL' else Decimal('100.00')
+    try:
+        maneo.destino_ganancia = dest
+        maneo.porcentaje_local = pct_loc
+        maneo.porcentaje_santiago = pct_san
+
+        if maneo.estado == 'FACTURADO':
+            q_venta = Sale.query.join(SaleDetail).filter(
+                SaleDetail.product_id == maneo.product_id,
+                SaleDetail.cantidad_vendida == maneo.cantidad
+            )
+            if maneo.fecha_resolucion:
+                q_venta = q_venta.filter(
+                    Sale.fecha_venta >= maneo.fecha_resolucion - timedelta(minutes=5),
+                    Sale.fecha_venta <= maneo.fecha_resolucion + timedelta(minutes=5)
+                )
+            venta_rel = q_venta.order_by(Sale.id.desc()).first()
+            if venta_rel:
+                venta_rel.aplicar_distribucion_socio(dest, pct_loc)
+
+        db.session.commit()
+        flash(f'Maneo #{maneo.id} actualizado a {"Santiago" if dest == "SANTIAGO" else "Local"}.', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error al actualizar socio del maneo: {str(e)}', 'danger')
     return redirect(url_for('admin_bp.maneos'))
 
 @admin_bp.route('/balance-financiero', methods=['GET', 'POST'])

@@ -82,18 +82,13 @@
             </div>
             <div class="row g-2 align-items-center mt-2 pt-2 border-top">
                 <div class="col-auto">
-                    <span class="small fw-bold text-dark"><i class="fa-solid fa-handshake text-warning me-1"></i>Ganancia del Maneo para:</span>
+                    <span class="small fw-bold text-dark"><i class="fa-solid fa-handshake text-warning me-1"></i>Ganancia para:</span>
                 </div>
                 <div class="col-auto">
-                    <select name="destino_ganancia" id="prestar_destino_select" class="form-select form-select-sm bg-light border-0 fw-bold rounded-3" onchange="document.getElementById('prestar_pct_wrap').style.display = this.value === 'DIVIDIDA' ? 'flex' : 'none';">
-                        <option value="LOCAL" selected>🏢 Local (100%)</option>
-                        <option value="SANTIAGO">👤 Santiago (100%)</option>
-                        <option value="DIVIDIDA">⚖️ Dividir (% Local / Santiago)</option>
+                    <select name="destino_ganancia" id="prestar_destino_select" class="form-select form-select-sm bg-light border-0 fw-bold rounded-3">
+                        <option value="LOCAL" selected>🏢 Local</option>
+                        <option value="SANTIAGO">👤 Santiago</option>
                     </select>
-                </div>
-                <div class="col-auto align-items-center gap-2" id="prestar_pct_wrap" style="display: none;">
-                    <label class="small text-muted fw-bold mb-0">% Local:</label>
-                    <input type="number" name="porcentaje_local" class="form-control form-control-sm bg-light border-0 fw-bold text-center" style="width: 72px;" min="0" max="100" value="50">
                 </div>
             </div>
             {% if locales_vecinos_recientes %}
@@ -192,19 +187,13 @@
                                         <i class="fa-solid fa-layer-group me-1"></i>{{ m.variante.nombre_variante }}
                                     </span>
                                 {% endif %}
-                                {% if m.destino_ganancia == 'SANTIAGO' %}
-                                    <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-2 py-0.5" style="font-size: 0.7rem;">
-                                        <i class="fa-solid fa-user me-1"></i>Santiago 100%
-                                    </span>
-                                {% elif m.destino_ganancia == 'DIVIDIDA' %}
-                                    <span class="badge bg-warning bg-opacity-15 text-dark border border-warning border-opacity-50 rounded-pill px-2 py-0.5" style="font-size: 0.7rem;">
-                                        <i class="fa-solid fa-scale-balanced me-1"></i>{{ "%.0f"|format(m.porcentaje_local or 50) }}/{{ "%.0f"|format(m.porcentaje_santiago or 50) }} Local/Sant.
-                                    </span>
-                                {% else %}
-                                    <span class="badge bg-light text-secondary border rounded-pill px-2 py-0.5" style="font-size: 0.7rem;">
-                                        <i class="fa-solid fa-store me-1"></i>Local
-                                    </span>
-                                {% endif %}
+                                <form method="POST" action="{{ url_for('admin_bp.maneos_cambiar_socio', id=m.id) }}" class="d-inline-block m-0">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <select name="destino_ganancia" onchange="this.form.submit()" class="form-select form-select-sm rounded-pill fw-bold py-0 ps-2 pe-4 border {{ 'bg-primary bg-opacity-10 text-primary border-primary' if m.destino_ganancia == 'SANTIAGO' else 'bg-light text-dark border-secondary' }}" style="font-size: 0.72rem; height: 24px; width: auto; cursor: pointer;" title="Cambiar ganancia entre Local y Santiago">
+                                        <option value="LOCAL" {% if m.destino_ganancia != 'SANTIAGO' %}selected{% endif %}>🏢 Local</option>
+                                        <option value="SANTIAGO" {% if m.destino_ganancia == 'SANTIAGO' %}selected{% endif %}>👤 Santiago</option>
+                                    </select>
+                                </form>
                             </div>
                         </td>
                         <td class="text-end text-nowrap">
@@ -353,21 +342,10 @@
                     <!-- Selector de Socio / Ganancia para Maneo -->
                     <div class="mb-3 p-2.5 rounded-3 border bg-light">
                         <label class="form-label text-dark fw-bold small mb-1.5"><i class="fa-solid fa-handshake text-warning me-1"></i>¿Para quién es esta ganancia?</label>
-                        <select name="destino_ganancia" class="form-select form-select-sm bg-white border rounded-3 fw-bold mb-2" onchange="togglePctManeo({{ m.id }}, this.value)">
-                            <option value="LOCAL" {% if (m.destino_ganancia or 'LOCAL') == 'LOCAL' %}selected{% endif %}>🏢 Local (100% Local)</option>
-                            <option value="SANTIAGO" {% if m.destino_ganancia == 'SANTIAGO' %}selected{% endif %}>👤 Santiago (100% Santiago)</option>
-                            <option value="DIVIDIDA" {% if m.destino_ganancia == 'DIVIDIDA' %}selected{% endif %}>⚖️ Dividida (Local / Santiago)</option>
+                        <select name="destino_ganancia" class="form-select form-select-sm bg-white border rounded-3 fw-bold">
+                            <option value="LOCAL" {% if m.destino_ganancia != 'SANTIAGO' %}selected{% endif %}>🏢 Local</option>
+                            <option value="SANTIAGO" {% if m.destino_ganancia == 'SANTIAGO' %}selected{% endif %}>👤 Santiago</option>
                         </select>
-                        <div id="pctDivManeo{{ m.id }}" class="row g-2 align-items-center" style="display: {{ 'flex' if m.destino_ganancia == 'DIVIDIDA' else 'none' }};">
-                            <div class="col-6">
-                                <label class="extra-small fw-bold text-muted mb-0">% Local</label>
-                                <input type="number" name="porcentaje_local" id="pctLocalManeo{{ m.id }}" class="form-control form-control-sm bg-white fw-bold text-center" min="0" max="100" value="{{ "%.0f"|format(m.porcentaje_local or 50) if m.destino_ganancia == 'DIVIDIDA' else 50 }}" oninput="syncPctManeo({{ m.id }})">
-                            </div>
-                            <div class="col-6">
-                                <label class="extra-small fw-bold text-muted mb-0">% Santiago</label>
-                                <input type="number" id="pctSanManeo{{ m.id }}" class="form-control form-control-sm bg-light fw-bold text-center" value="{{ "%.0f"|format(m.porcentaje_santiago or 50) if m.destino_ganancia == 'DIVIDIDA' else 50 }}" readonly>
-                            </div>
-                        </div>
                     </div>
 
                     <small class="text-muted extra-small d-block">Nota: Si cobras menos de {{ m.cantidad }}, el sistema devolverá automáticamente el resto de unidades al inventario.</small>
