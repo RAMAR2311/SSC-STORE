@@ -1545,7 +1545,6 @@
                                 <ul class="ssc-submenu">
                                     <li class="nav-item"><a class="nav-link" href="{{ url_for('celulares_bp.inventario') }}"><i class="fa-solid fa-mobile-screen-button"></i> Inventario Celulares</a></li>
                                     <li class="nav-item"><a class="nav-link" href="{{ url_for('celulares_bp.inventario_tecnologia') }}"><i class="fa-solid fa-laptop"></i> Inventario Tecnología</a></li>
-                                    <li class="nav-item"><a class="nav-link" href="{{ url_for('celulares_bp.cambios') }}"><i class="fa-solid fa-right-left"></i> Cambios</a></li>
                                     <li class="nav-item"><a class="nav-link" href="{{ url_for('intercambios_bp.index') }}"><i class="fa-solid fa-arrows-rotate"></i> Cambios con Aliados</a></li>
                                     <li class="nav-item"><a class="nav-link" href="{{ url_for('soporte_bp.index') }}"><i class="fa-solid fa-screwdriver-wrench"></i> Soporte Técnico</a></li>
                                     <li class="nav-item"><a class="nav-link" href="{{ url_for('externos_bp.inventario') }}"><i class="fa-solid fa-box-open"></i> Productos Externos</a></li>
@@ -1726,12 +1725,6 @@
                         </li>
                         {% endif %}
                         {% if current_user.tiene_permiso('cambios') %}
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('celulares_bp.cambios') }}">
-                                <span class="ssc-nav-icon"><i class="fa-solid fa-right-left"></i></span>
-                                <span class="ssc-nav-label">Cambios</span>
-                            </a>
-                        </li>
                         <li class="nav-item">
                             <a class="nav-link" href="{{ url_for('intercambios_bp.index') }}">
                                 <span class="ssc-nav-icon"><i class="fa-solid fa-arrows-rotate"></i></span>
