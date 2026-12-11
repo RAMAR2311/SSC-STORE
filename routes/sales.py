@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify, flash, redirect, render_template, abort, url_for, send_file, current_app
 from flask_login import login_required, current_user
-from models import db, Product, ProductVariant, Sale, SaleDetail, SalePayment, SaleClient, Expense, Retoma, obtener_hora_bogota, PriceApproval, Asesor, Provider, Vale, Cliente, FacturaBodega, FacturaBodegaDetalle, AbonoBodega, StockAdjustment, registrar_perdida_si_aplica, ComboRegalo, ComboRegaloItem, ServicioSoporte, SoporteTecnico, DeviceExchange, SEDE_GLOBAL, obtener_sede_activa, obtener_sede_operativa
+from models import db, Product, ProductVariant, Sale, SaleDetail, SalePayment, SaleClient, Expense, Retoma, obtener_hora_bogota, PriceApproval, Asesor, Provider, Vale, Cliente, FacturaBodega, FacturaBodegaDetalle, AbonoBodega, StockAdjustment, registrar_perdida_si_aplica, ComboRegalo, ComboRegaloItem, ServicioSoporte, SoporteTecnico, DeviceExchange, SEDE_GLOBAL, obtener_sede_activa, obtener_sede_operativa, normalizar_distribucion_socio, resumir_ingresos_por_socio
 from decorators import admin_required, permiso_required
 from decimal import Decimal
 from datetime import datetime, timedelta
@@ -398,6 +398,11 @@ def procesar_venta():
 
         nueva_venta.monto_total = monto_total
         nueva_venta.recargo_cash24_7 = recargo_cash24_7
+        db.session.flush()
+        nueva_venta.aplicar_distribucion_socio(
+            data.get('destino_ganancia', 'LOCAL'),
+            data.get('porcentaje_local', 100)
+        )
 
         # Registrar los pagos mixtos en la tabla sale_payments
         total_pagos = Decimal('0.00')
@@ -632,6 +637,9 @@ def historial():
     # Si existen los args, los usa, de lo contrario colapsa a HOY por defecto
     fecha_inicio = request.args.get('fecha_inicio', hoy_bogota)
     fecha_fin = request.args.get('fecha_fin', hoy_bogota)
+    socio_filtro = (request.args.get('socio') or 'TODOS').strip().upper()
+    if socio_filtro not in ('TODOS', 'LOCAL', 'SANTIAGO'):
+        socio_filtro = 'TODOS'
     
     # Optimización: eager loading (evita N+1 con joinedload)
     query = Sale.query.options(
@@ -657,9 +665,16 @@ def historial():
         
     # Todas las ventas para cálculo de totales
     todas_las_ventas = query.order_by(Sale.fecha_venta.desc()).all()
-    
+
+    # Filtro opcional de tabla por socio
+    query_tabla = query
+    if socio_filtro == 'LOCAL':
+        query_tabla = query_tabla.filter(Sale.destino_ganancia.in_(['LOCAL', 'DIVIDIDA']))
+    elif socio_filtro == 'SANTIAGO':
+        query_tabla = query_tabla.filter(Sale.destino_ganancia.in_(['SANTIAGO', 'DIVIDIDA']))
+
     # Paginación a 30 registros por página
-    paginacion = query.order_by(Sale.fecha_venta.desc()).paginate(page=page, per_page=30, error_out=False)
+    paginacion = query_tabla.order_by(Sale.fecha_venta.desc()).paginate(page=page, per_page=30, error_out=False)
     ventas = paginacion.items
     
     # Auditar y cruzar sumatorios de métricas de pago
@@ -737,6 +752,22 @@ def historial():
     total_ventas_ingresadas = total_efectivo + total_qr + total_datafono + total_cash24_7 + total_otros_ingresos
     total_ingresado = total_ventas_ingresadas + total_abonos
 
+    q_gastos = Expense.query
+    if sede_activa != SEDE_GLOBAL:
+        q_gastos = q_gastos.filter(Expense.sucursal == sede_activa)
+    if fecha_inicio:
+        q_gastos = q_gastos.filter(Expense.fecha_gasto >= inicio_dt)
+    if fecha_fin:
+        q_gastos = q_gastos.filter(Expense.fecha_gasto < fin_dt + timedelta(days=1))
+    gastos_periodo = q_gastos.all()
+
+    resumen_socio = resumir_ingresos_por_socio(
+        todas_las_ventas,
+        abonos=abonos_periodo,
+        gastos=gastos_periodo,
+        facturas_credito=facturas_credito
+    )
+
     # Envío al Engine de HTML
     return render_template('sales/historial.html', 
                            ventas=ventas, 
@@ -755,7 +786,9 @@ def historial():
                            total_otros=total_otros,
                            total_mixto=total_mixto,
                            fecha_inicio=fecha_inicio,
-                           fecha_fin=fecha_fin)
+                           fecha_fin=fecha_fin,
+                           socio_filtro=socio_filtro,
+                           resumen_socio=resumen_socio)
 
 
 @sales_bp.route('/exportar-excel', methods=['GET'])
@@ -1225,6 +1258,7 @@ def cargar_cliente():
 
         # 2. Procesar ítems y descontar inventario
         subtotal = Decimal('0.00')
+        costo_total_cta = Decimal('0.00')
         detalles_para_crear = []
         perdidas_pendientes = []
         ajustes_creados = []
@@ -1292,11 +1326,15 @@ def cargar_cliente():
                         'cantidad': cant_comp,
                         'precio_venta': precio_det_u
                     })
+                    c_u_comp = Decimal(str((variante_comp.precio_costo if (variante_comp and variante_comp.precio_costo is not None) else producto.precio_costo) or 0))
+                    costo_total_cta += (c_u_comp * cant_comp)
                 subtotal += (precio_venta_final * cantidad_vendida)
 
             elif es_servicio:
                 serv_obj = ServicioSoporte.query.get(item.get('servicio_id')) if item.get('servicio_id') else None
                 nombre_serv = (item.get('nombre_manual') or item.get('nombre') or (serv_obj.nombre if serv_obj else 'Servicio Técnico')).strip()
+                c_serv = Decimal(str(item.get('precio_costo') if item.get('precio_costo') is not None else (serv_obj.costo if serv_obj else '0.00')))
+                costo_total_cta += (c_serv * cantidad_vendida)
                 subtotal += (precio_venta_final * cantidad_vendida)
                 detalles_para_crear.append({
                     'producto_id': None,
@@ -1309,6 +1347,7 @@ def cargar_cliente():
             elif es_manual:
                 nombre_manual = (item.get('nombre_manual') or item.get('nombre') or 'Producto Externo').strip()
                 precio_costo_manual = Decimal(str(item.get('precio_costo', '0.00')))
+                costo_total_cta += (precio_costo_manual * cantidad_vendida)
                 subtotal += (precio_venta_final * cantidad_vendida)
                 detalles_para_crear.append({
                     'producto_id': None,
@@ -1424,6 +1463,7 @@ def cargar_cliente():
                         ))
 
                 subtotal += (precio_venta_final * cantidad_vendida)
+                costo_total_cta += (costo_ref * cantidad_vendida)
                 detalles_para_crear.append({
                     'producto_id': producto.id,
                     'variant_id': variant_id,
@@ -1488,6 +1528,11 @@ def cargar_cliente():
         else:
             sucursal_cta = sede_operativa
 
+        dest_cta, pct_loc_cta, pct_san_cta = normalizar_distribucion_socio(
+            data.get('destino_ganancia', 'LOCAL'),
+            data.get('porcentaje_local', 100)
+        )
+
         nueva_fact = FacturaBodega(
             cliente_id=cliente_obj.id,
             usuario_id=current_user.id,
@@ -1498,7 +1543,11 @@ def cargar_cliente():
             observacion=observaciones,
             sucursal=sucursal_cta,
             fecha_vencimiento=fecha_venc_obj,
-            fecha_subida=fecha_obj
+            fecha_subida=fecha_obj,
+            destino_ganancia=dest_cta,
+            porcentaje_local=pct_loc_cta,
+            porcentaje_santiago=pct_san_cta,
+            costo_total=costo_total_cta
         )
         db.session.add(nueva_fact)
         db.session.flush()
@@ -1527,7 +1576,7 @@ def cargar_cliente():
             )
 
         if abono_inicial > 0:
-            db.session.add(AbonoBodega(
+            abono_ini = AbonoBodega(
                 cliente_id=cliente_obj.id,
                 factura_id=nueva_fact.id,
                 usuario_id=current_user.id,
@@ -1535,7 +1584,9 @@ def cargar_cliente():
                 metodo_pago=metodo_abono,
                 observacion=f"Abono inicial Caja Rápida Fac #{num_factura}",
                 fecha_abono=fecha_obj
-            ))
+            )
+            abono_ini.aplicar_distribucion_socio(dest_cta, pct_loc_cta)
+            db.session.add(abono_ini)
 
         db.session.commit()
         from routes.celulares import construir_whatsapp_cuenta
@@ -1637,6 +1688,13 @@ def editar_pago_venta(sale_id):
                 d.precio_venta_final = (Decimal(str(d.precio_venta_final)) * factor).quantize(Decimal('1'))
         elif venta.detalles and len(venta.detalles) == 1 and nuevo_total != monto_anterior:
             venta.detalles[0].precio_venta_final = nuevo_total
+
+        dest_edit = request.form.get('destino_ganancia') or venta.destino_ganancia or 'LOCAL'
+        pct_loc_edit = request.form.get('porcentaje_local')
+        if pct_loc_edit is None or str(pct_loc_edit).strip() == '':
+            pct_loc_edit = venta.porcentaje_local if venta.porcentaje_local is not None else 100
+        db.session.flush()
+        venta.aplicar_distribucion_socio(dest_edit, pct_loc_edit)
 
         db.session.commit()
         flash('Venta y métodos de pago actualizados correctamente.', 'success')

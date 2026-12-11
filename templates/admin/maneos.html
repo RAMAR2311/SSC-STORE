@@ -80,6 +80,22 @@
                     </button>
                 </div>
             </div>
+            <div class="row g-2 align-items-center mt-2 pt-2 border-top">
+                <div class="col-auto">
+                    <span class="small fw-bold text-dark"><i class="fa-solid fa-handshake text-warning me-1"></i>Ganancia del Maneo para:</span>
+                </div>
+                <div class="col-auto">
+                    <select name="destino_ganancia" id="prestar_destino_select" class="form-select form-select-sm bg-light border-0 fw-bold rounded-3" onchange="document.getElementById('prestar_pct_wrap').style.display = this.value === 'DIVIDIDA' ? 'flex' : 'none';">
+                        <option value="LOCAL" selected>🏢 Local (100%)</option>
+                        <option value="SANTIAGO">👤 Santiago (100%)</option>
+                        <option value="DIVIDIDA">⚖️ Dividir (% Local / Santiago)</option>
+                    </select>
+                </div>
+                <div class="col-auto align-items-center gap-2" id="prestar_pct_wrap" style="display: none;">
+                    <label class="small text-muted fw-bold mb-0">% Local:</label>
+                    <input type="number" name="porcentaje_local" class="form-control form-control-sm bg-light border-0 fw-bold text-center" style="width: 72px;" min="0" max="100" value="50">
+                </div>
+            </div>
             {% if locales_vecinos_recientes %}
             <div class="mt-3 pt-2 border-top d-flex flex-wrap align-items-center gap-2">
                 <span class="small fw-bold text-muted"><i class="fa-solid fa-bolt text-warning me-1"></i>Acceso rápido:</span>
@@ -176,6 +192,19 @@
                                         <i class="fa-solid fa-layer-group me-1"></i>{{ m.variante.nombre_variante }}
                                     </span>
                                 {% endif %}
+                                {% if m.destino_ganancia == 'SANTIAGO' %}
+                                    <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-2 py-0.5" style="font-size: 0.7rem;">
+                                        <i class="fa-solid fa-user me-1"></i>Santiago 100%
+                                    </span>
+                                {% elif m.destino_ganancia == 'DIVIDIDA' %}
+                                    <span class="badge bg-warning bg-opacity-15 text-dark border border-warning border-opacity-50 rounded-pill px-2 py-0.5" style="font-size: 0.7rem;">
+                                        <i class="fa-solid fa-scale-balanced me-1"></i>{{ "%.0f"|format(m.porcentaje_local or 50) }}/{{ "%.0f"|format(m.porcentaje_santiago or 50) }} Local/Sant.
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-light text-secondary border rounded-pill px-2 py-0.5" style="font-size: 0.7rem;">
+                                        <i class="fa-solid fa-store me-1"></i>Local
+                                    </span>
+                                {% endif %}
                             </div>
                         </td>
                         <td class="text-end text-nowrap">
@@ -199,13 +228,17 @@
                                     <span class="status-dot status-dot-green"></span>
                                     Facturado
                                 </span>
+                                {% if m.fecha_resolucion %}
                                 <small class="text-muted d-block extra-small mt-1 font-monospace">{{ m.fecha_resolucion.strftime('%d/%m/%Y %H:%M') }}</small>
+                                {% endif %}
                             {% elif m.estado == 'DEVUELTO' %}
                                 <span class="badge-soft-slate">
                                     <span class="status-dot status-dot-slate"></span>
                                     Devuelto
                                 </span>
+                                {% if m.fecha_resolucion %}
                                 <small class="text-muted d-block extra-small mt-1 font-monospace">{{ m.fecha_resolucion.strftime('%d/%m/%Y %H:%M') }}</small>
+                                {% endif %}
                             {% endif %}
                         </td>
                         <td class="pe-4 text-center">
@@ -317,6 +350,26 @@
                         </div>
                     </div>
                     
+                    <!-- Selector de Socio / Ganancia para Maneo -->
+                    <div class="mb-3 p-2.5 rounded-3 border bg-light">
+                        <label class="form-label text-dark fw-bold small mb-1.5"><i class="fa-solid fa-handshake text-warning me-1"></i>¿Para quién es esta ganancia?</label>
+                        <select name="destino_ganancia" class="form-select form-select-sm bg-white border rounded-3 fw-bold mb-2" onchange="togglePctManeo({{ m.id }}, this.value)">
+                            <option value="LOCAL" {% if (m.destino_ganancia or 'LOCAL') == 'LOCAL' %}selected{% endif %}>🏢 Local (100% Local)</option>
+                            <option value="SANTIAGO" {% if m.destino_ganancia == 'SANTIAGO' %}selected{% endif %}>👤 Santiago (100% Santiago)</option>
+                            <option value="DIVIDIDA" {% if m.destino_ganancia == 'DIVIDIDA' %}selected{% endif %}>⚖️ Dividida (Local / Santiago)</option>
+                        </select>
+                        <div id="pctDivManeo{{ m.id }}" class="row g-2 align-items-center" style="display: {{ 'flex' if m.destino_ganancia == 'DIVIDIDA' else 'none' }};">
+                            <div class="col-6">
+                                <label class="extra-small fw-bold text-muted mb-0">% Local</label>
+                                <input type="number" name="porcentaje_local" id="pctLocalManeo{{ m.id }}" class="form-control form-control-sm bg-white fw-bold text-center" min="0" max="100" value="{{ "%.0f"|format(m.porcentaje_local or 50) if m.destino_ganancia == 'DIVIDIDA' else 50 }}" oninput="syncPctManeo({{ m.id }})">
+                            </div>
+                            <div class="col-6">
+                                <label class="extra-small fw-bold text-muted mb-0">% Santiago</label>
+                                <input type="number" id="pctSanManeo{{ m.id }}" class="form-control form-control-sm bg-light fw-bold text-center" value="{{ "%.0f"|format(m.porcentaje_santiago or 50) if m.destino_ganancia == 'DIVIDIDA' else 50 }}" readonly>
+                            </div>
+                        </div>
+                    </div>
+
                     <small class="text-muted extra-small d-block">Nota: Si cobras menos de {{ m.cantidad }}, el sistema devolverá automáticamente el resto de unidades al inventario.</small>
                 </div>
                 <div class="modal-footer border-0 bg-light px-4 py-3">
@@ -647,6 +700,22 @@
             resumen.className = 'fw-bold text-danger';
             resumen.innerText = diff > 0 ? `Faltan $${diff.toLocaleString('es-CO')}` : `Excede por $${Math.abs(diff).toLocaleString('es-CO')}`;
         }
+    }
+
+    function togglePctManeo(id, val) {
+        const box = document.getElementById(`pctDivManeo${id}`);
+        if (box) box.style.display = (val === 'DIVIDIDA') ? 'flex' : 'none';
+        syncPctManeo(id);
+    }
+
+    function syncPctManeo(id) {
+        const pLocEl = document.getElementById(`pctLocalManeo${id}`);
+        const pSanEl = document.getElementById(`pctSanManeo${id}`);
+        if (!pLocEl || !pSanEl) return;
+        let v = parseFloat(pLocEl.value || '50');
+        if (isNaN(v) || v < 0) v = 0;
+        if (v > 100) v = 100;
+        pSanEl.value = Math.round((100 - v) * 100) / 100;
     }
 </script>
 {% endblock %}

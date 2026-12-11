@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, request, flash, redirect, url_for, current_app, jsonify
 from flask_login import login_required, current_user
 from decorators import any_bodega_required
-from models import db, Cliente, FacturaBodega, AbonoBodega, Product, StockAdjustment, FacturaBodegaDetalle, obtener_hora_bogota
+from models import db, Cliente, FacturaBodega, AbonoBodega, Product, StockAdjustment, FacturaBodegaDetalle, obtener_hora_bogota, normalizar_distribucion_socio
 import os
 from decimal import Decimal
 from werkzeug.utils import secure_filename
@@ -175,13 +175,20 @@ def caja_rapida():
                 pass
 
         try:
+            dest_f, pct_loc_f, pct_san_f = normalizar_distribucion_socio(
+                data.get('destino_ganancia', 'LOCAL'),
+                data.get('porcentaje_local', 100)
+            )
             nueva_fact = FacturaBodega(
                 cliente_id=cliente_id,
                 usuario_id=current_user.id,
                 numero_factura=numero_factura,
                 monto_total=monto_total,
                 modalidad=modalidad,
-                estado=estado_factura
+                estado=estado_factura,
+                destino_ganancia=dest_f,
+                porcentaje_local=pct_loc_f,
+                porcentaje_santiago=pct_san_f
             )
             
             if fecha_obj:
@@ -202,6 +209,7 @@ def caja_rapida():
                 )
                 if fecha_obj:
                     abono.fecha_abono = nueva_fact.fecha_subida
+                abono.aplicar_distribucion_socio(dest_f, pct_loc_f)
                 db.session.add(abono)
                 
             for item in cart:
@@ -345,13 +353,20 @@ def nueva_factura():
             monto_abono_inicial = Decimal(monto_total or 0)
 
         try:
+            dest_f2, pct_loc_f2, pct_san_f2 = normalizar_distribucion_socio(
+                request.form.get('destino_ganancia', 'LOCAL'),
+                request.form.get('porcentaje_local', 100)
+            )
             nueva_fact = FacturaBodega(
                 cliente_id=cliente_id,
                 usuario_id=current_user.id,
                 numero_factura=num_factura,
                 monto_total=Decimal(monto_total or 0),
                 archivo_ruta=archivo_ruta_bd,
-                modalidad=modalidad_pago
+                modalidad=modalidad_pago,
+                destino_ganancia=dest_f2,
+                porcentaje_local=pct_loc_f2,
+                porcentaje_santiago=pct_san_f2
             )
             
             # Ajustar estado inicial según el abono
@@ -381,6 +396,7 @@ def nueva_factura():
                 )
                 if fecha_obj:
                     abono.fecha_abono = nueva_fact.fecha_subida
+                abono.aplicar_distribucion_socio(dest_f2, pct_loc_f2)
                 db.session.add(abono)
                 
             # Procesar productos y descontar el stock
@@ -536,6 +552,10 @@ def nuevo_abono(factura_id):
         metodo_pago=metodo_pago,
         observacion=observacion
     )
+    abono.aplicar_distribucion_socio(
+        request.form.get('destino_ganancia') or factura.destino_ganancia or 'LOCAL',
+        request.form.get('porcentaje_local') if request.form.get('porcentaje_local') not in (None, '') else (factura.porcentaje_local if factura.porcentaje_local is not None else 100)
+    )
     
     try:
         db.session.add(abono)
@@ -602,6 +622,10 @@ def abono_global(cliente_id):
             )
             if fecha_dt:
                 abono.fecha_abono = fecha_dt
+            abono.aplicar_distribucion_socio(
+                request.form.get('destino_ganancia', 'LOCAL'),
+                request.form.get('porcentaje_local', 100)
+            )
             db.session.add(abono)
         else:
             # 2. Aplicar el pago en cascada
@@ -629,6 +653,10 @@ def abono_global(cliente_id):
                 )
                 if fecha_dt:
                     nuevo_abono_item.fecha_abono = fecha_dt
+                nuevo_abono_item.aplicar_distribucion_socio(
+                    f.destino_ganancia or 'LOCAL',
+                    f.porcentaje_local if f.porcentaje_local is not None else 100
+                )
                 db.session.add(nuevo_abono_item)
                 
                 monto_restante -= pago_aplicado
@@ -650,6 +678,10 @@ def abono_global(cliente_id):
                 )
                 if fecha_dt:
                     abono_excedente.fecha_abono = fecha_dt
+                abono_excedente.aplicar_distribucion_socio(
+                    request.form.get('destino_ganancia', 'LOCAL'),
+                    request.form.get('porcentaje_local', 100)
+                )
                 db.session.add(abono_excedente)
 
         db.session.commit()
@@ -740,6 +772,10 @@ def editar_abono(abono_id):
         abono.monto = monto_nuevo
         abono.metodo_pago = metodo_pago
         abono.observacion = observacion
+        abono.aplicar_distribucion_socio(
+            request.form.get('destino_ganancia') or abono.destino_ganancia or 'LOCAL',
+            request.form.get('porcentaje_local') if request.form.get('porcentaje_local') not in (None, '') else (abono.porcentaje_local if abono.porcentaje_local is not None else 100)
+        )
         
         if fecha_str:
             from datetime import datetime

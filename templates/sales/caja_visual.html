@@ -414,6 +414,46 @@
                 </button>
             </div>
 
+            <!-- Selector de Socio / Destino de Ganancia -->
+            <div class="mb-3 p-2.5 rounded-3 border bg-light bg-opacity-75">
+                <div class="d-flex justify-content-between align-items-center mb-1.5">
+                    <label class="form-label fw-bold text-dark mb-0" style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.4px;">
+                        <i class="fa-solid fa-handshake me-1 text-warning"></i> Ganancia / Venta para:
+                    </label>
+                    <span class="badge rounded-pill bg-dark text-white" id="badge_socio_activo" style="font-size: 0.68rem;">100% Local</span>
+                </div>
+                <input type="hidden" id="destino_ganancia_input" value="LOCAL">
+                <div class="btn-group w-100" role="group" aria-label="Destino de ganancia">
+                    <button type="button" class="btn btn-sm btn-dark fw-bold socio-dest-btn" data-destino="LOCAL" onclick="seleccionarDestinoSocio('LOCAL')">
+                        🏢 Local
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary fw-bold socio-dest-btn" data-destino="SANTIAGO" onclick="seleccionarDestinoSocio('SANTIAGO')">
+                        👤 Santiago
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary fw-bold socio-dest-btn" data-destino="DIVIDIDA" onclick="seleccionarDestinoSocio('DIVIDIDA')">
+                        ⚖️ Dividir
+                    </button>
+                </div>
+                <div id="socio_dividir_box" class="mt-2 pt-2 border-top" style="display: none;">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-6">
+                            <label class="form-label mb-0 text-muted fw-bold" style="font-size: 0.68rem;">% Local</label>
+                            <div class="input-group input-group-sm">
+                                <input type="number" id="pct_local_input" class="form-control fw-bold text-center" min="0" max="100" step="1" value="50" oninput="syncPorcentajeSocio()">
+                                <span class="input-group-text">%</span>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label mb-0 text-muted fw-bold" style="font-size: 0.68rem;">% Santiago</label>
+                            <div class="input-group input-group-sm">
+                                <input type="number" id="pct_santiago_input" class="form-control fw-bold text-center bg-white" value="50" readonly>
+                                <span class="input-group-text">%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Botón de Cobro Masivo -->
             <div class="d-grid gap-2 mt-auto">
                 <button type="button" class="btn btn-blue btn-lg rounded-3 py-3 shadow-sm text-uppercase" id="btn_process_sale">
@@ -1500,6 +1540,7 @@
             if (document.getElementById('cliente_documento')) document.getElementById('cliente_documento').value = '';
             if (document.getElementById('cliente_telefono')) document.getElementById('cliente_telefono').value = '';
             resetPagosMixtos();
+            seleccionarDestinoSocio('LOCAL');
             renderCart();
         }
     });
@@ -2248,6 +2289,71 @@
     });
 
 
+    function seleccionarDestinoSocio(destino) {
+        const dest = (destino || 'LOCAL').toUpperCase();
+        const inputDest = document.getElementById('destino_ganancia_input');
+        if (inputDest) inputDest.value = dest;
+
+        document.querySelectorAll('.socio-dest-btn').forEach(btn => {
+            const active = btn.dataset.destino === dest;
+            btn.classList.toggle('btn-dark', active);
+            btn.classList.toggle('btn-outline-secondary', !active);
+        });
+
+        const divBox = document.getElementById('socio_dividir_box');
+        if (divBox) divBox.style.display = (dest === 'DIVIDIDA') ? 'block' : 'none';
+        if (dest === 'DIVIDIDA') {
+            const pctInput = document.getElementById('pct_local_input');
+            if (pctInput && (!pctInput.value || parseFloat(pctInput.value) === 100 || parseFloat(pctInput.value) === 0)) {
+                pctInput.value = 50;
+            }
+        }
+        syncPorcentajeSocio();
+    }
+
+    function syncPorcentajeSocio() {
+        const dest = (document.getElementById('destino_ganancia_input')?.value || 'LOCAL').toUpperCase();
+        const badge = document.getElementById('badge_socio_activo');
+        const pctLocalEl = document.getElementById('pct_local_input');
+        const pctSanEl = document.getElementById('pct_santiago_input');
+
+        if (dest === 'LOCAL') {
+            if (badge) {
+                badge.textContent = '100% Local';
+                badge.className = 'badge rounded-pill bg-dark text-white';
+            }
+            return;
+        }
+        if (dest === 'SANTIAGO') {
+            if (badge) {
+                badge.textContent = '100% Santiago';
+                badge.className = 'badge rounded-pill bg-primary text-white';
+            }
+            return;
+        }
+        let pLoc = parseFloat(pctLocalEl ? pctLocalEl.value : '50');
+        if (isNaN(pLoc) || pLoc < 0) pLoc = 0;
+        if (pLoc > 100) pLoc = 100;
+        const pSan = Math.round((100 - pLoc) * 100) / 100;
+        if (pctSanEl) pctSanEl.value = pSan;
+        if (badge) {
+            badge.textContent = `${pLoc}% Local / ${pSan}% Santiago`;
+            badge.className = 'badge rounded-pill bg-warning text-dark';
+        }
+    }
+
+    function obtenerDestinoSocioPayload() {
+        const dest = (document.getElementById('destino_ganancia_input')?.value || 'LOCAL').toUpperCase();
+        let pctLocal = 100;
+        if (dest === 'SANTIAGO') {
+            pctLocal = 0;
+        } else if (dest === 'DIVIDIDA') {
+            const v = parseFloat(document.getElementById('pct_local_input')?.value || '50');
+            pctLocal = isNaN(v) ? 50 : Math.max(0, Math.min(100, v));
+        }
+        return { destino_ganancia: dest, porcentaje_local: pctLocal };
+    }
+
     async function procesarPagoGlobal(datosCliente = null) {
         const esMixto = document.getElementById('toggle_pago_mixto').checked;
         const granTotal = obtenerGranTotal();
@@ -2298,7 +2404,8 @@
             pagos: pagosPayload,
             fecha_venta: document.getElementById('fecha_venta_input') ? document.getElementById('fecha_venta_input').value : null,
             cliente: datosCliente,
-            retoma_data: retomasLista
+            retoma_data: retomasLista,
+            ...obtenerDestinoSocioPayload()
         };
 
         const btnProcess = document.getElementById('btn_process_sale');
@@ -2381,6 +2488,7 @@
                 if (document.getElementById('cliente_email')) document.getElementById('cliente_email').value = '';
 
                 resetPagosMixtos();
+                seleccionarDestinoSocio('LOCAL');
                 renderCart();
 
                 btnProcess.disabled = false;
@@ -2674,7 +2782,8 @@
                 nombre_manual: item.nombre_manual || item.nombre,
                 precio_costo: item.precio_costo || 0
             })),
-            retoma_data: retomasLista
+            retoma_data: retomasLista,
+            ...obtenerDestinoSocioPayload()
         };
 
         if (modo === 'existente') {

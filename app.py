@@ -439,7 +439,26 @@ def create_app():
             "ALTER TABLE soporte_tecnico ADD COLUMN cliente_nombre VARCHAR(150);",
             "ALTER TABLE soporte_tecnico ADD COLUMN cliente_telefono VARCHAR(50);",
             "ALTER TABLE soporte_tecnico ADD COLUMN servicio_id INTEGER;",
-            "ALTER TABLE users ADD COLUMN permisos_json TEXT;"
+            "ALTER TABLE users ADD COLUMN permisos_json TEXT;",
+            "ALTER TABLE sales ADD COLUMN destino_ganancia VARCHAR(20) NOT NULL DEFAULT 'LOCAL';",
+            "ALTER TABLE sales ADD COLUMN porcentaje_local NUMERIC(5, 2) NOT NULL DEFAULT 100.00;",
+            "ALTER TABLE sales ADD COLUMN porcentaje_santiago NUMERIC(5, 2) NOT NULL DEFAULT 0.00;",
+            "ALTER TABLE sales ADD COLUMN monto_local NUMERIC(12, 2) NOT NULL DEFAULT 0.00;",
+            "ALTER TABLE sales ADD COLUMN monto_santiago NUMERIC(12, 2) NOT NULL DEFAULT 0.00;",
+            "ALTER TABLE sales ADD COLUMN ganancia_local NUMERIC(12, 2) NOT NULL DEFAULT 0.00;",
+            "ALTER TABLE sales ADD COLUMN ganancia_santiago NUMERIC(12, 2) NOT NULL DEFAULT 0.00;",
+            "ALTER TABLE maneos ADD COLUMN destino_ganancia VARCHAR(20) NOT NULL DEFAULT 'LOCAL';",
+            "ALTER TABLE maneos ADD COLUMN porcentaje_local NUMERIC(5, 2) NOT NULL DEFAULT 100.00;",
+            "ALTER TABLE maneos ADD COLUMN porcentaje_santiago NUMERIC(5, 2) NOT NULL DEFAULT 0.00;",
+            "ALTER TABLE facturas_bodega ADD COLUMN destino_ganancia VARCHAR(20) NOT NULL DEFAULT 'LOCAL';",
+            "ALTER TABLE facturas_bodega ADD COLUMN porcentaje_local NUMERIC(5, 2) NOT NULL DEFAULT 100.00;",
+            "ALTER TABLE facturas_bodega ADD COLUMN porcentaje_santiago NUMERIC(5, 2) NOT NULL DEFAULT 0.00;",
+            "ALTER TABLE facturas_bodega ADD COLUMN costo_total NUMERIC(12, 2) NOT NULL DEFAULT 0.00;",
+            "ALTER TABLE abonos_bodega ADD COLUMN destino_ganancia VARCHAR(20) NOT NULL DEFAULT 'LOCAL';",
+            "ALTER TABLE abonos_bodega ADD COLUMN porcentaje_local NUMERIC(5, 2) NOT NULL DEFAULT 100.00;",
+            "ALTER TABLE abonos_bodega ADD COLUMN porcentaje_santiago NUMERIC(5, 2) NOT NULL DEFAULT 0.00;",
+            "ALTER TABLE abonos_bodega ADD COLUMN monto_local NUMERIC(12, 2) NOT NULL DEFAULT 0.00;",
+            "ALTER TABLE abonos_bodega ADD COLUMN monto_santiago NUMERIC(12, 2) NOT NULL DEFAULT 0.00;"
         ]
         for q in queries:
             try:

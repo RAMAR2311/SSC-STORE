@@ -244,7 +244,14 @@
     </div>
     
     <div class="d-flex align-items-center gap-2 flex-wrap">
+        <div class="btn-group shadow-sm rounded-pill overflow-hidden bg-white border" role="group" aria-label="Filtro por socio">
+            <a href="{{ url_for('admin_bp.dashboard', mes=mes_filtro, socio='TODOS') }}" class="btn btn-sm fw-bold px-3 {{ 'btn-dark text-white' if socio_filtro == 'TODOS' else 'btn-light text-muted' }}">Todos</a>
+            <a href="{{ url_for('admin_bp.dashboard', mes=mes_filtro, socio='LOCAL') }}" class="btn btn-sm fw-bold px-3 {{ 'btn-dark text-white' if socio_filtro == 'LOCAL' else 'btn-light text-muted' }}">🏢 Local</a>
+            <a href="{{ url_for('admin_bp.dashboard', mes=mes_filtro, socio='SANTIAGO') }}" class="btn btn-sm fw-bold px-3 {{ 'btn-primary text-white' if socio_filtro == 'SANTIAGO' else 'btn-light text-muted' }}">👤 Santiago</a>
+        </div>
+
         <form method="GET" action="{{ url_for('admin_bp.dashboard') }}" class="dashboard-header-badge d-inline-flex align-items-center m-0">
+            <input type="hidden" name="socio" value="{{ socio_filtro }}">
             <i class="fa-regular fa-calendar text-warning me-2"></i>
             <span class="fw-bold text-muted me-2 small text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.4px;">Periodo:</span>
             <input type="month" name="mes" class="form-control form-control-sm border-0 shadow-none bg-transparent p-0 fw-bold text-dark" style="max-width: 145px; outline: none; cursor: pointer; font-size: 0.85rem;" value="{{ mes_filtro }}" onchange="this.form.submit()">
@@ -346,6 +353,90 @@
   </div>
 </div>
 
+<!-- Panel Comparativo por Socio: Local vs Santiago (Total Cobrado + Ganancia Neta, Gastos solo Local) -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-5 col-md-6 col-12">
+        <div class="card border-0 shadow-sm rounded-4 h-100" style="background: var(--bg-surface); border: 1px solid var(--border-color) !important; border-top: 4px solid #0F172A !important;">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-dark text-white rounded-pill px-3 py-1.5 fw-bold">🏢 LOCAL</span>
+                        <span class="text-muted small fw-semibold">{{ resumen_socio.conteo_local }} op.</span>
+                    </div>
+                    <span class="text-muted extra-small fw-bold text-uppercase">{{ texto_periodo }}</span>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <div class="text-muted extra-small fw-bold text-uppercase">Total Ingresado</div>
+                        <div class="fs-4 fw-bolder text-dark">${{ (resumen_socio.ingresado_local)|cop }}</div>
+                        <small class="text-muted" style="font-size: 0.72rem;">Ventas ${{ (resumen_socio.ventas_local)|cop }} + Abonos ${{ (resumen_socio.abonos_local)|cop }}</small>
+                    </div>
+                    <div class="col-6 border-start ps-3">
+                        <div class="text-muted extra-small fw-bold text-uppercase">Ganancia Bruta</div>
+                        <div class="fs-4 fw-bolder text-success">${{ (resumen_socio.ganancia_local)|cop }}</div>
+                        <small class="text-muted" style="font-size: 0.72rem;">Venta − Costo directo</small>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between align-items-center pt-2 border-top small">
+                    <span class="text-danger fw-semibold"><i class="fa-solid fa-receipt me-1"></i>Gastos (100% Local): <strong>-${{ (resumen_socio.gastos_local)|cop }}</strong></span>
+                    <span class="fw-bolder {{ 'text-success' if resumen_socio.utilidad_neta_local >= 0 else 'text-danger' }}">
+                        Neto: ${{ (resumen_socio.utilidad_neta_local)|cop }}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4 col-md-6 col-12">
+        <div class="card border-0 shadow-sm rounded-4 h-100" style="background: var(--bg-surface); border: 1px solid var(--border-color) !important; border-top: 4px solid #2563eb !important;">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-primary text-white rounded-pill px-3 py-1.5 fw-bold">👤 SANTIAGO</span>
+                        <span class="text-muted small fw-semibold">{{ resumen_socio.conteo_santiago }} op.</span>
+                    </div>
+                    <span class="text-muted extra-small fw-bold text-uppercase">{{ texto_periodo }}</span>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <div class="text-muted extra-small fw-bold text-uppercase">Total Ingresado</div>
+                        <div class="fs-4 fw-bolder text-primary">${{ (resumen_socio.ingresado_santiago)|cop }}</div>
+                        <small class="text-muted" style="font-size: 0.72rem;">Ventas ${{ (resumen_socio.ventas_santiago)|cop }} + Abonos ${{ (resumen_socio.abonos_santiago)|cop }}</small>
+                    </div>
+                    <div class="col-6 border-start ps-3">
+                        <div class="text-muted extra-small fw-bold text-uppercase">Ganancia Neta</div>
+                        <div class="fs-4 fw-bolder text-success">${{ (resumen_socio.utilidad_neta_santiago)|cop }}</div>
+                        <small class="text-muted" style="font-size: 0.72rem;">Sin descuento de gastos</small>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between align-items-center pt-2 border-top small">
+                    <span class="text-muted fw-semibold"><i class="fa-solid fa-scale-balanced me-1 text-warning"></i>Compartidas: <strong>{{ resumen_socio.conteo_divididas }}</strong></span>
+                    <span class="text-primary fw-bold">Créditos: ${{ (resumen_socio.creditos_santiago)|cop }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-12">
+        <div class="card border-0 shadow-sm rounded-4 h-100" style="background: var(--bg-surface); border: 1px solid var(--border-color) !important; border-top: 4px solid #FFB300 !important;">
+            <div class="card-body p-4 d-flex flex-column justify-content-between">
+                <div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge bg-warning text-dark rounded-pill px-3 py-1 fw-bold">💼 CONSOLIDADO</span>
+                    </div>
+                    <div class="text-muted extra-small fw-bold text-uppercase">Total Dinero Entrante</div>
+                    <div class="fs-3 fw-bolder text-dark mb-1">${{ (resumen_socio.ingresado_total)|cop }}</div>
+                    <div class="small text-muted">Ganancia bruta total: <strong class="text-success">${{ (resumen_socio.ganancia_total)|cop }}</strong></div>
+                </div>
+                <div class="pt-2 mt-2 border-top small d-flex justify-content-between">
+                    <span class="text-muted">Créditos emitidos:</span>
+                    <strong class="text-dark">${{ (resumen_socio.creditos_total)|cop }}</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Layout de Tarjetas Métricas: Gran Formato y Diseño Idéntico al Ejemplo de Referencia -->
 <div class="row g-4 mb-4">
     
@@ -365,7 +456,10 @@
                 </div>
                 
                 <!-- Titulo y Monto Principal -->
-                <div class="rc-card-title">Ingresos (Mes)</div>
+                <div class="rc-card-title">
+                    Ingresos ({{ texto_periodo }})
+                    {% if socio_filtro == 'LOCAL' %} · 🏢 Local{% elif socio_filtro == 'SANTIAGO' %} · 👤 Santiago{% endif %}
+                </div>
                 <div class="rc-card-amount">${{ (total_ventas)|cop }}</div>
                 
                 <!-- Subtítulo de ventas realizadas -->
@@ -374,15 +468,15 @@
                     <span>{{ conteo_ventas }} ventas realizadas</span>
                 </div>
 
-                <!-- Desglose inferior Efectivo vs Bancos / Canales -->
+                <!-- Desglose inferior Local vs Santiago -->
                 <div class="rc-split-metrics">
-                    <div class="d-flex align-items-center gap-1.5 text-success">
-                        <i class="fa-solid fa-money-bill-wave"></i>
-                        <span class="text-dark fw-bold">${{ (total_ventas)|cop }}</span>
+                    <div class="d-flex align-items-center gap-1.5 text-dark">
+                        <i class="fa-solid fa-store text-warning"></i>
+                        <span class="text-dark fw-bold">Local: ${{ (resumen_socio.ingresado_local)|cop }}</span>
                     </div>
                     <div class="d-flex align-items-center gap-1.5 text-primary">
-                        <i class="fa-regular fa-credit-card"></i>
-                        <span class="text-dark fw-bold">$0</span>
+                        <i class="fa-solid fa-user"></i>
+                        <span class="text-primary fw-bold">Sant.: ${{ (resumen_socio.ingresado_santiago)|cop }}</span>
                     </div>
                 </div>
             </div>

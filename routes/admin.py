@@ -5,7 +5,9 @@ from models import (
     db, Product, ProductVariant, Sale, User, Maneo, SaleDetail, SalePayment,
     StockAdjustment, Expense, obtener_hora_bogota, Asesor, Vale, Sede,
     obtener_sedes_sistema, obtener_sede_activa, obtener_sede_operativa,
-    obtener_sede_principal, SEDE_GLOBAL, PERMISOS_CATALOGO, PERMISOS_POR_ROL
+    obtener_sede_principal, SEDE_GLOBAL, PERMISOS_CATALOGO, PERMISOS_POR_ROL,
+    normalizar_distribucion_socio, calcular_distribucion_socio, FacturaBodega, AbonoBodega,
+    resumir_ingresos_por_socio
 )
 from sqlalchemy.sql import func
 from werkzeug.security import generate_password_hash
@@ -426,10 +428,60 @@ def dashboard():
         mes_filtro = hoy.strftime('%Y-%m')
         texto_periodo = "Mes Actual"
     
-    total_ventas = db.session.query(func.sum(Sale.monto_total)).filter(Sale.fecha_venta >= inicio_periodo, Sale.fecha_venta < fin_periodo).scalar() or 0.0
-    conteo_ventas = Sale.query.filter(Sale.fecha_venta >= inicio_periodo, Sale.fecha_venta < fin_periodo).count()
-
     from models import Provider, Warranty, PriceApproval
+    from sqlalchemy.orm import joinedload
+
+    socio_filtro = (request.args.get('socio') or 'TODOS').strip().upper()
+    if socio_filtro not in ('TODOS', 'LOCAL', 'SANTIAGO'):
+        socio_filtro = 'TODOS'
+
+    sede_activa = obtener_sede_activa(current_user)
+    q_ventas = Sale.query.options(
+        joinedload(Sale.detalles).joinedload(SaleDetail.producto),
+        joinedload(Sale.detalles).joinedload(SaleDetail.variante)
+    ).filter(Sale.fecha_venta >= inicio_periodo, Sale.fecha_venta < fin_periodo)
+    if sede_activa != SEDE_GLOBAL:
+        q_ventas = q_ventas.filter(Sale.sucursal == sede_activa)
+    ventas_periodo = q_ventas.all()
+
+    q_abonos = AbonoBodega.query.options(joinedload(AbonoBodega.factura)).filter(
+        AbonoBodega.fecha_abono >= inicio_periodo, AbonoBodega.fecha_abono < fin_periodo
+    )
+    abonos_periodo = q_abonos.all()
+
+    q_gastos = Expense.query.filter(
+        Expense.fecha_gasto >= inicio_periodo, Expense.fecha_gasto < fin_periodo
+    )
+    if sede_activa != SEDE_GLOBAL:
+        q_gastos = q_gastos.filter(Expense.sucursal == sede_activa)
+    gastos_periodo = q_gastos.all()
+
+    q_cred = FacturaBodega.query.filter(
+        FacturaBodega.modalidad == 'credito',
+        FacturaBodega.fecha_subida >= inicio_periodo,
+        FacturaBodega.fecha_subida < fin_periodo
+    )
+    if sede_activa != SEDE_GLOBAL:
+        q_cred = q_cred.filter(FacturaBodega.sucursal == sede_activa)
+    creditos_periodo = q_cred.all()
+
+    resumen_socio = resumir_ingresos_por_socio(
+        ventas_periodo,
+        abonos=abonos_periodo,
+        gastos=gastos_periodo,
+        facturas_credito=creditos_periodo
+    )
+
+    if socio_filtro == 'LOCAL':
+        total_ventas = float(resumen_socio['ingresado_local'])
+        conteo_ventas = resumen_socio['conteo_local']
+    elif socio_filtro == 'SANTIAGO':
+        total_ventas = float(resumen_socio['ingresado_santiago'])
+        conteo_ventas = resumen_socio['conteo_santiago']
+    else:
+        total_ventas = float(resumen_socio['ingresado_total'])
+        conteo_ventas = len(ventas_periodo)
+
     proveedores_activos = Provider.query.count()
     garantias_pendientes = Warranty.query.filter_by(resolution='Pendiente').count()
     aprobaciones_pendientes = PriceApproval.query.filter_by(estado='pendiente').count()
@@ -443,6 +495,8 @@ def dashboard():
                            conteo_ventas=conteo_ventas,
                            mes_filtro=mes_filtro,
                            texto_periodo=texto_periodo,
+                           socio_filtro=socio_filtro,
+                           resumen_socio=resumen_socio,
                            maneos_activos=maneos_activos,
                            proveedores_activos=proveedores_activos,
                            garantias_pendientes=garantias_pendientes,
@@ -593,13 +647,21 @@ def maneos_prestar():
         else:
             precio_maneo_val = float(producto.obtener_precio_maneo(variante))
 
+        dest_prestar, pct_loc_prestar, pct_san_prestar = normalizar_distribucion_socio(
+            request.form.get('destino_ganancia', 'LOCAL'),
+            request.form.get('porcentaje_local', 100)
+        )
+
         nuevo_maneo = Maneo(
             product_id=producto.id,
             variant_id=variante.id if variante else None,
             local_vecino=local_vecino,
             cantidad=cantidad,
             precio_maneo=precio_maneo_val,
-            estado='PENDIENTE'
+            estado='PENDIENTE',
+            destino_ganancia=dest_prestar,
+            porcentaje_local=pct_loc_prestar,
+            porcentaje_santiago=pct_san_prestar
         )
         db.session.add(nuevo_maneo)
 
@@ -718,6 +780,14 @@ def maneos_facturar(id):
         db.session.add(nueva_venta)
         db.session.flush() # forzar DB a darnos un ID para nueva_venta
         
+        dest_maneo, pct_loc_maneo, pct_san_maneo = normalizar_distribucion_socio(
+            request.form.get('destino_ganancia') or getattr(maneo, 'destino_ganancia', 'LOCAL') or 'LOCAL',
+            request.form.get('porcentaje_local') if request.form.get('porcentaje_local') not in (None, '') else getattr(maneo, 'porcentaje_local', 100)
+        )
+        maneo.destino_ganancia = dest_maneo
+        maneo.porcentaje_local = pct_loc_maneo
+        maneo.porcentaje_santiago = pct_san_maneo
+
         detalle = SaleDetail(
             sale_id=nueva_venta.id,
             product_id=maneo.product_id,
@@ -726,6 +796,8 @@ def maneos_facturar(id):
             precio_venta_final=precio_venta
         )
         db.session.add(detalle)
+        db.session.flush()
+        nueva_venta.aplicar_distribucion_socio(dest_maneo, pct_loc_maneo)
 
         # Registrar los pagos en SalePayment (soporta único o múltiples métodos)
         for mp_item, monto_item in pagos_finales:

@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import login_required, current_user
-from models import db, Product, ProductVariant, Maneo, StockAdjustment, Sale, SaleDetail, SalePayment, SaleClient, obtener_hora_bogota
+from models import db, Product, ProductVariant, Maneo, StockAdjustment, Sale, SaleDetail, SalePayment, SaleClient, obtener_hora_bogota, normalizar_distribucion_socio
 from decorators import admin_required
 
 maneos_bp = Blueprint('maneos_bp', __name__)
@@ -85,13 +85,20 @@ def prestar():
         db.session.add(ajuste)
 
     # 1. Crear el Maneo tomando obligatoriamente el precio_maneo del producto/variante (o costo como respaldo)
+    dest_m, pct_loc_m, pct_san_m = normalizar_distribucion_socio(
+        request.form.get('destino_ganancia', 'LOCAL'),
+        request.form.get('porcentaje_local', 100)
+    )
     nuevo_maneo = Maneo(
         product_id=producto.id,
         variant_id=variante.id if variante else None,
         local_vecino=local_vecino,
         cantidad=cantidad,
         precio_maneo=float(producto.obtener_precio_maneo(variante)),
-        estado='PENDIENTE'
+        estado='PENDIENTE',
+        destino_ganancia=dest_m,
+        porcentaje_local=pct_loc_m,
+        porcentaje_santiago=pct_san_m
     )
     db.session.add(nuevo_maneo)
 
@@ -152,6 +159,16 @@ def facturar(id):
         precio_venta_final=precio_unidad
     )
     db.session.add(detalle)
+    db.session.flush()
+
+    dest_fact, pct_loc_fact, pct_san_fact = normalizar_distribucion_socio(
+        request.form.get('destino_ganancia') or getattr(maneo, 'destino_ganancia', 'LOCAL') or 'LOCAL',
+        request.form.get('porcentaje_local') if request.form.get('porcentaje_local') not in (None, '') else getattr(maneo, 'porcentaje_local', 100)
+    )
+    maneo.destino_ganancia = dest_fact
+    maneo.porcentaje_local = pct_loc_fact
+    maneo.porcentaje_santiago = pct_san_fact
+    nueva_venta.aplicar_distribucion_socio(dest_fact, pct_loc_fact)
 
     # Añadir pago (SalePayment)
     pago = SalePayment(

@@ -24,6 +24,80 @@ def resolver_precio_maneo(valor, costo_respaldo=0):
         return 0.0
 
 import json as _json
+from decimal import Decimal as _Decimal, ROUND_HALF_UP as _ROUND_HALF_UP
+
+
+def normalizar_distribucion_socio(destino='LOCAL', pct_local=100):
+    """Normaliza el destino de la ganancia ('LOCAL', 'SANTIAGO', 'DIVIDIDA') y los porcentajes."""
+    dest = (destino or 'LOCAL').strip().upper()
+    if dest not in ('LOCAL', 'SANTIAGO', 'DIVIDIDA'):
+        dest = 'LOCAL'
+    if dest == 'LOCAL':
+        return 'LOCAL', _Decimal('100.00'), _Decimal('0.00')
+    if dest == 'SANTIAGO':
+        return 'SANTIAGO', _Decimal('0.00'), _Decimal('100.00')
+    # DIVIDIDA
+    try:
+        p_loc = _Decimal(str(pct_local if pct_local is not None and str(pct_local).strip() != '' else '50'))
+    except Exception:
+        p_loc = _Decimal('50.00')
+    if p_loc < _Decimal('0') or p_loc > _Decimal('100'):
+        p_loc = _Decimal('50.00')
+    p_loc = p_loc.quantize(_Decimal('0.01'), rounding=_ROUND_HALF_UP)
+    p_san = (_Decimal('100.00') - p_loc).quantize(_Decimal('0.01'), rounding=_ROUND_HALF_UP)
+    if p_loc == _Decimal('100.00'):
+        return 'LOCAL', _Decimal('100.00'), _Decimal('0.00')
+    if p_san == _Decimal('100.00'):
+        return 'SANTIAGO', _Decimal('0.00'), _Decimal('100.00')
+    return 'DIVIDIDA', p_loc, p_san
+
+
+def calcular_distribucion_socio(monto_total, costo_total=0, destino='LOCAL', pct_local=100):
+    """Calcula el reparto exacto de monto cobrado y ganancia neta entre Local y Santiago."""
+    dest, p_loc, p_san = normalizar_distribucion_socio(destino, pct_local)
+    m_tot = _Decimal(str(monto_total or 0)).quantize(_Decimal('0.01'), rounding=_ROUND_HALF_UP)
+    c_tot = _Decimal(str(costo_total or 0)).quantize(_Decimal('0.01'), rounding=_ROUND_HALF_UP)
+    g_tot = (m_tot - c_tot).quantize(_Decimal('0.01'), rounding=_ROUND_HALF_UP)
+
+    factor_loc = p_loc / _Decimal('100')
+    m_loc = (m_tot * factor_loc).quantize(_Decimal('0.01'), rounding=_ROUND_HALF_UP)
+    m_san = (m_tot - m_loc).quantize(_Decimal('0.01'), rounding=_ROUND_HALF_UP)
+
+    g_loc = (g_tot * factor_loc).quantize(_Decimal('0.01'), rounding=_ROUND_HALF_UP)
+    g_san = (g_tot - g_loc).quantize(_Decimal('0.01'), rounding=_ROUND_HALF_UP)
+
+    return {
+        'destino': dest,
+        'porcentaje_local': p_loc,
+        'porcentaje_santiago': p_san,
+        'monto_total': m_tot,
+        'costo_total': c_tot,
+        'ganancia_total': g_tot,
+        'monto_local': m_loc,
+        'monto_santiago': m_san,
+        'ganancia_local': g_loc,
+        'ganancia_santiago': g_san,
+    }
+
+
+def calcular_costo_sale(sale):
+    """Calcula el costo directo total de los detalles de una venta."""
+    costo = _Decimal('0.00')
+    for d in getattr(sale, 'detalles', []) or []:
+        cant = _Decimal(str(d.cantidad_vendida or 1))
+        if d.nombre_manual:
+            c_u = _Decimal(str(d.precio_costo_manual or 0))
+        elif d.variant_id:
+            var = d.variante
+            prod = d.producto or (var.producto if var else None)
+            c_u = _Decimal(str((var.precio_costo if (var and var.precio_costo is not None) else (prod.precio_costo if prod else 0)) or 0))
+        elif d.product_id:
+            prod = d.producto
+            c_u = _Decimal(str(prod.precio_costo if prod else 0))
+        else:
+            c_u = _Decimal('0.00')
+        costo += (c_u * cant)
+    return costo.quantize(_Decimal('0.01'), rounding=_ROUND_HALF_UP)
 
 PERMISOS_CATALOGO = [
     {'key': 'caja', 'label': 'Caja Registradora y Ventas del Día', 'grupo': 'Ventas y Clientes', 'icon': 'fa-cash-register'},
@@ -409,6 +483,13 @@ class Sale(db.Model):
     metodo_pago = db.Column(db.String(50), nullable=False, default='efectivo')
     tipo_venta = db.Column(db.String(50), nullable=False, server_default='general') # 'general' o 'celulares'
     sucursal = db.Column(db.String(100), nullable=False, default='LOCAL 136')
+    destino_ganancia = db.Column(db.String(20), nullable=False, default='LOCAL', server_default='LOCAL')
+    porcentaje_local = db.Column(db.Numeric(5, 2), nullable=False, default=100.0, server_default='100.00')
+    porcentaje_santiago = db.Column(db.Numeric(5, 2), nullable=False, default=0.0, server_default='0.00')
+    monto_local = db.Column(db.Numeric(12, 2), nullable=False, default=0.0, server_default='0.00')
+    monto_santiago = db.Column(db.Numeric(12, 2), nullable=False, default=0.0, server_default='0.00')
+    ganancia_local = db.Column(db.Numeric(12, 2), nullable=False, default=0.0, server_default='0.00')
+    ganancia_santiago = db.Column(db.Numeric(12, 2), nullable=False, default=0.0, server_default='0.00')
     
     detalles = db.relationship('SaleDetail', backref='venta', lazy=True, cascade="all, delete-orphan")
     pagos = db.relationship('SalePayment', backref='venta', lazy=True, cascade="all, delete-orphan")
@@ -432,6 +513,40 @@ class Sale(db.Model):
         if len(self.pagos) == 1:
             return format_metodo_pago(self.pagos[0].metodo_pago)
         return 'Pago Mixto'
+
+    def aplicar_distribucion_socio(self, destino='LOCAL', pct_local=100):
+        costo = calcular_costo_sale(self)
+        dist = calcular_distribucion_socio(self.monto_total or 0, costo, destino, pct_local)
+        self.destino_ganancia = dist['destino']
+        self.porcentaje_local = dist['porcentaje_local']
+        self.porcentaje_santiago = dist['porcentaje_santiago']
+        self.monto_local = dist['monto_local']
+        self.monto_santiago = dist['monto_santiago']
+        self.ganancia_local = dist['ganancia_local']
+        self.ganancia_santiago = dist['ganancia_santiago']
+        return dist
+
+    def resumen_socio(self):
+        dest = (self.destino_ganancia or 'LOCAL').upper()
+        m_tot = _Decimal(str(self.monto_total or 0))
+        m_loc = _Decimal(str(self.monto_local or 0))
+        m_san = _Decimal(str(self.monto_santiago or 0))
+        if m_tot > 0 and m_loc == 0 and m_san == 0:
+            costo = calcular_costo_sale(self)
+            return calcular_distribucion_socio(m_tot, costo, dest, self.porcentaje_local)
+        costo = calcular_costo_sale(self)
+        return {
+            'destino': dest,
+            'porcentaje_local': _Decimal(str(self.porcentaje_local if self.porcentaje_local is not None else 100)),
+            'porcentaje_santiago': _Decimal(str(self.porcentaje_santiago if self.porcentaje_santiago is not None else 0)),
+            'monto_total': m_tot,
+            'costo_total': costo,
+            'ganancia_total': (m_tot - costo),
+            'monto_local': m_loc,
+            'monto_santiago': m_san,
+            'ganancia_local': _Decimal(str(self.ganancia_local or 0)),
+            'ganancia_santiago': _Decimal(str(self.ganancia_santiago or 0)),
+        }
 
 class SalePayment(db.Model):
     """Modelo para soportar pagos mixtos/parciales por venta.
@@ -676,6 +791,9 @@ class Maneo(db.Model):
     cantidad = db.Column(db.Integer, nullable=False)
     precio_maneo = db.Column(db.Numeric(10, 2), nullable=True)
     estado = db.Column(db.String(50), nullable=False, default='PENDIENTE') # PENDIENTE, FACTURADO, DEVUELTO
+    destino_ganancia = db.Column(db.String(20), nullable=False, default='LOCAL', server_default='LOCAL')
+    porcentaje_local = db.Column(db.Numeric(5, 2), nullable=False, default=100.0, server_default='100.00')
+    porcentaje_santiago = db.Column(db.Numeric(5, 2), nullable=False, default=0.0, server_default='0.00')
     fecha_prestamo = db.Column(db.DateTime, default=obtener_hora_bogota)
     fecha_resolucion = db.Column(db.DateTime, nullable=True)
 
@@ -758,6 +876,10 @@ class FacturaBodega(db.Model):
     sucursal = db.Column(db.String(100), nullable=True)
     fecha_vencimiento = db.Column(db.Date, nullable=True, index=True)
     notificacion_vencimiento_vista = db.Column(db.Boolean, default=False, nullable=False)
+    destino_ganancia = db.Column(db.String(20), nullable=False, default='LOCAL', server_default='LOCAL')
+    porcentaje_local = db.Column(db.Numeric(5, 2), nullable=False, default=100.0, server_default='100.00')
+    porcentaje_santiago = db.Column(db.Numeric(5, 2), nullable=False, default=0.0, server_default='0.00')
+    costo_total = db.Column(db.Numeric(12, 2), nullable=False, default=0.0, server_default='0.00')
     fecha_subida = db.Column(db.DateTime, default=obtener_hora_bogota)
 
     usuario = db.relationship('User', backref='facturas_subidas', lazy=True)
@@ -802,12 +924,47 @@ class AbonoBodega(db.Model):
     monto = db.Column(db.Numeric(10, 2), nullable=False)
     metodo_pago = db.Column(db.String(50), nullable=False, default='efectivo')
     observacion = db.Column(db.String(255), nullable=True)
+    destino_ganancia = db.Column(db.String(20), nullable=False, default='LOCAL', server_default='LOCAL')
+    porcentaje_local = db.Column(db.Numeric(5, 2), nullable=False, default=100.0, server_default='100.00')
+    porcentaje_santiago = db.Column(db.Numeric(5, 2), nullable=False, default=0.0, server_default='0.00')
+    monto_local = db.Column(db.Numeric(12, 2), nullable=False, default=0.0, server_default='0.00')
+    monto_santiago = db.Column(db.Numeric(12, 2), nullable=False, default=0.0, server_default='0.00')
     fecha_abono = db.Column(db.DateTime, default=obtener_hora_bogota)
 
     usuario = db.relationship('User', backref='abonos_registrados', lazy=True)
 
     def __init__(self, **kwargs):
         super(AbonoBodega, self).__init__(**kwargs)
+
+    def aplicar_distribucion_socio(self, destino=None, pct_local=None):
+        if destino is None and self.factura is not None:
+            destino = self.factura.destino_ganancia
+            if pct_local is None:
+                pct_local = self.factura.porcentaje_local
+        dist = calcular_distribucion_socio(self.monto or 0, 0, destino or 'LOCAL', pct_local if pct_local is not None else 100)
+        self.destino_ganancia = dist['destino']
+        self.porcentaje_local = dist['porcentaje_local']
+        self.porcentaje_santiago = dist['porcentaje_santiago']
+        self.monto_local = dist['monto_local']
+        self.monto_santiago = dist['monto_santiago']
+        return dist
+
+    def resumen_socio(self):
+        dest = (self.destino_ganancia or (self.factura.destino_ganancia if self.factura else 'LOCAL') or 'LOCAL').upper()
+        pct_loc = self.porcentaje_local if self.porcentaje_local is not None else (self.factura.porcentaje_local if self.factura else 100)
+        m_tot = _Decimal(str(self.monto or 0))
+        m_loc = _Decimal(str(self.monto_local or 0))
+        m_san = _Decimal(str(self.monto_santiago or 0))
+        if m_tot > 0 and m_loc == 0 and m_san == 0:
+            return calcular_distribucion_socio(m_tot, 0, dest, pct_loc)
+        return {
+            'destino': dest,
+            'porcentaje_local': _Decimal(str(pct_loc if pct_loc is not None else 100)),
+            'porcentaje_santiago': _Decimal(str(self.porcentaje_santiago if self.porcentaje_santiago is not None else 0)),
+            'monto_total': m_tot,
+            'monto_local': m_loc,
+            'monto_santiago': m_san,
+        }
 
 
 class Provider(db.Model):
@@ -1381,6 +1538,85 @@ class DeviceExchangeAudit(db.Model):
 
     def __init__(self, **kwargs):
         super(DeviceExchangeAudit, self).__init__(**kwargs)
+
+
+def resumir_ingresos_por_socio(ventas, abonos=None, gastos=None, facturas_credito=None):
+    """Consolida ingresos cobrados, ganancia bruta/neta, abonos, créditos y gastos (solo Local) por socio."""
+    ventas_local = _Decimal('0.00')
+    ventas_santiago = _Decimal('0.00')
+    ganancia_local = _Decimal('0.00')
+    ganancia_santiago = _Decimal('0.00')
+    conteo_local = 0
+    conteo_santiago = 0
+    conteo_divididas = 0
+
+    for v in ventas or []:
+        r = v.resumen_socio()
+        ventas_local += r['monto_local']
+        ventas_santiago += r['monto_santiago']
+        ganancia_local += r['ganancia_local']
+        ganancia_santiago += r['ganancia_santiago']
+        if r['destino'] == 'DIVIDIDA':
+            conteo_divididas += 1
+            conteo_local += 1
+            conteo_santiago += 1
+        elif r['destino'] == 'SANTIAGO':
+            conteo_santiago += 1
+        else:
+            conteo_local += 1
+
+    abonos_local = _Decimal('0.00')
+    abonos_santiago = _Decimal('0.00')
+    for a in abonos or []:
+        ra = a.resumen_socio()
+        abonos_local += ra['monto_local']
+        abonos_santiago += ra['monto_santiago']
+
+    gastos_local = _Decimal('0.00')
+    for g in gastos or []:
+        gastos_local += _Decimal(str(g.monto or 0))
+
+    creditos_local = _Decimal('0.00')
+    creditos_santiago = _Decimal('0.00')
+    for f in facturas_credito or []:
+        df = calcular_distribucion_socio(
+            f.monto_total or 0,
+            getattr(f, 'costo_total', 0) or 0,
+            getattr(f, 'destino_ganancia', 'LOCAL') or 'LOCAL',
+            getattr(f, 'porcentaje_local', 100) if getattr(f, 'porcentaje_local', None) is not None else 100
+        )
+        creditos_local += df['monto_local']
+        creditos_santiago += df['monto_santiago']
+
+    ingresado_local = ventas_local + abonos_local
+    ingresado_santiago = ventas_santiago + abonos_santiago
+    ingresado_total = ingresado_local + ingresado_santiago
+    utilidad_neta_local = ganancia_local - gastos_local
+    utilidad_neta_santiago = ganancia_santiago
+
+    return {
+        'ventas_local': ventas_local,
+        'ventas_santiago': ventas_santiago,
+        'ventas_total': ventas_local + ventas_santiago,
+        'ganancia_local': ganancia_local,
+        'ganancia_santiago': ganancia_santiago,
+        'ganancia_total': ganancia_local + ganancia_santiago,
+        'abonos_local': abonos_local,
+        'abonos_santiago': abonos_santiago,
+        'abonos_total': abonos_local + abonos_santiago,
+        'gastos_local': gastos_local,
+        'utilidad_neta_local': utilidad_neta_local,
+        'utilidad_neta_santiago': utilidad_neta_santiago,
+        'ingresado_local': ingresado_local,
+        'ingresado_santiago': ingresado_santiago,
+        'ingresado_total': ingresado_total,
+        'creditos_local': creditos_local,
+        'creditos_santiago': creditos_santiago,
+        'creditos_total': creditos_local + creditos_santiago,
+        'conteo_local': conteo_local,
+        'conteo_santiago': conteo_santiago,
+        'conteo_divididas': conteo_divididas,
+    }
 
 
 
