@@ -259,13 +259,7 @@
                 <button type="button" class="btn fw-bold px-2.5 {{ 'btn-warning text-dark' if modo_periodo == 'mes' else 'btn-light text-muted' }}" onclick="document.getElementById('dashModoPeriodoInput').value='mes'; this.form.submit();">Mes</button>
             </div>
             {% if modo_periodo == 'dia' %}
-                <input type="date" name="fecha" class="form-control form-control-sm border-0 shadow-none bg-transparent p-0 fw-bold text-dark flex-shrink-0" style="width: 128px; cursor: pointer; font-size: 0.84rem;" value="{{ fecha_filtro }}" onchange="this.form.submit()">
-            {% elif modo_periodo == 'quincena' %}
-                <select name="quincena" class="form-select form-select-sm border-0 shadow-none bg-transparent py-0 pe-4 fw-bold text-dark flex-shrink-0" style="width: auto; cursor: pointer; font-size: 0.84rem;" onchange="this.form.submit()">
-                    <option value="1" {% if quincena_filtro == '1' %}selected{% endif %}>1ª Quinc. (1-15)</option>
-                    <option value="2" {% if quincena_filtro == '2' %}selected{% endif %}>2ª Quinc. (16-Fin)</option>
-                </select>
-                <input type="month" name="mes" class="form-control form-control-sm border-0 shadow-none bg-transparent p-0 fw-bold text-dark flex-shrink-0" style="width: 158px; cursor: pointer; font-size: 0.84rem;" value="{{ mes_filtro }}" onchange="this.form.submit()">
+                <input type="date" name="fecha" class="form-control form-control-sm border-0 shadow-none bg-transparent p-0 fw-bold text-dark flex-shrink-0" style="width: 158px; cursor: pointer; font-size: 0.84rem;" value="{{ fecha_filtro }}" onchange="this.form.submit()">
             {% else %}
                 <input type="month" name="mes" class="form-control form-control-sm border-0 shadow-none bg-transparent p-0 fw-bold text-dark flex-shrink-0" style="width: 158px; outline: none; cursor: pointer; font-size: 0.84rem;" value="{{ mes_filtro }}" onchange="this.form.submit()">
             {% endif %}
