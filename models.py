@@ -109,6 +109,7 @@ PERMISOS_CATALOGO = [
     {'key': 'cambios', 'label': 'Módulo de Cambios', 'grupo': 'Operación', 'icon': 'fa-right-left'},
     {'key': 'soporte', 'label': 'Soporte Técnico', 'grupo': 'Operación', 'icon': 'fa-screwdriver-wrench'},
     {'key': 'maneos', 'label': 'Maneos (Préstamos)', 'grupo': 'Operación', 'icon': 'fa-handshake'},
+    {'key': 'entregas_pendientes', 'label': 'Salidas Por Definir (Conocidos)', 'grupo': 'Operación', 'icon': 'fa-hourglass-half'},
     {'key': 'traslados', 'label': 'Traslados entre Sedes', 'grupo': 'Operación', 'icon': 'fa-truck-ramp-box'},
     {'key': 'retomas', 'label': 'Registro de Retomas', 'grupo': 'Operación', 'icon': 'fa-recycle'},
     {'key': 'gastos', 'label': 'Gastos Operativos', 'grupo': 'Finanzas y Control', 'icon': 'fa-money-bill-transfer'},
@@ -121,7 +122,7 @@ PERMISOS_POR_ROL = {
     'admin': [p['key'] for p in PERMISOS_CATALOGO] + ['bodega_acceso'],
     'vendedor': [
         'caja', 'clientes', 'inv_ver', 'inv_ingresar',
-        'garantias', 'cambios', 'soporte', 'maneos',
+        'garantias', 'cambios', 'soporte', 'maneos', 'entregas_pendientes',
         'traslados', 'gastos', 'vales', 'arqueo'
     ],
     'bodega': ['inv_ver', 'inv_ingresar', 'inv_editar', 'bodega_acceso'],
@@ -1617,6 +1618,94 @@ def resumir_ingresos_por_socio(ventas, abonos=None, gastos=None, facturas_credit
         'conteo_santiago': conteo_santiago,
         'conteo_divididas': conteo_divididas,
     }
+
+
+class PendingDispatch(db.Model):
+    __tablename__ = 'pending_dispatches'
+
+    id = db.Column(db.Integer, primary_key=True)
+    branch_id = db.Column(db.String(100), nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    receptor_nombre = db.Column(db.String(150), nullable=False, index=True)
+    receptor_telefono = db.Column(db.String(50), nullable=True)
+    receptor_documento = db.Column(db.String(50), nullable=True)
+    estado = db.Column(db.String(30), nullable=False, default='PENDIENTE', index=True)  # PENDIENTE, PARCIAL, COMPLETADO, DEVUELTO
+    destino_ganancia = db.Column(db.String(20), nullable=False, default='LOCAL', server_default='LOCAL')
+    observacion = db.Column(db.Text, nullable=True)
+    fecha_salida = db.Column(db.DateTime, default=obtener_hora_bogota)
+    fecha_actualizacion = db.Column(db.DateTime, default=obtener_hora_bogota)
+
+    usuario = db.relationship('User', foreign_keys=[user_id], lazy=True)
+    items = db.relationship('PendingDispatchItem', backref='dispatch', lazy=True, cascade='all, delete-orphan')
+    auditorias = db.relationship('PendingDispatchAudit', backref='dispatch', lazy=True, cascade='all, delete-orphan')
+
+    def __init__(self, **kwargs):
+        super(PendingDispatch, self).__init__(**kwargs)
+
+    @property
+    def items_pendientes(self):
+        return [it for it in (self.items or []) if it.estado_item == 'PENDIENTE']
+
+    def recalcular_estado(self):
+        estados = [it.estado_item for it in (self.items or [])]
+        if not estados or all(e == 'PENDIENTE' for e in estados):
+            self.estado = 'PENDIENTE'
+        elif any(e == 'PENDIENTE' for e in estados):
+            self.estado = 'PARCIAL'
+        elif all(e == 'DEVUELTO' for e in estados):
+            self.estado = 'DEVUELTO'
+        else:
+            self.estado = 'COMPLETADO'
+        self.fecha_actualizacion = obtener_hora_bogota()
+
+
+class PendingDispatchItem(db.Model):
+    __tablename__ = 'pending_dispatch_items'
+
+    id = db.Column(db.Integer, primary_key=True)
+    dispatch_id = db.Column(db.Integer, db.ForeignKey('pending_dispatches.id', ondelete='CASCADE'), nullable=False, index=True)
+    product_id = db.Column(db.Integer, db.ForeignKey('products.id', ondelete='SET NULL'), nullable=True)
+    variant_id = db.Column(db.Integer, db.ForeignKey('product_variants.id', ondelete='SET NULL'), nullable=True)
+    combo_id = db.Column(db.Integer, db.ForeignKey('combos_regalo.id', ondelete='SET NULL'), nullable=True)
+    es_combo = db.Column(db.Boolean, default=False, nullable=False)
+    nombre_snapshot = db.Column(db.String(220), nullable=False)
+    imei_snapshot = db.Column(db.String(100), nullable=True)
+    cantidad = db.Column(db.Integer, nullable=False, default=1)
+    precio_unitario_ref = db.Column(db.Numeric(12, 2), nullable=False, default=0.0)
+    estado_item = db.Column(db.String(30), nullable=False, default='PENDIENTE', index=True)  # PENDIENTE, FACTURADO, MANEADO, CRUZADO, DEVUELTO
+    sale_id = db.Column(db.Integer, db.ForeignKey('sales.id', ondelete='SET NULL'), nullable=True)
+    maneo_id = db.Column(db.Integer, db.ForeignKey('maneos.id', ondelete='SET NULL'), nullable=True)
+    factura_bodega_id = db.Column(db.Integer, db.ForeignKey('facturas_bodega.id', ondelete='SET NULL'), nullable=True)
+    negocio_cruce = db.Column(db.String(200), nullable=True)
+    valor_cruce = db.Column(db.Numeric(12, 2), nullable=True)
+    observacion_cierre = db.Column(db.Text, nullable=True)
+    fecha_cierre = db.Column(db.DateTime, nullable=True)
+    cerrado_por_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+
+    producto = db.relationship('Product', foreign_keys=[product_id], lazy=True)
+    variante = db.relationship('ProductVariant', foreign_keys=[variant_id], lazy=True)
+    combo = db.relationship('ComboRegalo', foreign_keys=[combo_id], lazy=True)
+    cerrado_por = db.relationship('User', foreign_keys=[cerrado_por_id], lazy=True)
+
+    def __init__(self, **kwargs):
+        super(PendingDispatchItem, self).__init__(**kwargs)
+
+
+class PendingDispatchAudit(db.Model):
+    __tablename__ = 'pending_dispatch_audits'
+
+    id = db.Column(db.Integer, primary_key=True)
+    dispatch_id = db.Column(db.Integer, db.ForeignKey('pending_dispatches.id', ondelete='CASCADE'), nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    accion = db.Column(db.String(60), nullable=False)
+    branch_id = db.Column(db.String(100), nullable=False)
+    detalle = db.Column(db.Text, nullable=True)
+    fecha = db.Column(db.DateTime, default=obtener_hora_bogota)
+
+    usuario = db.relationship('User', foreign_keys=[user_id], lazy=True)
+
+    def __init__(self, **kwargs):
+        super(PendingDispatchAudit, self).__init__(**kwargs)
 
 
 

@@ -142,6 +142,10 @@ def create_app():
     from routes.intercambios import intercambios_bp
     app.register_blueprint(intercambios_bp, url_prefix='/intercambios')
 
+    # Registro de Blueprint Entregas Por Definir / Conocidos
+    from routes.pendientes import pendientes_bp
+    app.register_blueprint(pendientes_bp, url_prefix='/entregas-pendientes')
+
     @app.context_processor
     def inject_sedes_y_traslados():
         from models import (
@@ -468,7 +472,7 @@ def create_app():
                 db.session.rollback()
 
         try:
-            from models import Sede, CambioCelular, Tecnico, SoporteTecnico, ServicioSoporte, AperturaCaja, Traslado, Compra, CompraDetalle, PerdidaVenta, ComboRegalo, ComboRegaloItem, ExchangePartner, DeviceExchange, DeviceExchangeAudit, SEDES_BASE
+            from models import Sede, CambioCelular, Tecnico, SoporteTecnico, ServicioSoporte, AperturaCaja, Traslado, Compra, CompraDetalle, PerdidaVenta, ComboRegalo, ComboRegaloItem, ExchangePartner, DeviceExchange, DeviceExchangeAudit, PendingDispatch, PendingDispatchItem, PendingDispatchAudit, SEDES_BASE
             Sede.__table__.create(db.engine, checkfirst=True)
             if Sede.query.count() == 0:
                 for s_nombre in SEDES_BASE:
@@ -488,6 +492,9 @@ def create_app():
             ExchangePartner.__table__.create(db.engine, checkfirst=True)
             DeviceExchange.__table__.create(db.engine, checkfirst=True)
             DeviceExchangeAudit.__table__.create(db.engine, checkfirst=True)
+            PendingDispatch.__table__.create(db.engine, checkfirst=True)
+            PendingDispatchItem.__table__.create(db.engine, checkfirst=True)
+            PendingDispatchAudit.__table__.create(db.engine, checkfirst=True)
         except Exception:
             db.session.rollback()
 

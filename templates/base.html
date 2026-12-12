@@ -1628,6 +1628,7 @@
                                     <li class="nav-item"><a class="nav-link" href="{{ url_for('warranties_bp.index') }}"><i class="fa-solid fa-shield-halved"></i> Garantías</a></li>
                                     <li class="nav-item"><a class="nav-link" href="/gastos"><i class="fa-solid fa-money-bill-transfer"></i> Gastos</a></li>
                                     <li class="nav-item"><a class="nav-link" href="/admin/maneos"><i class="fa-solid fa-handshake"></i> Maneos</a></li>
+                                    <li class="nav-item"><a class="nav-link" href="{{ url_for('pendientes_bp.index') }}"><i class="fa-solid fa-hourglass-half"></i> Por Definir / Conocidos</a></li>
                                     <li class="nav-item"><a class="nav-link" href="{{ url_for('perdidas_bp.index') }}"><i class="fa-solid fa-arrow-trend-down"></i> Pérdidas</a></li>
                                 </ul>
                             </div>
@@ -1745,6 +1746,14 @@
                             <a class="nav-link" href="/admin/maneos">
                                 <span class="ssc-nav-icon"><i class="fa-solid fa-handshake"></i></span>
                                 <span class="ssc-nav-label">Maneos</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                        {% if current_user.tiene_permiso('entregas_pendientes') %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('pendientes_bp.index') }}">
+                                <span class="ssc-nav-icon"><i class="fa-solid fa-hourglass-half"></i></span>
+                                <span class="ssc-nav-label">Por Definir / Conocidos</span>
                             </a>
                         </li>
                         {% endif %}
