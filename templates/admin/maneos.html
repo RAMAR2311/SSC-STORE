@@ -756,5 +756,15 @@
         if (v > 100) v = 100;
         pSanEl.value = Math.round((100 - v) * 100) / 100;
     }
+    document.addEventListener('DOMContentLoaded', function() {
+        const params = new URLSearchParams(window.location.search);
+        const skuParam = (params.get('sku') || '').trim();
+        if (skuParam && skuInput) {
+            skuInput.value = skuParam;
+            buscarProducto(skuParam);
+            const lvInp = document.getElementById('maneo_local_vecino_input');
+            if (lvInp) lvInp.focus();
+        }
+    });
 </script>
 {% endblock %}

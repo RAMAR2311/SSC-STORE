@@ -468,6 +468,11 @@
                                 <i class="fa-solid fa-sitemap me-1 text-warning"></i> Variantes
                             </button>
                             {% endif %}
+                            {% if p.total_stock > 0 and current_user.tiene_permiso('maneos') %}
+                            <a href="{{ url_for('admin_bp.maneos', sku=p.sku) }}" class="btn-table-action text-danger border-danger border-opacity-25" title="Prestar / Manear este accesorio">
+                                <i class="fa-solid fa-handshake" style="font-size: 0.78rem;"></i>
+                            </a>
+                            {% endif %}
                             <a href="{{ url_for('inventory_bp.ver_producto', id=p.id) }}" class="btn-table-action" title="Ver Detalle">
                                 <i class="fa-solid fa-eye" style="font-size: 0.78rem;"></i>
                             </a>

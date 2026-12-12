@@ -590,13 +590,17 @@ def maneos_buscar_productos():
 
     term = f"%{q}%"
     prods = Product.query.filter(
-        Product.cantidad_stock > 0,
+        or_(
+            Product.cantidad_stock > 0,
+            Product.variantes.any(ProductVariant.cantidad_stock > 0)
+        ),
         or_(
             Product.imei.ilike(term),
             Product.imei2.ilike(term),
             Product.sku.ilike(term),
             Product.nombre.ilike(term),
-            Product.modelo_celular.ilike(term)
+            Product.modelo_celular.ilike(term),
+            Product.variantes.any(ProductVariant.nombre_variante.ilike(term))
         )
     ).order_by(Product.fecha_creacion.desc()).limit(15).all()
 
@@ -629,52 +633,11 @@ def maneos_prestar():
         flash('Asegúrate de escanear o ingresar un SKU o IMEI válido.', 'danger')
         return redirect(url_for('admin_bp.maneos'))
 
-
-
-@admin_bp.route('/maneos/<int:id>/cambiar-socio', methods=['POST'])
-@login_required
-@permiso_required('maneos')
-def maneos_cambiar_socio(id):
-    maneo = Maneo.query.get_or_404(id)
-    dest = (request.form.get('destino_ganancia') or 'LOCAL').strip().upper()
-    if dest not in ('LOCAL', 'SANTIAGO'):
-        dest = 'LOCAL'
-    pct_loc = Decimal('100.00') if dest == 'LOCAL' else Decimal('0.00')
-    pct_san = Decimal('0.00') if dest == 'LOCAL' else Decimal('100.00')
-    try:
-        maneo.destino_ganancia = dest
-        maneo.porcentaje_local = pct_loc
-        maneo.porcentaje_santiago = pct_san
-
-        if maneo.estado == 'FACTURADO':
-            q_venta = Sale.query.join(SaleDetail).filter(
-                SaleDetail.product_id == maneo.product_id,
-                SaleDetail.cantidad_vendida == maneo.cantidad
-            )
-            if maneo.fecha_resolucion:
-                q_venta = q_venta.filter(
-                    Sale.fecha_venta >= maneo.fecha_resolucion - timedelta(minutes=5),
-                    Sale.fecha_venta <= maneo.fecha_resolucion + timedelta(minutes=5)
-                )
-            venta_rel = q_venta.order_by(Sale.id.desc()).first()
-            if venta_rel:
-                venta_rel.aplicar_distribucion_socio(dest, pct_loc)
-
-        db.session.commit()
-        flash(f'Maneo #{maneo.id} actualizado a {"Santiago" if dest == "SANTIAGO" else "Local"}.', 'success')
-    except Exception as e:
-        db.session.rollback()
-        flash(f'Error al actualizar socio del maneo: {str(e)}', 'danger')
-    return redirect(url_for('admin_bp.maneos'))
-
     if not local_vecino:
         flash('Debes especificar el nombre del local vecino o persona.', 'danger')
         return redirect(url_for('admin_bp.maneos'))
 
-
-
-
-    # Buscar por SKU, IMEI o IMEI2
+    # Buscar por SKU, IMEI o IMEI2 (o nombre como respaldo para accesorios sin serial)
     from sqlalchemy import or_
     producto = Product.query.filter(
         or_(
@@ -683,6 +646,12 @@ def maneos_cambiar_socio(id):
             Product.imei2 == sku
         )
     ).first()
+
+    if not producto:
+        producto = Product.query.filter(
+            Product.cantidad_stock > 0,
+            Product.nombre.ilike(f"%{sku}%")
+        ).order_by(Product.fecha_creacion.desc()).first()
 
     # Si no se encontró directo, intentar buscar en variantes si tiene IMEI o subcategoría
     if not producto:
@@ -784,6 +753,43 @@ def maneos_cambiar_socio(id):
         db.session.rollback()
         flash(f'Error al registrar el maneo: {str(e)}', 'danger')
 
+    return redirect(url_for('admin_bp.maneos'))
+
+
+@admin_bp.route('/maneos/<int:id>/cambiar-socio', methods=['POST'])
+@login_required
+@permiso_required('maneos')
+def maneos_cambiar_socio(id):
+    maneo = Maneo.query.get_or_404(id)
+    dest = (request.form.get('destino_ganancia') or 'LOCAL').strip().upper()
+    if dest not in ('LOCAL', 'SANTIAGO'):
+        dest = 'LOCAL'
+    pct_loc = Decimal('100.00') if dest == 'LOCAL' else Decimal('0.00')
+    pct_san = Decimal('0.00') if dest == 'LOCAL' else Decimal('100.00')
+    try:
+        maneo.destino_ganancia = dest
+        maneo.porcentaje_local = pct_loc
+        maneo.porcentaje_santiago = pct_san
+
+        if maneo.estado == 'FACTURADO':
+            q_venta = Sale.query.join(SaleDetail).filter(
+                SaleDetail.product_id == maneo.product_id,
+                SaleDetail.cantidad_vendida == maneo.cantidad
+            )
+            if maneo.fecha_resolucion:
+                q_venta = q_venta.filter(
+                    Sale.fecha_venta >= maneo.fecha_resolucion - timedelta(minutes=5),
+                    Sale.fecha_venta <= maneo.fecha_resolucion + timedelta(minutes=5)
+                )
+            venta_rel = q_venta.order_by(Sale.id.desc()).first()
+            if venta_rel:
+                venta_rel.aplicar_distribucion_socio(dest, pct_loc)
+
+        db.session.commit()
+        flash(f'Maneo #{maneo.id} actualizado a {"Santiago" if dest == "SANTIAGO" else "Local"}.', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error al actualizar socio del maneo: {str(e)}', 'danger')
     return redirect(url_for('admin_bp.maneos'))
 
 
