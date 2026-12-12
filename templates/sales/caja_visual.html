@@ -1273,11 +1273,25 @@
             let isObsequioClass = item.es_obsequio ? 'text-success' : 'text-muted';
 
             let imeiHtml = '';
-            if (item.tipo_inventario === 'celulares') {
-                let imei1_str = item.imei ? `IMEI 1: ${item.imei}` : 'IMEI 1: N/D';
-                let imei2_str = item.imei2 ? `, IMEI 2: ${item.imei2}` : '';
-                let inv_str = item.inventario ? ` | Inv: ${item.inventario}` : '';
-                imeiHtml = `<small class="text-secondary d-block fw-normal mt-1" style="font-size: 0.75rem;"><i class="fa-solid fa-mobile-screen-button me-1"></i>${imei1_str}${imei2_str}${inv_str}</small>`;
+            if (item.tipo_inventario === 'celulares' || item.tipo_inventario === 'tecnologia') {
+                if (item.imei) {
+                    let imei1_str = `IMEI 1: ${item.imei}`;
+                    let imei2_str = item.imei2 ? `, IMEI 2: ${item.imei2}` : '';
+                    let inv_str = item.inventario ? ` | Inv: ${item.inventario}` : '';
+                    imeiHtml = `<small class="text-secondary d-block fw-normal mt-1" style="font-size: 0.75rem;"><i class="fa-solid fa-mobile-screen-button me-1"></i>${imei1_str}${imei2_str}${inv_str}</small>`;
+                } else if (!item.es_manual && !item.es_combo && !item.es_servicio && item.product_id) {
+                    let inv_str = item.inventario ? `Inv: ${item.inventario}` : 'Sin IMEI registrado';
+                    imeiHtml = `
+                        <small class="text-muted d-block fw-normal mt-1" style="font-size: 0.72rem;"><i class="fa-solid fa-mobile-screen-button me-1"></i>${inv_str}</small>
+                        <div class="row g-1 mt-1">
+                            <div class="col-6">
+                                <input type="text" class="form-control form-control-sm font-monospace bg-light border py-0 px-2" style="font-size: 0.72rem; height: 26px;" placeholder="IMEI 1 (opcional)" value="${item.imei_asignado || ''}" oninput="carrito[${index}].imei_asignado = this.value.trim()">
+                            </div>
+                            <div class="col-6">
+                                <input type="text" class="form-control form-control-sm font-monospace bg-light border py-0 px-2" style="font-size: 0.72rem; height: 26px;" placeholder="IMEI 2 (opcional)" value="${item.imei2_asignado || ''}" oninput="carrito[${index}].imei2_asignado = this.value.trim()">
+                            </div>
+                        </div>`;
+                }
             }
 
             li.innerHTML = `
@@ -2351,7 +2365,9 @@
                 precio_costo: item.precio_costo || 0,
                 cantidad: item.cantidad,
                 precio_final: item.precio_final,
-                es_obsequio: item.es_obsequio
+                es_obsequio: item.es_obsequio,
+                imei_asignado: item.imei_asignado || '',
+                imei2_asignado: item.imei2_asignado || ''
             })),
             pagos: pagosPayload,
             fecha_venta: document.getElementById('fecha_venta_input') ? document.getElementById('fecha_venta_input').value : null,
@@ -2732,7 +2748,9 @@
                 es_obsequio: item.es_obsequio,
                 es_manual: item.es_manual || false,
                 nombre_manual: item.nombre_manual || item.nombre,
-                precio_costo: item.precio_costo || 0
+                precio_costo: item.precio_costo || 0,
+                imei_asignado: item.imei_asignado || '',
+                imei2_asignado: item.imei2_asignado || ''
             })),
             retoma_data: retomasLista,
             ...obtenerDestinoSocioPayload()

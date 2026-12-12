@@ -1994,22 +1994,27 @@ def importar_excel():
         
         for index, row in df.iterrows():
             imei1 = str(row['IMEI 1']).strip()
-            # Si el IMEI está vacío, omitimos la fila
+            marca_check = str(row.get('MARCA', '')).strip()
+            ref_check = str(row.get('REFERENCIA', '')).strip()
+            # Si viene vacío IMEI 1, Marca y Referencia, es una fila en blanco: omitir
+            if (not imei1 or imei1.lower() in ['nan', 'none']) and (not marca_check or marca_check.lower() in ['nan', 'none']) and (not ref_check or ref_check.lower() in ['nan', 'none']):
+                continue
+
             if not imei1 or imei1.lower() in ['nan', 'none']:
-                continue
-                
-            # Limpiamos decimales en caso de que pandas haya leido el IMEI como float e.g. 123456.0
-            if imei1.endswith('.0'):
-                imei1 = imei1[:-2]
-                
-            # Verificar si existe en la base de datos o si viene duplicado en el mismo archivo
-            if imei1 in imeis_existentes_db or imei1 in imeis_procesados_lote:
-                omitidos += 1
-                if len(imeis_omitidos) < 5:
-                    imeis_omitidos.append(imei1)
-                continue
-                
-            imeis_procesados_lote.add(imei1)
+                imei1 = None
+            else:
+                # Limpiamos decimales en caso de que pandas haya leido el IMEI como float e.g. 123456.0
+                if imei1.endswith('.0'):
+                    imei1 = imei1[:-2]
+
+                # Verificar si existe en la base de datos o si viene duplicado en el mismo archivo
+                if imei1 in imeis_existentes_db or imei1 in imeis_procesados_lote:
+                    omitidos += 1
+                    if len(imeis_omitidos) < 5:
+                        imeis_omitidos.append(imei1)
+                    continue
+
+                imeis_procesados_lote.add(imei1)
                 
             tipo_disp_raw = str(row.get('TIPO DISPOSITIVO', '')).strip()
             if not tipo_disp_raw:

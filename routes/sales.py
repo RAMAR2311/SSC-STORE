@@ -10,6 +10,22 @@ from sqlalchemy.orm import joinedload
 sales_bp = Blueprint('sales_bp', __name__)
 
 
+def _asignar_imei_si_falta(producto, item):
+    imei_asig = (item.get('imei_asignado') or '').strip()
+    imei2_asig = (item.get('imei2_asignado') or '').strip()
+    if imei_asig and not producto.imei:
+        dup = Product.query.filter(
+            Product.id != producto.id,
+            or_(Product.imei == imei_asig, Product.imei2 == imei_asig),
+            Product.cantidad_stock > 0
+        ).first()
+        if dup:
+            raise ValueError(f"El IMEI '{imei_asig}' ya está asignado a otro equipo activo ({dup.nombre}).")
+        producto.imei = imei_asig
+    if imei2_asig and not producto.imei2:
+        producto.imei2 = imei2_asig
+
+
 def _cambio_pendiente_producto(product_id):
     return DeviceExchange.query.filter(
         DeviceExchange.estado == 'PENDIENTE',
@@ -277,6 +293,8 @@ def procesar_venta():
                 
                 if not producto:
                     raise ValueError(f"El producto con ID {product_id} no existe.")
+
+                _asignar_imei_si_falta(producto, item)
 
                 variante = None
                 if variant_id:
@@ -1063,6 +1081,29 @@ def eliminar_venta(sale_id):
     return redirect(url_for('sales_bp.historial'))
 
 
+
+@sales_bp.route('/cambiar_socio/<int:sale_id>', methods=['POST'])
+@login_required
+@permiso_required('reportes_ventas')
+def cambiar_socio_venta(sale_id):
+    venta = Sale.query.get_or_404(sale_id)
+    data = request.get_json(silent=True) if request.is_json else request.form
+    dest = (data.get('destino_ganancia') or 'LOCAL').strip().upper()
+    if dest not in ('LOCAL', 'SANTIAGO'):
+        dest = 'LOCAL'
+    try:
+        venta.aplicar_distribucion_socio(dest, 100 if dest == 'LOCAL' else 0)
+        db.session.commit()
+        if request.is_json:
+            return jsonify({'success': True, 'sale_id': venta.id, 'destino_ganancia': venta.destino_ganancia})
+        flash(f'Ticket #{venta.id:05d} asignado a {"Santiago" if dest == "SANTIAGO" else "Local"}.', 'success')
+    except Exception as e:
+        db.session.rollback()
+        if request.is_json:
+            return jsonify({'error': str(e)}), 500
+        flash(f'Error al cambiar socio: {str(e)}', 'danger')
+    return redirect(request.referrer or url_for('sales_bp.historial'))
+
 # Endpoint Catálogo Estricto de solo vista para Operarios
 @sales_bp.route('/catalogo', methods=['GET'])
 @login_required
@@ -1371,6 +1412,7 @@ def cargar_cliente():
                 producto = Product.query.with_for_update().get(product_id)
                 if not producto:
                     raise ValueError(f'El producto con ID {product_id} no existe.')
+                _asignar_imei_si_falta(producto, item)
                 if sede_activa != SEDE_GLOBAL and producto.sede != sede_activa:
                     raise ValueError(f"El producto '{producto.nombre}' pertenece a {producto.sede} y estás operando en {sede_activa}.")
                 cambio_pend = _cambio_pendiente_producto(producto.id)
@@ -1666,6 +1708,8 @@ def editar_pago_venta(sale_id):
             return redirect(url_for('sales_bp.historial'))
 
 
+
+
         # Limpiar pagos antiguos de la venta y recrearlos con los nuevos datos
         SalePayment.query.filter_by(sale_id=venta.id).delete()
         
@@ -1708,27 +1752,6 @@ def editar_pago_venta(sale_id):
     return redirect(url_for('sales_bp.historial'))
 
 
-@sales_bp.route('/cambiar_socio/<int:sale_id>', methods=['POST'])
-@login_required
-@permiso_required('reportes_ventas')
-def cambiar_socio_venta(sale_id):
-    venta = Sale.query.get_or_404(sale_id)
-    data = request.get_json(silent=True) if request.is_json else request.form
-    dest = (data.get('destino_ganancia') or 'LOCAL').strip().upper()
-    if dest not in ('LOCAL', 'SANTIAGO'):
-        dest = 'LOCAL'
-    try:
-        venta.aplicar_distribucion_socio(dest, 100 if dest == 'LOCAL' else 0)
-        db.session.commit()
-        if request.is_json:
-            return jsonify({'success': True, 'sale_id': venta.id, 'destino_ganancia': venta.destino_ganancia})
-        flash(f'Ticket #{venta.id:05d} asignado a {"Santiago" if dest == "SANTIAGO" else "Local"}.', 'success')
-    except Exception as e:
-        db.session.rollback()
-        if request.is_json:
-            return jsonify({'error': str(e)}), 500
-        flash(f'Error al cambiar socio: {str(e)}', 'danger')
-    return redirect(request.referrer or url_for('sales_bp.historial'))
 
 
 @sales_bp.route('/ventas_hoy/cambiar_metodo/<int:sale_id>', methods=['POST'])

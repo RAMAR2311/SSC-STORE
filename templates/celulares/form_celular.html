@@ -270,8 +270,8 @@
                 
                 <div class="row g-3 mb-4">
                     <div class="col-md-6 col-12">
-                        <label class="form-label-saas">IMEI 1 (Obligatorio) <span class="text-danger">*</span></label>
-                        <input type="text" name="imei" class="form-control-saas font-monospace fw-bold" style="letter-spacing: 1px;" value="{{ celular.imei if celular else '' }}" placeholder="15 dígitos numéricos" required>
+                        <label class="form-label-saas">IMEI 1 (Opcional - se puede asignar al facturar)</label>
+                        <input type="text" name="imei" class="form-control-saas font-monospace fw-bold" style="letter-spacing: 1px;" value="{{ celular.imei if celular else '' }}" placeholder="15 dígitos numéricos (opcional)">
                     </div>
                     <div class="col-md-6 col-12">
                         <label class="form-label-saas">IMEI 2 (Opcional - Dual SIM)</label>
