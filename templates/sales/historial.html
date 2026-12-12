@@ -391,28 +391,38 @@
     <div class="col-12 mb-3">
         <div class="row g-2">
             <div class="col-md-6">
-                <div class="p-3 rounded-4 border bg-white shadow-sm d-flex justify-content-between align-items-center flex-wrap gap-2" style="border-left: 4px solid #0F172A !important;">
-                    <div>
-                        <span class="badge bg-dark text-white rounded-pill px-2.5 py-1 fw-bold mb-1">🏢 LOCAL</span>
-                        <div class="small text-muted">Ingresado: <strong class="text-dark">${{ (resumen_socio.ingresado_local)|cop }}</strong> · Ganancia: <strong class="text-success">${{ (resumen_socio.ganancia_local)|cop }}</strong></div>
+                <a href="{{ url_for('sales_bp.historial', fecha_inicio=fecha_inicio, fecha_fin=fecha_fin, socio=('TODOS' if socio_filtro == 'LOCAL' else 'LOCAL')) }}" class="text-decoration-none d-block">
+                    <div class="p-3 rounded-4 border bg-white shadow-sm d-flex justify-content-between align-items-center flex-wrap gap-2" style="border-left: 4px solid #0F172A !important; transition: transform 0.15s ease; {{ 'ring: 2px solid #0F172A; background: #f8fafc !important;' if socio_filtro == 'LOCAL' else '' }}" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="badge bg-dark text-white rounded-pill px-2.5 py-1 fw-bold">🏢 LOCAL</span>
+                                <span class="text-muted extra-small fw-semibold">{{ 'Filtrado · Clic para ver todos' if socio_filtro == 'LOCAL' else 'Clic para ver ventas →' }}</span>
+                            </div>
+                            <div class="small text-muted">Ingresado: <strong class="text-dark">${{ (resumen_socio.ingresado_local)|cop }}</strong> · Ganancia: <strong class="text-success">${{ (resumen_socio.ganancia_local)|cop }}</strong></div>
+                        </div>
+                        <div class="text-end small">
+                            <div class="text-danger fw-semibold">Gastos: -${{ (resumen_socio.gastos_local)|cop }}</div>
+                            <div class="fw-bolder {{ 'text-success' if resumen_socio.utilidad_neta_local >= 0 else 'text-danger' }}">Neto: ${{ (resumen_socio.utilidad_neta_local)|cop }}</div>
+                        </div>
                     </div>
-                    <div class="text-end small">
-                        <div class="text-danger fw-semibold">Gastos: -${{ (resumen_socio.gastos_local)|cop }}</div>
-                        <div class="fw-bolder {{ 'text-success' if resumen_socio.utilidad_neta_local >= 0 else 'text-danger' }}">Neto: ${{ (resumen_socio.utilidad_neta_local)|cop }}</div>
-                    </div>
-                </div>
+                </a>
             </div>
             <div class="col-md-6">
-                <div class="p-3 rounded-4 border bg-white shadow-sm d-flex justify-content-between align-items-center flex-wrap gap-2" style="border-left: 4px solid #2563eb !important;">
-                    <div>
-                        <span class="badge bg-primary text-white rounded-pill px-2.5 py-1 fw-bold mb-1">👤 SANTIAGO</span>
-                        <div class="small text-muted">Ingresado: <strong class="text-primary">${{ (resumen_socio.ingresado_santiago)|cop }}</strong> · Ganancia: <strong class="text-success">${{ (resumen_socio.utilidad_neta_santiago)|cop }}</strong></div>
+                <a href="{{ url_for('sales_bp.historial', fecha_inicio=fecha_inicio, fecha_fin=fecha_fin, socio=('TODOS' if socio_filtro == 'SANTIAGO' else 'SANTIAGO')) }}" class="text-decoration-none d-block">
+                    <div class="p-3 rounded-4 border bg-white shadow-sm d-flex justify-content-between align-items-center flex-wrap gap-2" style="border-left: 4px solid #2563eb !important; transition: transform 0.15s ease; {{ 'background: #eff6ff !important;' if socio_filtro == 'SANTIAGO' else '' }}" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="badge bg-primary text-white rounded-pill px-2.5 py-1 fw-bold">👤 SANTIAGO</span>
+                                <span class="text-primary extra-small fw-semibold">{{ 'Filtrado · Clic para ver todos' if socio_filtro == 'SANTIAGO' else 'Clic para ver ventas →' }}</span>
+                            </div>
+                            <div class="small text-muted">Ingresado: <strong class="text-primary">${{ (resumen_socio.ingresado_santiago)|cop }}</strong> · Ganancia: <strong class="text-success">${{ (resumen_socio.utilidad_neta_santiago)|cop }}</strong></div>
+                        </div>
+                        <div class="text-end small">
+                            <div class="text-muted">Operaciones: <strong>{{ resumen_socio.conteo_santiago }}</strong></div>
+                            <div class="text-primary fw-bold">Créditos: ${{ (resumen_socio.creditos_santiago)|cop }}</div>
+                        </div>
                     </div>
-                    <div class="text-end small">
-                        <div class="text-muted">Operaciones: <strong>{{ resumen_socio.conteo_santiago }}</strong></div>
-                        <div class="text-primary fw-bold">Créditos: ${{ (resumen_socio.creditos_santiago)|cop }}</div>
-                    </div>
-                </div>
+                </a>
             </div>
         </div>
     </div>

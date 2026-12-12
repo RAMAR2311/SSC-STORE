@@ -305,10 +305,35 @@
                         </div>
                     </div>
 
-                    <div class="d-flex justify-content-between align-items-center p-2.5 rounded-3 bg-light border mb-3">
+                    <div class="d-flex justify-content-between align-items-center p-2.5 rounded-3 bg-light border mb-2">
                         <span class="small fw-bold text-muted">Total a Cobrar:</span>
                         <span class="fs-5 fw-bolder text-success" id="totalFacturarLabel{{ m.id }}">$0</span>
                     </div>
+
+                    {% if combos_activos %}
+                    <div class="mb-3">
+                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-muted fw-semibold" style="font-size: 0.78rem;" onclick="toggleComboManeo({{ m.id }})">
+                            <i class="fa-solid fa-gift text-warning me-1"></i> + Agregar combo obsequio (opcional)
+                        </button>
+                        <div id="comboManeoBox{{ m.id }}" class="mt-2 p-2.5 rounded-3 border bg-light" style="display: none;">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-7">
+                                    <label class="extra-small fw-bold text-muted mb-1">Combo Obsequio</label>
+                                    <select name="combo_id" id="comboSelectManeo{{ m.id }}" class="form-select form-select-sm bg-white border rounded-3 fw-semibold" onchange="onComboManeoChange({{ m.id }})">
+                                        <option value="" data-precio="0">— Sin combo —</option>
+                                        {% for cb in combos_activos %}
+                                        <option value="{{ cb.id }}" data-precio="{{ "%.0f"|format(cb.precio_venta or 0) }}">{{ cb.nombre }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-5">
+                                    <label class="extra-small fw-bold text-muted mb-1">Valor adicional ($)</label>
+                                    <input type="number" name="combo_precio" id="comboPrecioManeo{{ m.id }}" class="form-control form-control-sm bg-white border rounded-3 fw-bold text-end" min="0" step="1" value="0" oninput="actualizarTotalManeo({{ m.id }})">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
 
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <label class="form-label text-dark fw-bold small mb-0">Medio de Pago a Recibir <span class="text-danger">*</span></label>
@@ -614,7 +639,33 @@
     function getTotalFacturarManeo(id) {
         const cant = parseInt(document.getElementById(`cantFacturar${id}`)?.value || '1', 10) || 1;
         const precio = parseFloat(document.getElementById(`precioFacturar${id}`)?.value || '0') || 0;
-        return Math.round(cant * precio);
+        const comboId = document.getElementById(`comboSelectManeo${id}`)?.value || '';
+        const comboPrecio = comboId ? (parseFloat(document.getElementById(`comboPrecioManeo${id}`)?.value || '0') || 0) : 0;
+        return Math.round((cant * precio) + comboPrecio);
+    }
+
+    function toggleComboManeo(id) {
+        const box = document.getElementById(`comboManeoBox${id}`);
+        if (!box) return;
+        const show = box.style.display === 'none';
+        box.style.display = show ? 'block' : 'none';
+        if (!show) {
+            const sel = document.getElementById(`comboSelectManeo${id}`);
+            const inp = document.getElementById(`comboPrecioManeo${id}`);
+            if (sel) sel.value = '';
+            if (inp) inp.value = '0';
+            actualizarTotalManeo(id);
+        }
+    }
+
+    function onComboManeoChange(id) {
+        const sel = document.getElementById(`comboSelectManeo${id}`);
+        const inp = document.getElementById(`comboPrecioManeo${id}`);
+        if (sel && inp) {
+            const opt = sel.options[sel.selectedIndex];
+            inp.value = opt ? (opt.dataset.precio || '0') : '0';
+        }
+        actualizarTotalManeo(id);
     }
 
     function actualizarTotalManeo(id) {

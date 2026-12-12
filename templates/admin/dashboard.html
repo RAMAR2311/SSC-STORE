@@ -370,14 +370,15 @@
 <!-- Panel Comparativo por Socio: Local vs Santiago (Total Cobrado + Ganancia Neta, Gastos solo Local) -->
 <div class="row g-3 mb-4">
     <div class="col-lg-5 col-md-6 col-12">
-        <div class="card border-0 shadow-sm rounded-4 h-100" style="background: var(--bg-surface); border: 1px solid var(--border-color) !important; border-top: 4px solid #0F172A !important;">
+        <a href="{{ url_for('sales_bp.historial', fecha_inicio=fecha_inicio_str, fecha_fin=fecha_fin_str, socio='LOCAL') }}" class="text-decoration-none d-block h-100">
+        <div class="card border-0 shadow-sm rounded-4 h-100" style="background: var(--bg-surface); border: 1px solid var(--border-color) !important; border-top: 4px solid #0F172A !important; transition: transform 0.18s ease, box-shadow 0.18s ease;" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform=''">
             <div class="card-body p-4">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <div class="d-flex align-items-center gap-2">
                         <span class="badge bg-dark text-white rounded-pill px-3 py-1.5 fw-bold">🏢 LOCAL</span>
                         <span class="text-muted small fw-semibold">{{ resumen_socio.conteo_local }} op.</span>
                     </div>
-                    <span class="text-muted extra-small fw-bold text-uppercase">{{ texto_periodo }}</span>
+                    <span class="text-muted extra-small fw-bold">Ver ventas <i class="fa-solid fa-arrow-right ms-1"></i></span>
                 </div>
                 <div class="row g-2 mb-3">
                     <div class="col-6">
@@ -399,17 +400,19 @@
                 </div>
             </div>
         </div>
+        </a>
     </div>
 
     <div class="col-lg-4 col-md-6 col-12">
-        <div class="card border-0 shadow-sm rounded-4 h-100" style="background: var(--bg-surface); border: 1px solid var(--border-color) !important; border-top: 4px solid #2563eb !important;">
+        <a href="{{ url_for('sales_bp.historial', fecha_inicio=fecha_inicio_str, fecha_fin=fecha_fin_str, socio='SANTIAGO') }}" class="text-decoration-none d-block h-100">
+        <div class="card border-0 shadow-sm rounded-4 h-100" style="background: var(--bg-surface); border: 1px solid var(--border-color) !important; border-top: 4px solid #2563eb !important; transition: transform 0.18s ease, box-shadow 0.18s ease;" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform=''">
             <div class="card-body p-4">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <div class="d-flex align-items-center gap-2">
                         <span class="badge bg-primary text-white rounded-pill px-3 py-1.5 fw-bold">👤 SANTIAGO</span>
                         <span class="text-muted small fw-semibold">{{ resumen_socio.conteo_santiago }} op.</span>
                     </div>
-                    <span class="text-muted extra-small fw-bold text-uppercase">{{ texto_periodo }}</span>
+                    <span class="text-primary extra-small fw-bold">Ver ventas <i class="fa-solid fa-arrow-right ms-1"></i></span>
                 </div>
                 <div class="row g-2 mb-3">
                     <div class="col-6">
@@ -424,19 +427,22 @@
                     </div>
                 </div>
                 <div class="d-flex justify-content-between align-items-center pt-2 border-top small">
-                    <span class="text-muted fw-semibold"><i class="fa-solid fa-scale-balanced me-1 text-warning"></i>Compartidas: <strong>{{ resumen_socio.conteo_divididas }}</strong></span>
+                    <span class="text-muted fw-semibold"><i class="fa-solid fa-scale-balanced me-1 text-warning"></i>Operaciones: <strong>{{ resumen_socio.conteo_santiago }}</strong></span>
                     <span class="text-primary fw-bold">Créditos: ${{ (resumen_socio.creditos_santiago)|cop }}</span>
                 </div>
             </div>
         </div>
+        </a>
     </div>
 
     <div class="col-lg-3 col-12">
-        <div class="card border-0 shadow-sm rounded-4 h-100" style="background: var(--bg-surface); border: 1px solid var(--border-color) !important; border-top: 4px solid #FFB300 !important;">
+        <a href="{{ url_for('sales_bp.historial', fecha_inicio=fecha_inicio_str, fecha_fin=fecha_fin_str, socio='TODOS') }}" class="text-decoration-none d-block h-100">
+        <div class="card border-0 shadow-sm rounded-4 h-100" style="background: var(--bg-surface); border: 1px solid var(--border-color) !important; border-top: 4px solid #FFB300 !important; transition: transform 0.18s ease, box-shadow 0.18s ease;" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform=''">
             <div class="card-body p-4 d-flex flex-column justify-content-between">
                 <div>
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <span class="badge bg-warning text-dark rounded-pill px-3 py-1 fw-bold">💼 CONSOLIDADO</span>
+                        <span class="text-muted extra-small fw-bold">Ver todo <i class="fa-solid fa-arrow-right ms-1"></i></span>
                     </div>
                     <div class="text-muted extra-small fw-bold text-uppercase">Total Dinero Entrante</div>
                     <div class="fs-3 fw-bolder text-dark mb-1">${{ (resumen_socio.ingresado_total)|cop }}</div>
@@ -448,6 +454,7 @@
                 </div>
             </div>
         </div>
+        </a>
     </div>
 </div>
 

@@ -534,6 +534,8 @@ def dashboard():
                            modo_periodo=modo_periodo,
                            fecha_filtro=fecha_filtro,
                            quincena_filtro=quincena_filtro,
+                           fecha_inicio_str=inicio_periodo.strftime('%Y-%m-%d'),
+                           fecha_fin_str=(fin_periodo - timedelta(days=1)).strftime('%Y-%m-%d'),
                            texto_periodo=texto_periodo,
                            socio_filtro=socio_filtro,
                            resumen_socio=resumen_socio,
@@ -571,7 +573,9 @@ def maneos():
             locales_vecinos_recientes.append(lv)
         if len(locales_vecinos_recientes) >= 12:
             break
-    return render_template('admin/maneos.html', maneos=lista_maneos, productos=productos, locales_vecinos_recientes=locales_vecinos_recientes)
+    from models import ComboRegalo
+    combos_activos = ComboRegalo.query.filter_by(activo=True).order_by(ComboRegalo.nombre).all()
+    return render_template('admin/maneos.html', maneos=lista_maneos, productos=productos, locales_vecinos_recientes=locales_vecinos_recientes, combos_activos=combos_activos)
 
 
 @admin_bp.route('/maneos/buscar-productos', methods=['GET'])
@@ -626,9 +630,48 @@ def maneos_prestar():
         return redirect(url_for('admin_bp.maneos'))
 
 
+
+@admin_bp.route('/maneos/<int:id>/cambiar-socio', methods=['POST'])
+@login_required
+@permiso_required('maneos')
+def maneos_cambiar_socio(id):
+    maneo = Maneo.query.get_or_404(id)
+    dest = (request.form.get('destino_ganancia') or 'LOCAL').strip().upper()
+    if dest not in ('LOCAL', 'SANTIAGO'):
+        dest = 'LOCAL'
+    pct_loc = Decimal('100.00') if dest == 'LOCAL' else Decimal('0.00')
+    pct_san = Decimal('0.00') if dest == 'LOCAL' else Decimal('100.00')
+    try:
+        maneo.destino_ganancia = dest
+        maneo.porcentaje_local = pct_loc
+        maneo.porcentaje_santiago = pct_san
+
+        if maneo.estado == 'FACTURADO':
+            q_venta = Sale.query.join(SaleDetail).filter(
+                SaleDetail.product_id == maneo.product_id,
+                SaleDetail.cantidad_vendida == maneo.cantidad
+            )
+            if maneo.fecha_resolucion:
+                q_venta = q_venta.filter(
+                    Sale.fecha_venta >= maneo.fecha_resolucion - timedelta(minutes=5),
+                    Sale.fecha_venta <= maneo.fecha_resolucion + timedelta(minutes=5)
+                )
+            venta_rel = q_venta.order_by(Sale.id.desc()).first()
+            if venta_rel:
+                venta_rel.aplicar_distribucion_socio(dest, pct_loc)
+
+        db.session.commit()
+        flash(f'Maneo #{maneo.id} actualizado a {"Santiago" if dest == "SANTIAGO" else "Local"}.', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error al actualizar socio del maneo: {str(e)}', 'danger')
+    return redirect(url_for('admin_bp.maneos'))
+
     if not local_vecino:
         flash('Debes especificar el nombre del local vecino o persona.', 'danger')
         return redirect(url_for('admin_bp.maneos'))
+
+
 
 
     # Buscar por SKU, IMEI o IMEI2
@@ -654,6 +697,8 @@ def maneos_prestar():
         return redirect(url_for('admin_bp.maneos'))
 
 
+
+
     es_celular = (producto.tipo_inventario == 'celulares' or bool(producto.imei))
     if es_celular:
         cantidad = 1 # Cada celular físico con IMEI se presta de forma individual
@@ -666,15 +711,21 @@ def maneos_prestar():
             flash('La subcategoría seleccionada no pertenece a este producto.', 'danger')
             return redirect(url_for('admin_bp.maneos'))
 
+
+
         
         if variante.cantidad_stock < cantidad:
             flash(f'Stock insuficiente en la subcategoría "{variante.nombre_variante}" para prestar {cantidad} uds. (Stock actual: {variante.cantidad_stock}).', 'danger')
             return redirect(url_for('admin_bp.maneos'))
 
+
+
     else:
         if producto.cantidad_stock < cantidad:
             flash(f'Stock insuficiente para prestar {cantidad} unids. (Stock actual: {producto.cantidad_stock}).', 'danger')
             return redirect(url_for('admin_bp.maneos'))
+
+
 
 
     try:
@@ -736,6 +787,8 @@ def maneos_prestar():
     return redirect(url_for('admin_bp.maneos'))
 
 
+
+
 @admin_bp.route('/maneos/facturar/<int:id>', methods=['POST'])
 @login_required
 @permiso_required('maneos')
@@ -744,6 +797,8 @@ def maneos_facturar(id):
     if maneo.estado != 'PENDIENTE':
         flash('Este maneo ya fue resuelto.', 'warning')
         return redirect(url_for('admin_bp.maneos'))
+
+
 
     
     # Determinar el precio fijo de maneo establecido (o costo como respaldo)
@@ -758,6 +813,8 @@ def maneos_facturar(id):
     if cantidad_vendida <= 0 or cantidad_vendida > maneo.cantidad:
         flash(f'Operación rechazada: La cantidad vendida ({cantidad_vendida}) es inválida.', 'danger')
         return redirect(url_for('admin_bp.maneos'))
+
+
 
 
     try:
@@ -794,7 +851,19 @@ def maneos_facturar(id):
         pagos_metodos = request.form.getlist('pagos_metodo[]')
         pagos_montos_raw = request.form.getlist('pagos_monto[]')
 
-        total_venta_calc = round(float(precio_venta) * cantidad_vendida, 2)
+        combo_id = request.form.get('combo_id', type=int)
+        combo_precio_raw = str(request.form.get('combo_precio') or '').replace('$', '').replace(',', '').replace('.', '').strip()
+        combo_precio = float(combo_precio_raw) if combo_precio_raw.isdigit() else 0.0
+        combo_obj = None
+        if combo_id:
+            from models import ComboRegalo
+            combo_obj = ComboRegalo.query.get(combo_id)
+            if not combo_obj or not combo_obj.items:
+                db.session.rollback()
+                flash('El combo obsequio seleccionado no es válido o no tiene productos.', 'danger')
+                return redirect(url_for('admin_bp.maneos'))
+
+        total_venta_calc = round((float(precio_venta) * cantidad_vendida) + (combo_precio if combo_obj else 0.0), 2)
         pagos_finales = []
         if pagos_metodos and pagos_montos_raw and len(pagos_metodos) == len(pagos_montos_raw):
             suma_pagos = 0.0
@@ -810,6 +879,8 @@ def maneos_facturar(id):
                 db.session.rollback()
                 flash(f'La suma de los métodos de pago (${suma_pagos:,.0f}) debe coincidir con el total a cobrar (${total_venta_calc:,.0f}).', 'danger')
                 return redirect(url_for('admin_bp.maneos'))
+
+
 
         else:
             pagos_finales = [(metodo_pago_seleccionado, total_venta_calc)]
@@ -846,6 +917,54 @@ def maneos_facturar(id):
             precio_venta_final=precio_venta
         )
         db.session.add(detalle)
+
+        if combo_obj:
+            for ci, comp in enumerate(combo_obj.items):
+                prod_base = combo_obj._resolver_producto_para_sede(comp.producto, sucursal_actual)
+                if not prod_base:
+                    raise ValueError(f"El accesorio '{comp.producto.nombre if comp.producto else 'N/A'}' del combo no está disponible en {sucursal_actual}.")
+                producto_c = Product.query.with_for_update().get(prod_base.id)
+                cant_comp = comp.cantidad
+                variante_comp = None
+                if comp.variant_id and comp.variante:
+                    if producto_c.id != comp.product_id:
+                        variante_comp = ProductVariant.query.with_for_update().filter_by(
+                            product_id=producto_c.id,
+                            nombre_variante=comp.variante.nombre_variante
+                        ).first()
+                    else:
+                        variante_comp = ProductVariant.query.with_for_update().get(comp.variant_id)
+
+                if variante_comp:
+                    if cant_comp > variante_comp.cantidad_stock:
+                        raise ValueError(f"Stock insuficiente en '{producto_c.nombre} - {variante_comp.nombre_variante}' para el combo '{combo_obj.nombre}'.")
+                    s_ant_c = variante_comp.cantidad_stock
+                    variante_comp.cantidad_stock -= cant_comp
+                    producto_c.cantidad_stock -= cant_comp
+                    s_new_c = variante_comp.cantidad_stock
+                else:
+                    if cant_comp > producto_c.cantidad_stock:
+                        raise ValueError(f"Stock insuficiente en '{producto_c.nombre}' para el combo '{combo_obj.nombre}'.")
+                    s_ant_c = producto_c.cantidad_stock
+                    producto_c.cantidad_stock -= cant_comp
+                    s_new_c = producto_c.cantidad_stock
+
+                db.session.add(StockAdjustment(
+                    product_id=producto_c.id,
+                    admin_id=current_user.id,
+                    tipo_movimiento=f"Combo Obsequio Maneo #{maneo.id} '{combo_obj.nombre}'",
+                    stock_anterior=s_ant_c,
+                    stock_nuevo=s_new_c
+                ))
+                precio_det_c = round(combo_precio / cant_comp, 2) if (ci == 0 and combo_precio > 0) else 0.0
+                db.session.add(SaleDetail(
+                    sale_id=nueva_venta.id,
+                    product_id=producto_c.id,
+                    variant_id=variante_comp.id if variante_comp else None,
+                    cantidad_vendida=cant_comp,
+                    precio_venta_final=precio_det_c
+                ))
+
         db.session.flush()
         nueva_venta.aplicar_distribucion_socio(dest_maneo, pct_loc_maneo)
 
@@ -889,6 +1008,8 @@ def maneos_facturar(id):
     return redirect(url_for('admin_bp.maneos'))
 
 
+
+
 @admin_bp.route('/maneos/devolver/<int:id>', methods=['POST'])
 @login_required
 @permiso_required('maneos')
@@ -899,6 +1020,8 @@ def maneos_devolver(id):
         return redirect(url_for('admin_bp.maneos'))
 
 
+
+
     cantidad_devuelta = int(request.form.get('cantidad_devuelta', maneo.cantidad))
 
     if cantidad_devuelta <= 0:
@@ -906,9 +1029,13 @@ def maneos_devolver(id):
         return redirect(url_for('admin_bp.maneos'))
 
 
+
+
     if cantidad_devuelta > maneo.cantidad:
         flash(f'No puedes devolver más de {maneo.cantidad} unidades (las que están prestadas).', 'danger')
         return redirect(url_for('admin_bp.maneos'))
+
+
 
 
     try:
@@ -955,41 +1082,6 @@ def maneos_devolver(id):
     return redirect(url_for('admin_bp.maneos'))
 
 
-@admin_bp.route('/maneos/<int:id>/cambiar-socio', methods=['POST'])
-@login_required
-@permiso_required('maneos')
-def maneos_cambiar_socio(id):
-    maneo = Maneo.query.get_or_404(id)
-    dest = (request.form.get('destino_ganancia') or 'LOCAL').strip().upper()
-    if dest not in ('LOCAL', 'SANTIAGO'):
-        dest = 'LOCAL'
-    pct_loc = Decimal('100.00') if dest == 'LOCAL' else Decimal('0.00')
-    pct_san = Decimal('0.00') if dest == 'LOCAL' else Decimal('100.00')
-    try:
-        maneo.destino_ganancia = dest
-        maneo.porcentaje_local = pct_loc
-        maneo.porcentaje_santiago = pct_san
-
-        if maneo.estado == 'FACTURADO':
-            q_venta = Sale.query.join(SaleDetail).filter(
-                SaleDetail.product_id == maneo.product_id,
-                SaleDetail.cantidad_vendida == maneo.cantidad
-            )
-            if maneo.fecha_resolucion:
-                q_venta = q_venta.filter(
-                    Sale.fecha_venta >= maneo.fecha_resolucion - timedelta(minutes=5),
-                    Sale.fecha_venta <= maneo.fecha_resolucion + timedelta(minutes=5)
-                )
-            venta_rel = q_venta.order_by(Sale.id.desc()).first()
-            if venta_rel:
-                venta_rel.aplicar_distribucion_socio(dest, pct_loc)
-
-        db.session.commit()
-        flash(f'Maneo #{maneo.id} actualizado a {"Santiago" if dest == "SANTIAGO" else "Local"}.', 'success')
-    except Exception as e:
-        db.session.rollback()
-        flash(f'Error al actualizar socio del maneo: {str(e)}', 'danger')
-    return redirect(url_for('admin_bp.maneos'))
 
 @admin_bp.route('/balance-financiero', methods=['GET', 'POST'])
 @login_required
