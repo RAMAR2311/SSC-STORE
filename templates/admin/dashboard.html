@@ -231,6 +231,19 @@
         padding: 0.85rem 1.5rem;
         box-shadow: var(--shadow-soft);
     }
+
+    @media (max-width: 576px) {
+        .dashboard-header-badge {
+            max-width: 100%;
+            padding: 0.38rem 0.65rem !important;
+            gap: 0.4rem !important;
+        }
+        .dashboard-header-badge input[type="date"],
+        .dashboard-header-badge input[type="month"] {
+            width: 132px !important;
+            font-size: 0.78rem !important;
+        }
+    }
 </style>
 
 <!-- Cabecera Superior del Dashboard -->
@@ -243,7 +256,7 @@
         <p class="text-muted small mb-0">¡Bienvenido al panel central de control, <strong class="text-dark">{{ current_user.nombre }}</strong>!</p>
     </div>
     
-    <div class="d-flex align-items-center gap-2 flex-wrap justify-content-end">
+    <div class="d-flex align-items-center gap-2 flex-wrap justify-content-start justify-content-lg-end">
         <div class="btn-group shadow-sm rounded-pill overflow-hidden bg-white border flex-shrink-0" role="group" aria-label="Filtro por socio">
             <a href="{{ url_for('admin_bp.dashboard', modo_periodo=modo_periodo, fecha=fecha_filtro, quincena=quincena_filtro, mes=mes_filtro, socio='TODOS') }}" class="btn btn-sm fw-bold px-3 {{ 'btn-dark text-white' if socio_filtro == 'TODOS' else 'btn-light text-muted' }}">Todos</a>
             <a href="{{ url_for('admin_bp.dashboard', modo_periodo=modo_periodo, fecha=fecha_filtro, quincena=quincena_filtro, mes=mes_filtro, socio='LOCAL') }}" class="btn btn-sm fw-bold px-3 {{ 'btn-dark text-white' if socio_filtro == 'LOCAL' else 'btn-light text-muted' }}">🏢 Local</a>
